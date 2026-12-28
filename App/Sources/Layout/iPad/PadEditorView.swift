@@ -216,7 +216,7 @@ private struct ToolRail: View {
         let label = Image(systemName: shown.symbol)
             .font(.title3)
             .frame(width: 44, height: 44)
-            .foregroundStyle(selected ? Color.white : Color.primary)
+            .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
             .background(selected ? Color.accentColor : .clear, in: Circle())
             .contentShape(Circle())
             .overlay(alignment: .bottomTrailing) {

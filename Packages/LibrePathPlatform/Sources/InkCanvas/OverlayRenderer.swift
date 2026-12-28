@@ -25,7 +25,7 @@ final class OverlayRenderer {
     }
 
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
-    private static let accent = InkColor(red: 0, green: 0.48, blue: 1)
+    private static let accent = InkColor(red: 0.176, green: 0.373, blue: 0.937)
 
     func draw(_ primitives: [OverlayPrimitive], viewport: Viewport) {
         // Primitives sharing a paint go into one path; order of first use is kept.
