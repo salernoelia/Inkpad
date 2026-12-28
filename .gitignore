@@ -5,3 +5,5 @@
 *.perspectivev3
 xcuserdata
 project.xcworkspace
+.build/
+DerivedData/

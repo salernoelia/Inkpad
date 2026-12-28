@@ -1,0 +1,726 @@
+import Foundation
+import InkGeometry
+import InkModel
+
+public enum AlignmentEdge: String, Hashable, Sendable, CaseIterable {
+    case left, center, right, top, middle, bottom
+}
+
+public enum Axis: String, Hashable, Sendable, CaseIterable {
+    case horizontal, vertical
+}
+
+public enum ColorBlendOrder: String, Hashable, Sendable, CaseIterable {
+    case backToFront, horizontal, vertical
+}
+
+/// Everything a menu, toolbar or keyboard shortcut can ask the editor to do.
+public enum Command: Hashable, Sendable {
+    case delete
+    case duplicate, duplicateInPlace, transformAgain, duplicateAndTransformAgain
+    case selectAll, selectAllOnActiveLayer, selectNone
+    case group, ungroup
+    case makeCompoundPath, releaseCompoundPath
+    case makeMask, releaseMask
+    case bringForward, bringToFront, sendBackward, sendToBack
+    case align(AlignmentEdge), distribute(Axis), flip(Axis)
+    case nudge(Vec2)
+    case addAnchors, deleteAnchors, joinPaths, reversePathDirection, outlineStroke
+    case combine(BooleanOperation)
+    case placeTextOnPath, createTextOutlines, resetTextTransform
+    case blendColors(ColorBlendOrder), desaturate, invertColors
+}
+
+extension Editor {
+    public static let duplicateOffset = 10.0
+
+    public func canPerform(_ command: Command) -> Bool {
+        let selected = selectedElements
+        let top = selectedTopLevel
+        switch command {
+        case .delete:
+            return !selected.isEmpty
+        case .duplicate, .duplicateInPlace, .duplicateAndTransformAgain, .bringForward, .bringToFront,
+             .sendBackward, .sendToBack:
+            return !top.isEmpty
+        case .transformAgain:
+            return !top.isEmpty && !lastTransform.isIdentity
+        case .selectAll:
+            return editableLayers.contains { !$0.elements.isEmpty }
+        case .selectAllOnActiveLayer:
+            return drawing.activeLayer.isEditable && !drawing.activeLayer.elements.isEmpty
+        case .selectNone:
+            return !selection.isEmpty
+        case .group:
+            return top.count > 1
+        case .ungroup:
+            return selected.contains(where: \.isGroup)
+        case .makeCompoundPath:
+            return top.filter(isShape).count > 1
+        case .releaseCompoundPath:
+            return selected.contains { if case .compoundPath = $0.content { true } else { false } }
+        case .makeMask:
+            guard top.count > 1, let mask = top.last else { return false }
+            return isShape(mask) && mask.style?.masked == nil
+        case .releaseMask:
+            return selected.contains { $0.style?.masked != nil }
+        case .align:
+            return selection.nodes.count > 1 || top.count > 1
+        case .distribute:
+            return top.count > 2
+        case .flip, .nudge:
+            return !top.isEmpty
+        case .addAnchors, .reversePathDirection:
+            return selected.contains { !$0.contours.isEmpty }
+        case .deleteAnchors:
+            return !selection.nodes.isEmpty
+        case .joinPaths:
+            let open = selected.filter { isOpenPath($0) }
+            return open.count > 1 || (open.count == 1 && open[0].path!.nodes.count > 2)
+        case .outlineStroke:
+            return selected.contains { isShape($0) && $0.style?.visibleStroke != nil }
+        case .combine:
+            return top.filter(isShape).count > 1
+        case .placeTextOnPath:
+            return textAndPath() != nil
+        case .createTextOutlines, .resetTextTransform:
+            return selected.contains(where: \.hasEditableText)
+        case .blendColors:
+            return selected.filter { $0.style?.fill?.color != nil }.count > 2
+        case .desaturate, .invertColors:
+            return !selected.isEmpty
+        }
+    }
+
+    private func isShape(_ element: Element) -> Bool {
+        switch element.content {
+        case .path, .compoundPath: true
+        default: false
+        }
+    }
+
+    private func isOpenPath(_ element: Element) -> Bool {
+        if case .path(let p, _) = element.content { return !p.closed }
+        return false
+    }
+
+    private func textAndPath() -> (text: Element, path: Element)? {
+        let selected = selectedTopLevel
+        guard selected.count == 2 else { return nil }
+        var text: Element?
+        var path: Element?
+        for element in selected {
+            switch element.content {
+            case .text: text = element
+            case .path: path = element
+            default: return nil
+            }
+        }
+        guard let text, let path else { return nil }
+        return (text, path)
+    }
+
+    public func perform(_ command: Command) {
+        finishPenPath()
+        cancelGesture()
+        guard canPerform(command) else { return }
+        switch command {
+        case .delete: deleteSelection()
+        case .duplicate: duplicate(by: .translation(Self.duplicateOffset, Self.duplicateOffset), name: "Duplicate")
+        case .duplicateInPlace: duplicate(by: .identity, name: "Duplicate in Place")
+        case .transformAgain: transformSelection(lastTransform, name: "Transform Again")
+        case .duplicateAndTransformAgain: duplicate(by: lastTransform, name: "Duplicate and Transform")
+        case .selectAll: select(Set(editableLayers.flatMap(\.elements).map(\.id)))
+        case .selectAllOnActiveLayer: select(Set(drawing.activeLayer.elements.map(\.id)))
+        case .selectNone: select([])
+        case .group: group()
+        case .ungroup: ungroup()
+        case .makeCompoundPath: makeCompoundPath()
+        case .releaseCompoundPath: releaseCompoundPath()
+        case .makeMask: makeMask()
+        case .releaseMask: releaseMask()
+        case .bringForward: restack("Bring Forward") { Self.step($0, selected: $1, forward: true) }
+        case .sendBackward: restack("Send Backward") { Self.step($0, selected: $1, forward: false) }
+        case .bringToFront:
+            restack("Bring to Front") { elements, ids in
+                elements.filter { !ids.contains($0.id) } + elements.filter { ids.contains($0.id) }
+            }
+        case .sendToBack:
+            restack("Send to Back") { elements, ids in
+                elements.filter { ids.contains($0.id) } + elements.filter { !ids.contains($0.id) }
+            }
+        case .align(let edge): align(edge)
+        case .distribute(let axis): distribute(axis)
+        case .flip(let axis): flip(axis)
+        case .nudge(let delta): transformSelection(.translation(delta), name: "Nudge")
+        case .addAnchors: addAnchors()
+        case .deleteAnchors: deleteAnchors()
+        case .joinPaths: joinPaths()
+        case .reversePathDirection: reverseDirection()
+        case .outlineStroke: outlineStroke()
+        case .combine(let operation): combine(operation)
+        case .placeTextOnPath: placeTextOnPath()
+        case .createTextOutlines: createTextOutlines()
+        case .resetTextTransform: resetTextTransform()
+        case .blendColors(let order): blendColors(order)
+        case .desaturate: adjustColors(name: "Desaturate") { $0.desaturated }
+        case .invertColors: adjustColors(name: "Invert Colors") { $0.inverted }
+        }
+    }
+
+    // MARK: Clipboard
+
+    /// The selection and the images it uses.
+    public func copySelection() -> (elements: [Element], images: [ImageID: ImageAsset])? {
+        let elements = selectedElements
+        guard !elements.isEmpty else { return nil }
+        var images: [ImageID: ImageAsset] = [:]
+        for element in elements {
+            element.forEachDescendant {
+                if case .image(let id, _) = $0.content { images[id] = drawing.images[id] }
+            }
+        }
+        return (elements, images)
+    }
+
+    /// Adds foreign elements to the active layer and selects them.
+    public func paste(_ elements: [Element], images: [ImageID: ImageAsset] = [:], name: String = "Paste") {
+        finishPenPath()
+        cancelGesture()
+        guard !elements.isEmpty, drawing.activeLayer.isEditable else { return }
+        edit(name) {
+            drawing.images.merge(images) { current, _ in current }
+            // Offset pastes that would land exactly on top of an existing object.
+            var offset = Transform.identity
+            let geometry = ElementGeometry(images: drawing.images, textEngine: textEngine)
+            let existing = Set(drawing.allElements.compactMap { geometry.bounds(of: $0) })
+            if let first = elements.first, let bounds = geometry.bounds(of: first) {
+                while existing.contains(bounds.offsetBy(Vec2(offset.tx, offset.ty))) {
+                    offset.tx += Self.duplicateOffset
+                    offset.ty += Self.duplicateOffset
+                }
+            }
+            var added: Set<ElementID> = []
+            for element in elements { added.insert(drawing.append(element.transformed(offset))) }
+            selection = Selection(elements: added)
+        }
+    }
+
+    public func placeImage(_ asset: ImageAsset, at center: Vec2? = nil) {
+        guard drawing.activeLayer.isEditable, asset.pixelSize.width > 0, asset.pixelSize.height > 0 else { return }
+        // Fit comfortably inside the page.
+        let fit = min(1, min(drawing.size.width / asset.pixelSize.width, drawing.size.height / asset.pixelSize.height))
+        let middle = center ?? drawing.bounds.center
+        let origin = middle - Vec2(asset.pixelSize.width, asset.pixelSize.height) * (fit / 2)
+        edit("Place Image") {
+            let image = drawing.addImage(asset)
+            let transform = Transform.scale(fit, fit).concatenating(.translation(origin))
+            let id = drawing.append(Element(content: .image(image, transform), opacity: defaults.opacity,
+                                            blendMode: defaults.blendMode, shadow: defaults.activeShadow))
+            selection = Selection(elements: [id])
+        }
+    }
+
+    // MARK: Edit
+
+    private func deleteSelection() {
+        edit("Delete") {
+            drawing.removeAnywhere(selection.elements)
+            selection.clear()
+        }
+    }
+
+    private func duplicate(by transform: Transform, name: String) {
+        let sources = selectedTopLevel
+        edit(name) {
+            var added: Set<ElementID> = []
+            for source in sources {
+                guard let position = drawing.position(of: source.id) else { continue }
+                let copy = drawing.assigningNewIDs(to: source.transformed(transform))
+                drawing.layers[position.layer].elements.append(copy)
+                added.insert(copy.id)
+            }
+            selection = Selection(elements: added)
+        }
+    }
+
+    func transformSelection(_ transform: Transform, name: String) {
+        lastTransform = transform
+        edit(name) {
+            preview = transformPreview(transform, nodesOnly: !selection.nodes.isEmpty)
+            applyPreview()
+        }
+    }
+
+    // MARK: Grouping
+
+    /// Removes the elements and inserts one in the top element's place.
+    @discardableResult
+    private func collapse(_ elements: [Element], into result: Element) -> ElementID? {
+        guard let top = elements.last, let position = drawing.position(of: top.id) else { return nil }
+        let ids = Set(elements.map(\.id))
+        let below = drawing.layers[position.layer].elements[..<position.index].count { ids.contains($0.id) }
+        drawing.removeElements(ids)
+        let fresh = drawing.assigningNewIDs(to: result)
+        drawing.layers[position.layer].elements.insert(fresh, at: position.index - below)
+        return fresh.id
+    }
+
+    private func group() {
+        let members = selectedTopLevel
+        edit("Group") {
+            if let id = collapse(members, into: Element(content: .group(members))) {
+                selection = Selection(elements: [id])
+            }
+        }
+    }
+
+    private func ungroup() {
+        let groups = selectedElements.filter(\.isGroup)
+        edit("Ungroup") {
+            var released: Set<ElementID> = []
+            for group in groups {
+                let children = (group.children ?? []).map { child -> Element in
+                    var child = child
+                    child.opacity *= group.opacity
+                    return child
+                }
+                if let position = drawing.position(of: group.id) {
+                    drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index, with: children)
+                } else {
+                    for child in children.reversed() { drawing.insert(child, after: group.id) }
+                    drawing.removeAnywhere([group.id])
+                }
+                released.formUnion(children.map(\.id))
+            }
+            selection = Selection(elements: selection.elements.subtracting(groups.map(\.id)).union(released))
+        }
+    }
+
+    private func makeCompoundPath() {
+        let members = selectedTopLevel.filter(isShape)
+        guard let top = members.last, let style = top.style else { return }
+        var result = top
+        result.content = .compoundPath(members.flatMap(\.contours), style)
+        edit("Make Compound Path") {
+            if let id = collapse(members, into: result) { selection = Selection(elements: [id]) }
+        }
+    }
+
+    private func releaseCompoundPath() {
+        let compounds = selectedTopLevel.filter { if case .compoundPath = $0.content { true } else { false } }
+        edit("Release Compound Path") {
+            var released = selection.elements
+            for compound in compounds {
+                guard let position = drawing.position(of: compound.id), let style = compound.style else { continue }
+                let parts = compound.contours.enumerated().map { index, contour -> Element in
+                    var part = compound
+                    var partStyle = style
+                    if index > 0 { partStyle.masked = nil }
+                    part.content = .path(contour, partStyle)
+                    return drawing.assigningNewIDs(to: part)
+                }
+                drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index, with: parts)
+                released.remove(compound.id)
+                released.formUnion(parts.map(\.id))
+            }
+            selection = Selection(elements: released)
+        }
+    }
+
+    private func makeMask() {
+        let members = selectedTopLevel
+        guard let mask = members.last, var style = mask.style else { return }
+        style.masked = Array(members.dropLast())
+        var result = mask
+        result.style = style
+        edit("Make Mask") {
+            if let id = collapse(members, into: result) { selection = Selection(elements: [id]) }
+        }
+    }
+
+    private func releaseMask() {
+        let masks = selectedTopLevel.filter { $0.style?.masked != nil }
+        edit("Release Mask") {
+            var released = selection.elements
+            for mask in masks {
+                guard let position = drawing.position(of: mask.id), var style = mask.style,
+                      let contents = style.masked else { continue }
+                style.masked = nil
+                var shape = mask
+                shape.style = style
+                drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index,
+                                                                        with: contents + [shape])
+                released.formUnion(contents.map(\.id))
+            }
+            selection = Selection(elements: released)
+        }
+    }
+
+    // MARK: Arranging
+
+    private static func step(_ elements: [Element], selected: Set<ElementID>, forward: Bool) -> [Element] {
+        var result = forward ? Array(elements.reversed()) : elements
+        // Each selected element passes one unselected neighbour.
+        if result.count > 1 {
+            for i in 1..<result.count where selected.contains(result[i].id) && !selected.contains(result[i - 1].id) {
+                result.swapAt(i, i - 1)
+            }
+        }
+        return forward ? result.reversed() : result
+    }
+
+    private func restack(_ name: String, _ order: ([Element], Set<ElementID>) -> [Element]) {
+        let ids = Set(selectedTopLevel.map(\.id))
+        edit(name) {
+            for i in drawing.layers.indices {
+                let elements = drawing.layers[i].elements
+                guard elements.contains(where: { ids.contains($0.id) }) else { continue }
+                drawing.layers[i].elements = order(elements, ids)
+            }
+        }
+    }
+
+    private func align(_ edge: AlignmentEdge) {
+        func offset(_ bounds: Rect, to target: Rect) -> Vec2 {
+            switch edge {
+            case .left: Vec2(target.minX - bounds.minX, 0)
+            case .center: Vec2(target.midX - bounds.midX, 0)
+            case .right: Vec2(target.maxX - bounds.maxX, 0)
+            case .top: Vec2(0, target.minY - bounds.minY)
+            case .middle: Vec2(0, target.midY - bounds.midY)
+            case .bottom: Vec2(0, target.maxY - bounds.maxY)
+            }
+        }
+
+        if selection.nodes.count > 1 {
+            let anchors = selection.nodes.compactMap { ref in
+                drawing.find(ref.element)?.contours[ref.contour].nodes[ref.node].anchor
+            }
+            guard let target = Rect.bounding(anchors) else { return }
+            edit("Align Anchors") {
+                for ref in selection.nodes {
+                    drawing.modify(ref.element) { element in
+                        var contours = element.contours
+                        let node = contours[ref.contour].nodes[ref.node]
+                        let delta = offset(Rect(origin: node.anchor, size: .zero), to: target)
+                        contours[ref.contour].nodes[ref.node] = node.transformed(.translation(delta))
+                        element.setContours(contours)
+                    }
+                }
+            }
+            return
+        }
+
+        let geometry = self.geometry
+        let members = selectedTopLevel
+        guard let target = geometry.bounds(of: members) else { return }
+        edit("Align") {
+            for element in members {
+                guard let bounds = geometry.bounds(of: element) else { continue }
+                drawing.update(element.transformed(.translation(offset(bounds, to: target))))
+            }
+        }
+    }
+
+    private func distribute(_ axis: Axis) {
+        let geometry = self.geometry
+        let value: (Rect) -> Double = { axis == .horizontal ? $0.midX : $0.midY }
+        let members = selectedTopLevel.compactMap { element in geometry.bounds(of: element).map { (element, $0) } }
+            .sorted { value($0.1) < value($1.1) }
+        guard members.count > 2 else { return }
+        let first = value(members[0].1)
+        let spacing = (value(members[members.count - 1].1) - first) / Double(members.count - 1)
+        edit("Distribute") {
+            for (i, member) in members.enumerated() {
+                let delta = first + spacing * Double(i) - value(member.1)
+                let offset = axis == .horizontal ? Vec2(delta, 0) : Vec2(0, delta)
+                drawing.update(member.0.transformed(.translation(offset)))
+            }
+        }
+    }
+
+    private func flip(_ axis: Axis) {
+        guard let center = selectionBounds?.center else { return }
+        let transform = axis == .horizontal
+            ? Transform.scale(-1, 1, around: center) : Transform.scale(1, -1, around: center)
+        transformSelection(transform, name: axis == .horizontal ? "Flip Horizontal" : "Flip Vertical")
+    }
+
+    // MARK: Paths
+
+    private func addAnchors() {
+        edit("Add Anchors") {
+            for element in selectedElements where !element.contours.isEmpty {
+                drawing.modify(element.id) { $0.setContours($0.contours.map { $0.addingMidpointNodes() }) }
+            }
+            selection.nodes = []
+        }
+    }
+
+    private func deleteAnchors() {
+        var byElement: [ElementID: [Int: Set<Int>]] = [:]
+        for ref in selection.nodes { byElement[ref.element, default: [:]][ref.contour, default: []].insert(ref.node) }
+        edit("Delete Anchors") {
+            var removed: Set<ElementID> = []
+            for (id, contourNodes) in byElement {
+                drawing.modify(id) { element in
+                    var contours: [PathData] = []
+                    for (c, contour) in element.contours.enumerated() {
+                        guard let doomed = contourNodes[c] else {
+                            contours.append(contour)
+                            continue
+                        }
+                        // A contour needs two anchors to be worth keeping.
+                        if contour.nodes.count - doomed.count >= 2 { contours.append(contour.removingNodes(doomed)) }
+                    }
+                    if contours.isEmpty { removed.insert(id) } else { element.setContours(contours) }
+                }
+            }
+            drawing.removeAnywhere(removed)
+            selection.elements.subtract(removed)
+            selection.nodes = []
+        }
+    }
+
+    private func joinPaths() {
+        let open = selectedElements.filter { isOpenPath($0) }
+        guard let top = open.last, var joined = top.path else { return }
+        if open.count == 1 {
+            edit("Close Path") {
+                drawing.modify(top.id) { $0.path = joined.closing() }
+                selection.nodes = []
+            }
+            return
+        }
+        for element in open.dropLast() {
+            if let path = element.path { joined = joined.joined(with: path) }
+        }
+        edit("Join Paths") {
+            drawing.removeAnywhere(Set(open.dropLast().map(\.id)))
+            drawing.modify(top.id) { $0.path = joined }
+            selection = Selection(elements: [top.id])
+        }
+    }
+
+    private func reverseDirection() {
+        edit("Reverse Path Direction") {
+            for element in selectedElements where !element.contours.isEmpty {
+                drawing.modify(element.id) { $0.setContours($0.contours.map { $0.reversed() }) }
+            }
+            selection.nodes = []
+        }
+    }
+
+    private func outlineStroke() {
+        let members = selectedElements.filter { isShape($0) && $0.style?.visibleStroke != nil }
+        edit("Outline Stroke") {
+            var results: Set<ElementID> = []
+            for element in members {
+                guard let style = element.style, let stroke = style.visibleStroke else { continue }
+                let outline = booleanEngine.outlineStroke(element.contours, stroke)
+                guard !outline.isEmpty else { continue }
+                var result = element
+                let outlineStyle = Style(fill: .color(stroke.color), fillRule: .evenOdd)
+                result.content = outline.count == 1
+                    ? .path(outline[0], outlineStyle) : .compoundPath(outline, outlineStyle)
+                if style.fill != nil || style.masked != nil {
+                    // Keep the filled shape underneath, without its stroke.
+                    result = drawing.assigningNewIDs(to: result)
+                    drawing.insert(result, after: element.id)
+                    drawing.modify(element.id) { $0.style?.stroke = nil }
+                } else {
+                    drawing.modify(element.id) { $0 = result }
+                }
+                results.insert(result.id)
+            }
+            selection = Selection(elements: results)
+        }
+    }
+
+    private func combine(_ operation: BooleanOperation) {
+        let members = selectedTopLevel.filter(isShape)
+        guard members.count > 1, let bottom = members.first, let top = members.last else { return }
+        let shapes = members.map { (contours: $0.contours, rule: $0.style!.fillRule) }
+        let contours = booleanEngine.combine(shapes, operation)
+
+        var result: Element
+        var style: Style
+        if operation == .subtract {
+            result = bottom
+            style = bottom.style!
+            style.masked = nil
+            style.stroke = style.stroke?.withoutArrows
+        } else {
+            result = Element(content: top.content, opacity: defaults.opacity, blendMode: defaults.blendMode,
+                             shadow: defaults.activeShadow)
+            style = Style(fill: defaults.fill, stroke: defaults.activeStroke?.withoutArrows)
+            if let gradient = style.fill?.gradient, let bounds = Rect.union(contours.map(\.bounds)) {
+                style.fillTransform = .default(for: bounds, centered: gradient.kind == .radial)
+            }
+        }
+        style.fillRule = .evenOdd
+        if contours.count == 1 {
+            result.content = .path(contours[0], style)
+        } else {
+            result.content = .compoundPath(contours, style)
+        }
+
+        let name: String = switch operation {
+        case .union: "Unite"
+        case .intersection: "Intersect"
+        case .subtract: "Subtract Front"
+        case .exclude: "Exclude"
+        }
+        edit(name) {
+            if contours.isEmpty {
+                drawing.removeElements(Set(members.map(\.id)))
+                selection.clear()
+                return
+            }
+            if operation == .subtract, let position = drawing.position(of: bottom.id) {
+                let fresh = drawing.assigningNewIDs(to: result)
+                drawing.layers[position.layer].elements[position.index] = fresh
+                drawing.removeElements(Set(members.dropFirst().map(\.id)))
+                selection = Selection(elements: [fresh.id])
+            } else if let id = collapse(members, into: result) {
+                selection = Selection(elements: [id])
+            }
+        }
+    }
+
+    // MARK: Text
+
+    private func placeTextOnPath() {
+        guard let (text, path) = textAndPath(), case .text(let box, let textStyle) = text.content,
+              let contour = path.path else { return }
+        var result = path
+        let run = TextRun(text: box.text, fontName: box.fontName, fontSize: box.fontSize)
+        var style = textStyle
+        // The gradient belonged to the text box; fit it to the new shape.
+        if let gradient = style.fill?.gradient, let bounds = contour.bounds {
+            style.fillTransform = .default(for: bounds, centered: gradient.kind == .radial)
+        }
+        result.content = .textOnPath(contour, run, style)
+        edit("Place Text on Path") {
+            drawing.removeElements([text.id])
+            drawing.update(result)
+            selection = Selection(elements: [result.id])
+        }
+    }
+
+    private func createTextOutlines() {
+        let texts = selectedElements.filter(\.hasEditableText)
+        edit("Create Outlines") {
+            for element in texts {
+                let contours: [PathData]
+                switch element.content {
+                case .text(let box, _): contours = textEngine.layout(box).contours
+                case .textOnPath(let path, let run, _): contours = textEngine.layout(run, along: path).contours
+                default: continue
+                }
+                guard !contours.isEmpty, var style = element.style else { continue }
+                style.fillRule = .nonZero
+                drawing.modify(element.id) { $0.content = .compoundPath(contours, style) }
+            }
+        }
+    }
+
+    private func resetTextTransform() {
+        let geometry = self.geometry
+        edit("Reset Text Transform") {
+            for element in selectedElements where element.hasEditableText {
+                let center = geometry.bounds(of: element)?.center
+                drawing.modify(element.id) { target in
+                    switch target.content {
+                    case .text(var box, let style):
+                        box.transform = .identity
+                        let size = textEngine.layout(box).naturalSize
+                        box.transform = .translation((center ?? .zero) - Vec2(size.width, size.height) / 2)
+                        target.content = .text(box, style)
+                    case .textOnPath(let path, var run, let style):
+                        run.transform = .identity
+                        target.content = .textOnPath(path, run, style)
+                    default:
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    public func setText(_ text: String, of id: ElementID) {
+        guard let element = drawing.find(id), element.hasEditableText else { return }
+        edit("Edit Text") {
+            if text.isEmpty, case .text = element.content {
+                drawing.removeAnywhere([id])
+                selection.elements.remove(id)
+            } else {
+                drawing.modify(id) { $0.text = text }
+            }
+        }
+    }
+
+    // MARK: Colour
+
+    private func blendColors(_ order: ColorBlendOrder) {
+        var members = selectedElements.filter { $0.style?.fill?.color != nil }
+        let geometry = self.geometry
+        if order != .backToFront {
+            members.sort { a, b in
+                let ca = geometry.bounds(of: a)?.center ?? .zero
+                let cb = geometry.bounds(of: b)?.center ?? .zero
+                return order == .horizontal ? ca.x < cb.x : ca.y < cb.y
+            }
+        }
+        guard members.count > 2, let from = members.first?.style?.fill?.color,
+              let to = members.last?.style?.fill?.color else { return }
+        edit("Blend Colors") {
+            for (i, element) in members.enumerated() {
+                let color = from.blended(with: to, fraction: Double(i) / Double(members.count - 1))
+                drawing.modify(element.id) { $0.style?.fill = .color(color) }
+            }
+        }
+    }
+
+    /// Changes every colour in the selection.
+    public func adjustColors(name: String, scope: Element.ColorScope = .all, _ transform: (InkColor) -> InkColor) {
+        edit(name) {
+            preview = adjustmentPreview(scope: scope, transform)
+            applyPreview()
+        }
+    }
+
+    private func adjustmentPreview(scope: Element.ColorScope, _ transform: (InkColor) -> InkColor) -> Preview {
+        var result = Preview()
+        for var top in selectedTopLevel {
+            for id in top.allIDs.intersection(selection.elements) {
+                top.modify(id) { $0 = $0.adjustingColors(scope: scope, transform) }
+            }
+            result.replacements[top.id] = top
+        }
+        return result
+    }
+
+    /// Shows an adjustment without committing it, for live sliders.
+    public func previewColorAdjustment(scope: Element.ColorScope = .all, _ transform: (InkColor) -> InkColor) {
+        preview = adjustmentPreview(scope: scope, transform)
+        var change = ChangeSet()
+        change.dirty = previewBounds()
+        change.selectionChanged = true
+        notify(change)
+    }
+
+    public func commitColorAdjustment(name: String = "Adjust Colors") {
+        guard !preview.isEmpty else { return }
+        edit(name) { applyPreview() }
+    }
+
+    public func cancelColorAdjustment() {
+        var change = ChangeSet()
+        change.dirty = previewBounds()
+        change.selectionChanged = true
+        preview = Preview()
+        notify(change)
+    }
+}

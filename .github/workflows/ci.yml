@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core-linux:
+    name: Core tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/LibrePathCore
+
+  packages-macos:
+    name: Package tests (macOS)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/LibrePathCore
+      - run: swift test --package-path Packages/LibrePathPlatform
+
+  app:
+    name: App (macOS tests, iOS build)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project LibrePath.xcodeproj -scheme LibrePath -destination 'platform=macOS' test
+      - run: xcodebuild -project LibrePath.xcodeproj -scheme LibrePath -destination 'generic/platform=iOS Simulator' build

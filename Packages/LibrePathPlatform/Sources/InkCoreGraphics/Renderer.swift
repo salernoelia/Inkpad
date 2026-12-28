@@ -1,0 +1,162 @@
+import CoreGraphics
+import InkGeometry
+import InkModel
+
+/// How document space maps to the device, needed for the parts of Core Graphics
+/// that ignore the current transform.
+public struct RenderEnvironment: Sendable {
+    /// Device units per document point.
+    public var scale: Double
+    /// False for bitmap and PDF contexts, whose base space has y pointing up.
+    public var baseIsFlipped: Bool
+    /// Limits decoded image size for previews.
+    public var maxImagePixel: Int
+
+    public init(scale: Double, baseIsFlipped: Bool = false, maxImagePixel: Int = 0) {
+        self.scale = scale
+        self.baseIsFlipped = baseIsFlipped
+        self.maxImagePixel = maxImagePixel
+    }
+}
+
+/// Executes a display list into a context whose user space is document space
+/// with y pointing down.
+public struct DisplayListRenderer: Sendable {
+    public var images: [ImageID: ImageAsset]
+    public var cache: ImageCache
+
+    public init(images: [ImageID: ImageAsset], cache: ImageCache = ImageCache()) {
+        self.images = images
+        self.cache = cache
+    }
+
+    public static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// Draws the list as one composited unit, so that blend modes combine with
+    /// other objects and not with whatever is behind the drawing.
+    public func render(_ list: DisplayList, in ctx: CGContext, environment: RenderEnvironment, isolate: Bool = true) {
+        ctx.saveGState()
+        ctx.setMiterLimit(LineStyle.miterLimit)
+        if isolate { ctx.beginTransparencyLayer(auxiliaryInfo: nil) }
+        var groups: [Bool] = []
+        for op in list.ops {
+            perform(op, in: ctx, environment: environment, groups: &groups)
+        }
+        if isolate { ctx.endTransparencyLayer() }
+        ctx.restoreGState()
+    }
+
+    private func perform(_ op: DrawOp, in ctx: CGContext, environment: RenderEnvironment, groups: inout [Bool]) {
+        switch op {
+        case .fill(let paths, let fill, let fillTransform, let rule):
+            let path = CGPath.make(paths)
+            guard !path.isEmpty else { return }
+            switch fill {
+            case .color(let color):
+                ctx.addPath(path)
+                ctx.setFillColor(color.cgColor)
+                ctx.fillPath(using: rule.cgPathFillRule)
+            case .gradient(let gradient):
+                fillGradient(gradient, path: path, rule: rule, transform: fillTransform, in: ctx)
+            }
+
+        case .stroke(let paths, let arrows, let line):
+            let path = CGPath.make(paths)
+            ctx.saveGState()
+            apply(line, to: ctx)
+            if arrows.isEmpty {
+                ctx.addPath(path)
+                ctx.strokePath()
+            } else {
+                // Combine the outline with the arrowheads so that translucent
+                // colours do not darken where they overlap.
+                ctx.addPath(path)
+                ctx.replacePathWithStrokedPath()
+                ctx.addPath(CGPath.make(arrows))
+                ctx.setFillColor(line.color.cgColor)
+                ctx.fillPath()
+            }
+            ctx.restoreGState()
+
+        case .image(let id, let transform):
+            guard let asset = images[id], let image = cache.image(id, asset: asset, maxPixel: environment.maxImagePixel) else { return }
+            let size = asset.pixelSize
+            ctx.saveGState()
+            ctx.concatenate(transform.cgAffineTransform)
+            ctx.translateBy(x: 0, y: size.height)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.interpolationQuality = .high
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+            ctx.restoreGState()
+
+        case .pushClip(let paths, let rule):
+            ctx.saveGState()
+            ctx.addPath(CGPath.make(paths))
+            ctx.clip(using: rule.cgPathFillRule)
+
+        case .popClip:
+            ctx.restoreGState()
+
+        case .pushGroup(let opacity, let blend, let shadow, let isolated):
+            ctx.saveGState()
+            if opacity != 1 { ctx.setAlpha(opacity) }
+            if let shadow {
+                let offset = shadow.offsetVector * environment.scale
+                ctx.setShadow(offset: CGSize(width: offset.x, height: environment.baseIsFlipped ? offset.y : -offset.y),
+                              blur: shadow.radius * environment.scale, color: shadow.color.cgColor)
+            }
+            if blend != .normal { ctx.setBlendMode(blend.cgBlendMode) }
+            if isolated { ctx.beginTransparencyLayer(auxiliaryInfo: nil) }
+            groups.append(isolated)
+
+        case .popGroup:
+            if groups.popLast() == true { ctx.endTransparencyLayer() }
+            ctx.restoreGState()
+
+        case .outline(let paths, let glyphs):
+            ctx.saveGState()
+            ctx.setStrokeColor(CGColor(gray: 0, alpha: 1))
+            ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+            ctx.setLineWidth(1 / environment.scale)
+            ctx.addPath(CGPath.make(paths))
+            ctx.strokePath()
+            if !glyphs.isEmpty {
+                ctx.addPath(CGPath.make(glyphs))
+                ctx.fillPath()
+            }
+            ctx.restoreGState()
+        }
+    }
+
+    private func apply(_ line: LineStyle, to ctx: CGContext) {
+        ctx.setLineWidth(line.width)
+        ctx.setLineCap(line.cap.cgLineCap)
+        ctx.setLineJoin(line.join.cgLineJoin)
+        ctx.setStrokeColor(line.color.cgColor)
+        ctx.setLineDash(phase: 0, lengths: line.effectiveDash.map { CGFloat($0) })
+    }
+
+    private func fillGradient(_ gradient: InkGradient, path: CGPath, rule: FillRule,
+                              transform: FillTransform?, in ctx: CGContext) {
+        let colors = gradient.stops.map { $0.color.cgColor } as CFArray
+        let locations = gradient.stops.map { CGFloat($0.ratio) }
+        guard let cg = CGGradient(colorsSpace: Self.colorSpace, colors: colors, locations: locations) else { return }
+        let placement = transform
+            ?? FillTransform.default(for: Rect(path.boundingBoxOfPath), centered: gradient.kind == .radial)
+
+        ctx.saveGState()
+        ctx.addPath(path)
+        ctx.clip(using: rule.cgPathFillRule)
+        ctx.concatenate(placement.transform.cgAffineTransform)
+        let options: CGGradientDrawingOptions = [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+        switch gradient.kind {
+        case .linear:
+            ctx.drawLinearGradient(cg, start: placement.start.cgPoint, end: placement.end.cgPoint, options: options)
+        case .radial:
+            ctx.drawRadialGradient(cg, startCenter: placement.start.cgPoint, startRadius: 0,
+                                   endCenter: placement.start.cgPoint,
+                                   endRadius: placement.start.distance(to: placement.end), options: options)
+        }
+        ctx.restoreGState()
+    }
+}

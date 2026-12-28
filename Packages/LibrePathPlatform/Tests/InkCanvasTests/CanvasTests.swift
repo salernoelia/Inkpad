@@ -1,0 +1,165 @@
+import CoreGraphics
+import Foundation
+import InkCoreGraphics
+import InkEditing
+import InkGeometry
+import InkModel
+import QuartzCore
+import Testing
+@testable import InkCanvas
+
+@Suite struct ViewportTests {
+    @Test func conversionsInvert() {
+        let viewport = Viewport(scale: 2.5, offset: Vec2(30, -10), size: Size2(800, 600))
+        let p = Vec2(12, 34)
+        #expect(viewport.toDocument(viewport.toView(p)).distance(to: p) < 1e-9)
+    }
+
+    @Test func zoomKeepsTheAnchorFixed() {
+        var viewport = Viewport(scale: 1, offset: Vec2(10, 10), size: Size2(800, 600))
+        let anchor = Vec2(200, 300)
+        let before = viewport.toDocument(anchor)
+        viewport.zoom(by: 3, around: anchor)
+        #expect(viewport.scale == 3)
+        #expect(viewport.toDocument(anchor).distance(to: before) < 1e-9)
+        viewport.zoom(by: 1000, around: anchor)
+        #expect(viewport.scale == Viewport.maximumScale)
+        viewport.zoom(by: -1, around: anchor)
+        #expect(viewport.scale == Viewport.maximumScale)
+    }
+
+    @Test func fitCentresTheContent() {
+        var viewport = Viewport(size: Size2(1000, 500))
+        viewport.fit(Rect(x: 0, y: 0, width: 400, height: 400), margin: 50)
+        #expect(viewport.scale == 1)
+        #expect(viewport.toView(Vec2(200, 200)) == Vec2(500, 250))
+    }
+
+    @Test func panningCannotLoseThePage() {
+        var viewport = Viewport(size: Size2(800, 600))
+        viewport.offset = Vec2(5000, -5000)
+        viewport.constrain(to: Rect(x: 0, y: 0, width: 100, height: 100))
+        #expect(viewport.toView(Vec2(0, 0)).x == 740)
+        #expect(viewport.toView(Vec2(100, 100)).y == 60)
+    }
+}
+
+/// Reads what the canvas holds for a document point: the lifted drag picture if
+/// it covers the point, otherwise the tile, otherwise the white page. Each
+/// bitmap's first row belongs at the top of its layer, as in a flipped view.
+@MainActor private func color(_ controller: CanvasController, atDocument point: Vec2) -> (r: Int, g: Int, b: Int) {
+    func sample(_ layer: CALayer, frame: CGRect) -> (r: Int, g: Int, b: Int, a: Int)? {
+        guard frame.contains(point.cgPoint), let contents = layer.contents else { return nil }
+        let image = contents as! CGImage
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let x = (point.x - frame.minX) / frame.width * Double(image.width)
+        let y = (point.y - frame.minY) / frame.height * Double(image.height)
+        pixel.withUnsafeMutableBytes { buffer in
+            let ctx = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: DisplayListRenderer.colorSpace,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            // Shift the wanted pixel to the single one the context holds.
+            ctx.draw(image, in: CGRect(x: -x.rounded(.down), y: -(Double(image.height) - y.rounded(.down) - 1),
+                                       width: Double(image.width), height: Double(image.height)))
+        }
+        return (Int(pixel[0]), Int(pixel[1]), Int(pixel[2]), Int(pixel[3]))
+    }
+
+    let lift = controller.lift
+    if lift.contents != nil,
+       let hit = sample(lift, frame: CGRect(origin: lift.position, size: lift.bounds.size)), hit.a > 128 {
+        return (hit.r, hit.g, hit.b)
+    }
+    for tile in controller.tiles.root.sublayers?.last?.sublayers ?? [] {
+        if let hit = sample(tile, frame: tile.frame), hit.a > 128 { return (hit.r, hit.g, hit.b) }
+    }
+    return (255, 255, 255)
+}
+
+@MainActor @Suite struct CanvasControllerTests {
+    /// Windows pass through small sizes while they are first laid out.
+    @Test func thePageStaysFittedUntilTheUserZooms() {
+        let controller = CanvasController(editor: Editor(drawing: Drawing(size: Size2(1000, 500))))
+        controller.setViewSize(Size2(100, 100))
+        controller.setViewSize(Size2(1080, 800))
+        #expect(abs(controller.viewport.scale - 1) < 1e-9)
+
+        controller.zoom(by: 2)
+        controller.setViewSize(Size2(600, 600))
+        #expect(abs(controller.viewport.scale - 2) < 1e-9)
+
+        controller.zoomToFit()
+        controller.setViewSize(Size2(1080, 800))
+        #expect(abs(controller.viewport.scale - 1) < 1e-9)
+    }
+
+    private func setUp() -> CanvasController {
+        var drawing = Drawing(size: Size2(400, 400))
+        drawing.append(Element(content: .path(.rectangle(Rect(x: 50, y: 50, width: 100, height: 60)),
+                                              Style(fill: .color(.red)))))
+        let editor = Editor(drawing: drawing, textEngine: CachingTextLayoutEngine(CoreTextLayoutEngine()),
+                            booleanEngine: CGPathBooleanEngine())
+        let controller = CanvasController(editor: editor)
+        controller.rootLayer.frame = CGRect(x: 0, y: 0, width: 600, height: 600)
+        controller.displayScale = 2
+        controller.setViewSize(Size2(600, 600))
+        controller.renderImmediately()
+        return controller
+    }
+
+    @Test func fitsThePageOnFirstLayout() {
+        let controller = setUp()
+        #expect(controller.viewport.scale == 520.0 / 400)
+        #expect(controller.viewport.toView(Vec2(200, 200)) == Vec2(300, 300))
+        #expect(controller.editor.viewScale == controller.viewport.scale)
+        #expect(controller.tiles.tileCount > 0 && controller.tiles.isUpToDate)
+    }
+
+    @Test func tilesShowTheDrawingTheRightWayUp() {
+        let controller = setUp()
+        let inside = color(controller, atDocument: Vec2(100, 60))
+        #expect(inside.r > 200 && inside.g < 60)
+        // The mirror position must stay white, or the image is upside down.
+        let mirrored = color(controller, atDocument: Vec2(100, 340))
+        #expect(mirrored.r > 240 && mirrored.g > 240 && mirrored.b > 240)
+    }
+
+    @Test func editsAreRepainted() {
+        let controller = setUp()
+        let id = controller.editor.drawing.allElements[0].id
+        controller.editor.select([id])
+        controller.editor.apply(.fill(.color(.blue)))
+        let pixel = color(controller, atDocument: Vec2(100, 80))
+        #expect(pixel.b > 200 && pixel.r < 60)
+        controller.editor.perform(.delete)
+        let empty = color(controller, atDocument: Vec2(100, 80))
+        #expect(empty.r > 240 && empty.g > 240)
+    }
+
+    @Test func draggingLiftsTheObjectAndPutsItDown() {
+        let controller = setUp()
+        func view(_ x: Double, _ y: Double) -> Vec2 { controller.viewport.toView(Vec2(x, y)) }
+        controller.pointer(.began, at: view(100, 80))
+        controller.pointer(.moved, at: view(100, 180))
+        controller.pointer(.moved, at: view(100, 280))
+        // Gone from its old place, visible at the new one, model unchanged.
+        #expect(color(controller, atDocument: Vec2(70, 60)).g > 240)
+        let during = color(controller, atDocument: Vec2(70, 260))
+        #expect(during.r > 200 && during.g < 60)
+        #expect(controller.editor.drawing.allElements[0].path?.bounds?.minY == 50)
+
+        controller.pointer(.ended, at: view(100, 280))
+        #expect(controller.editor.drawing.allElements[0].path?.bounds?.minY == 250)
+        let after = color(controller, atDocument: Vec2(70, 260))
+        #expect(after.r > 200 && after.g < 60)
+        #expect(color(controller, atDocument: Vec2(70, 60)).g > 240)
+    }
+
+    @Test func zoomingChangesResolutionWhenFarEnough() {
+        let controller = setUp()
+        let before = controller.tiles.pixelScale
+        controller.zoom(by: 4)
+        #expect(controller.tiles.pixelScale == before * 4)
+        #expect(controller.tiles.tileCount < 80, "only what is visible is kept")
+    }
+}

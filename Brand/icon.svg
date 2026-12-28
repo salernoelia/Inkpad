@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>LibrePath</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F9AFE"/>
+      <stop offset=".5" stop-color="#2D6FF6"/>
+      <stop offset="1" stop-color="#3140E1"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="168" x2="0" y2="889" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FAFBFD"/>
+      <stop offset="1" stop-color="#F4F6FC"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1024v1024H0z"/>
+  <path fill="none" stroke="url(#paper)" stroke-width="30" d="M210 412C276 307 388 228 512 228S748 307 814 412"/>
+  <g fill="url(#paper)">
+    <circle cx="210" cy="412" r="44"/>
+    <circle cx="512" cy="220" r="52"/>
+    <circle cx="814" cy="412" r="44"/>
+    <path d="M525 604V323.5C525 317 531 316.5 532.5 324C556 429 629 560 701 646Q706 652 701 658C646 748 623 766 592 879C590 886 586 889 580 889H444C438 889 434 886 432 879C401 766 378 748 323 658Q318 652 323 646C395 560 468 429 491.5 324C493 316.5 499 317 499 323.5V604A50 50 0 1 0 525 604Z"/>
+  </g>
+</svg>

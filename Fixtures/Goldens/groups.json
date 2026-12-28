@@ -1,0 +1,41 @@
+{
+  "elementCount" : 5,
+  "height" : 400,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "60.0000 60.0000 280.0000 280.0000",
+          "children" : [
+            {
+              "bounds" : "60.0000 60.0000 180.0000 180.0000",
+              "children" : [
+                {
+                  "bounds" : "60.0000 60.0000 120.0000 120.0000",
+                  "class" : "WDPath"
+                },
+                {
+                  "bounds" : "120.0000 120.0000 120.0000 120.0000",
+                  "class" : "WDPath"
+                }
+              ],
+              "class" : "WDGroup"
+            },
+            {
+              "bounds" : "180.0000 180.0000 160.0000 160.0000",
+              "class" : "WDPath"
+            }
+          ],
+          "class" : "WDGroup"
+        }
+      ],
+      "locked" : false,
+      "name" : "Layer 1",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 5.623936653137207,
+  "scale" : 2,
+  "width" : 400
+}

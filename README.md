@@ -1,9 +1,9 @@
-Inkpad
+LibrePath
 ======
 
-Inkpad is a vector illustration app designed from scratch for the iPad. It supports paths, compound paths, text, images, groups, masks, gradient fills, and an unlimited number of layers.
+LibrePath is a vector illustration app for the iPad and the Mac. It supports paths, compound paths, text, images, groups, masks, gradient fills, and an unlimited number of layers.
 
-Inkpad was designed with performance in mind – it can easily handle drawings with hundreds to thousands of shapes without bogging down. Export your finished illustrations in a variety of formats, such as SVG or PDF.
+LibrePath was designed with performance in mind – it can easily handle drawings with hundreds to thousands of shapes without bogging down. Export your finished illustrations in a variety of formats, such as SVG or PDF.
 
 Features:
 
@@ -22,17 +22,60 @@ Features:
 * Adjust layer transparency.
 * Snap to grid, points, and path edges.
 * Isolate the active layer for easy editing.
-* Email drawings as SVG, PDF, PNG and JPEG.
-* Export as SVG, PDF, PNG, or JPEG.
+* Export, share and print as SVG, SVGZ, PDF, PNG or JPEG.
+* A touch and Pencil layout on iPad; menus, sidebars and shortcuts on the Mac.
+* Opens Inkpad drawings (`.inkpad`).
+
+LibrePath is a rewrite of Inkpad in Swift and SwiftUI. The original app lives in `Legacy/`.
 
 Inkpad was originally developed by Steve Sprang, and you can see his original repository at
 [https://github.com/sprang/Inkpad](https://github.com/sprang/Inkpad).
 Ben Burton is currently maintaining it [on the App Store](https://apps.apple.com/app/inkpad-libre/id1522113334).
 
+Building
+--------
+
+Requires Xcode 26 or later (iPadOS 26 / macOS 26). Open `LibrePath.xcodeproj` and run the
+`LibrePath` scheme. The project is generated from `project.yml` with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen); run `xcodegen generate` after changing it.
+The bundle identifiers are placeholders and no development team is set: choose your own
+before running on a device.
+
+Repository layout:
+
+| Path | Contents |
+| --- | --- |
+| `Packages/LibrePathCore` | Geometry, document model, editing tools and file formats. Swift and Foundation only, so that it can be ported. |
+| `Packages/LibrePathPlatform` | Core Graphics rendering, the canvas, legacy import and the `librepath-render` tool. |
+| `App`, `Extensions` | The SwiftUI app, thumbnails and Quick Look. |
+| `Fixtures/Goldens` | Documents, renders and exports produced by the Objective-C app, used as test references. |
+| `Legacy` | The Objective-C app, kept until the new one is signed off. |
+| `docs/REWRITE_PLAN.md` | Design of the rewrite. |
+
+Tests:
+
+```sh
+swift test --package-path Packages/LibrePathCore
+swift test --package-path Packages/LibrePathPlatform
+xcodebuild -project LibrePath.xcodeproj -scheme LibrePath -destination 'platform=macOS' test
+```
+
+Performance measurements (optimized build):
+
+```sh
+LIBREPATH_PERF=1 swift test --package-path Packages/LibrePathPlatform -c release -Xswiftc -enable-testing --filter Performance
+```
+
+Convert or render a drawing from the command line:
+
+```sh
+swift run --package-path Packages/LibrePathPlatform librepath-render --scale 2 drawing.inkpad drawing.png
+```
+
 License
 -------
 
-Inkpad is Free/Libre Open Source Software. It is distributed under the [Mozilla Public License v2.0](http://mozilla.org/MPL/2.0/).
+LibrePath is Free/Libre Open Source Software. It is distributed under the [Mozilla Public License v2.0](http://mozilla.org/MPL/2.0/).
 
 Please do not submit unmodified (or trivially modified) versions of this application to the App Store.
 The license grants both rights and responsibilities.

@@ -1,0 +1,304 @@
+import Foundation
+import InkGeometry
+import InkModel
+
+/// The editing session for one drawing: selection, tools, commands and undo.
+/// Views send it events and commands and render what it publishes.
+@MainActor
+public final class Editor {
+    public internal(set) var drawing: Drawing
+    public internal(set) var selection = Selection()
+    public var tool: ToolKind = .select {
+        didSet {
+            guard tool != oldValue else { return }
+            transformPivot = nil
+            hovered = Hover()
+            finishPenPath()
+            cancelGesture()
+            var change = ChangeSet()
+            change.selectionChanged = true
+            notify(change)
+        }
+    }
+    public var options = ToolOptions()
+    public var defaults = StyleDefaults()
+    /// Screen points per document point, so that tolerances feel the same at
+    /// every zoom level.
+    public var viewScale = 1.0
+    public internal(set) var preview = Preview()
+
+    public let textEngine: any TextLayoutEngine
+    public let booleanEngine: any PathBooleanEngine
+
+    /// Usually the document's undo manager, so that changes autosave.
+    public var undoManager: UndoManager
+    /// Called after anything observable changes.
+    public var onChange: ((ChangeSet) -> Void)?
+    public var onRequest: ((EditorRequest) -> Void)?
+
+    var gesture: Gesture?
+    var guides: [(Vec2, Vec2)] = []
+    var lastTransform: Transform = .identity
+    var hovered = Hover()
+    var penTarget: ElementID?
+    var transformPivot: Vec2?
+    var boundsCache = BoundsCache()
+    private var interactionStart: Snapshot?
+    private var interactionName = ""
+
+    struct Snapshot {
+        var drawing: Drawing
+        var selection: Selection
+    }
+
+    public init(drawing: Drawing, textEngine: any TextLayoutEngine = PlaceholderTextLayoutEngine(),
+                booleanEngine: any PathBooleanEngine = UnavailablePathBooleanEngine(),
+                undoManager: UndoManager? = nil) {
+        self.drawing = drawing
+        self.textEngine = textEngine
+        self.booleanEngine = booleanEngine
+        if let undoManager {
+            self.undoManager = undoManager
+        } else {
+            let own = UndoManager()
+            own.groupsByEvent = false
+            own.levelsOfUndo = 200
+            self.undoManager = own
+        }
+    }
+
+    public var geometry: ElementGeometry { ElementGeometry(drawing: drawing, textEngine: textEngine) }
+
+    /// Replaces the document, for instance after it was reverted on disk.
+    public func load(_ drawing: Drawing) {
+        cancelGesture()
+        penTarget = nil
+        self.drawing = drawing
+        selection.clear()
+        boundsCache.removeAll()
+        undoManager.removeAllActions(withTarget: self)
+        var change = ChangeSet()
+        change.redrawAll = true
+        change.selectionChanged = true
+        change.layersChanged = true
+        change.settingsChanged = true
+        notify(change)
+    }
+
+    // MARK: Undo
+
+    var snapshot: Snapshot { Snapshot(drawing: drawing, selection: selection) }
+
+    public var canUndo: Bool { undoManager.canUndo }
+    public var canRedo: Bool { undoManager.canRedo }
+
+    public func undo() {
+        cancelGesture()
+        if undoManager.canUndo { undoManager.undo() }
+    }
+
+    public func redo() {
+        cancelGesture()
+        if undoManager.canRedo { undoManager.redo() }
+    }
+
+    /// Runs `body` as one undoable step.
+    func edit(_ name: String, _ body: () -> Void) {
+        let before = snapshot
+        body()
+        commit(name, from: before)
+    }
+
+    func commit(_ name: String, from before: Snapshot) {
+        sanitizeSelection()
+        let change = changes(from: before)
+        if before.selection.elements != selection.elements { transformPivot = nil }
+        if change.documentChanged, interactionStart == nil {
+            register(before, name: name)
+        }
+        notify(change)
+    }
+
+    private func register(_ before: Snapshot, name: String) {
+        if !undoManager.isUndoing, !undoManager.isRedoing { undoManager.beginUndoGrouping() }
+        undoManager.registerUndo(withTarget: self) { editor in
+            MainActor.assumeIsolated { editor.restore(before, name: name) }
+        }
+        undoManager.setActionName(name)
+        if !undoManager.isUndoing, !undoManager.isRedoing { undoManager.endUndoGrouping() }
+    }
+
+    private func restore(_ target: Snapshot, name: String) {
+        let current = snapshot
+        let outlineMode = drawing.settings.outlineMode
+        drawing = target.drawing
+        drawing.settings.outlineMode = outlineMode
+        selection = target.selection
+        // Undoing a point does not end the path that is being drawn.
+        if let id = penTarget, drawing.find(id)?.path?.closed != false { penTarget = nil }
+        preview = Preview()
+        gesture = nil
+        register(current, name: name)
+        var change = changes(from: current)
+        change.selectionChanged = true
+        notify(change)
+    }
+
+    /// Groups continuous adjustments, such as dragging a slider, into one step.
+    public func beginInteraction(_ name: String) {
+        guard interactionStart == nil else { return }
+        interactionStart = snapshot
+        interactionName = name
+    }
+
+    public func endInteraction() {
+        guard let start = interactionStart else { return }
+        interactionStart = nil
+        if start.drawing != drawing { register(start, name: interactionName) }
+    }
+
+    func notify(_ change: ChangeSet) {
+        guard !change.isEmpty else { return }
+        onChange?(change)
+    }
+
+    // MARK: Change detection
+
+    func changes(from before: Snapshot) -> ChangeSet {
+        var change = ChangeSet()
+        change.selectionChanged = before.selection != selection
+        let old = before.drawing
+        guard old != drawing else { return change }
+        change.documentChanged = true
+        // Content may have moved under the selection chrome.
+        change.selectionChanged = true
+
+        if old.settings != drawing.settings {
+            change.settingsChanged = true
+            change.redrawAll = old.settings.outlineMode != drawing.settings.outlineMode
+                || old.settings.isolateActiveLayer != drawing.settings.isolateActiveLayer
+        }
+        if old.size != drawing.size { change.redrawAll = true }
+        if old.activeLayerID != drawing.activeLayerID { change.layersChanged = true }
+
+        let oldLayers = Dictionary(uniqueKeysWithValues: old.layers.map { ($0.id, $0) })
+        if old.layers.map(\.id) != drawing.layers.map(\.id) {
+            change.layersChanged = true
+            change.redrawAll = true
+        }
+        let geometry = self.geometry
+        for layer in drawing.layers {
+            guard let previous = oldLayers[layer.id] else { continue }
+            if previous.name != layer.name || previous.visible != layer.visible || previous.locked != layer.locked
+                || previous.opacity != layer.opacity || previous.highlightColor != layer.highlightColor
+                || previous.elements.count != layer.elements.count {
+                change.layersChanged = true
+            }
+            if previous.visible != layer.visible || previous.opacity != layer.opacity { change.redrawAll = true }
+            guard previous.elements != layer.elements else { continue }
+            change.layersChanged = true
+
+            var remaining: [ElementID: (index: Int, element: Element)] = [:]
+            for (i, element) in previous.elements.enumerated() { remaining[element.id] = (i, element) }
+            var dirty = change.dirty
+            var lastOldIndex = -1
+            for element in layer.elements {
+                if let match = remaining.removeValue(forKey: element.id) {
+                    // An element that changed its place in the stack also needs repainting.
+                    let reordered = match.index < lastOldIndex
+                    lastOldIndex = max(lastOldIndex, match.index)
+                    if match.element == element, !reordered { continue }
+                    dirty = Rect.union(dirty, geometry.styleBounds(of: match.element))
+                }
+                dirty = Rect.union(dirty, boundsCache.bounds(of: element, geometry: geometry).painted)
+            }
+            for (_, removed) in remaining {
+                dirty = Rect.union(dirty, geometry.styleBounds(of: removed.element))
+            }
+            change.dirty = dirty
+        }
+        return change
+    }
+
+    // MARK: Selection
+
+    /// Drops selection entries that no longer exist or cannot be edited.
+    func sanitizeSelection() {
+        guard !selection.isEmpty || !selection.nodes.isEmpty else { return }
+        var valid: Set<ElementID> = []
+        for layer in drawing.layers where layer.isEditable
+            && (!drawing.settings.isolateActiveLayer || layer.id == drawing.activeLayerID) {
+            for element in layer.elements {
+                if selection.elements.contains(element.id) { valid.insert(element.id) }
+                if element.isGroup { valid.formUnion(element.allIDs.intersection(selection.elements)) }
+            }
+        }
+        selection.elements = valid
+        if !selection.nodes.isEmpty {
+            selection.nodes = selection.nodes.filter { ref in
+                guard valid.contains(ref.element), let element = drawing.find(ref.element) else { return false }
+                let contours = element.contours
+                return contours.indices.contains(ref.contour) && contours[ref.contour].nodes.indices.contains(ref.node)
+            }
+        }
+    }
+
+    /// Selected elements, back to front.
+    public var selectedElements: [Element] {
+        guard !selection.isEmpty else { return [] }
+        var result: [Element] = []
+        func visit(_ element: Element) {
+            if selection.contains(element.id) {
+                result.append(element)
+            } else {
+                element.children?.forEach(visit)
+            }
+        }
+        for layer in drawing.layers { layer.elements.forEach(visit) }
+        return result
+    }
+
+    /// The top-level elements that are selected or contain the selection.
+    var selectedTopLevel: [Element] {
+        guard !selection.isEmpty else { return [] }
+        return drawing.layers.flatMap(\.elements).filter {
+            selection.contains($0.id) || ($0.isGroup && !$0.allIDs.isDisjoint(with: selection.elements))
+        }
+    }
+
+    public var singleSelection: Element? {
+        selection.count == 1 ? drawing.find(selection.elements.first!) : nil
+    }
+
+    public var selectionBounds: Rect? {
+        let geometry = self.geometry
+        return geometry.bounds(of: selectedElements)
+    }
+
+    /// Layers whose contents can be touched.
+    var editableLayers: [InkLayer] {
+        drawing.layers.filter {
+            $0.isEditable && (!drawing.settings.isolateActiveLayer || $0.id == drawing.activeLayerID)
+        }
+    }
+
+    public func select(_ ids: Set<ElementID>, extending: Bool = false) {
+        let before = selection
+        selection.elements = extending ? selection.elements.union(ids) : ids
+        selection.nodes = extending ? selection.nodes : []
+        sanitizeSelection()
+        if selection != before {
+            var change = ChangeSet()
+            change.selectionChanged = true
+            notify(change)
+        }
+    }
+
+    public func selectNodes(_ nodes: Set<NodeRef>) {
+        selection.nodes = nodes
+        selection.elements.formUnion(nodes.map(\.element))
+        var change = ChangeSet()
+        change.selectionChanged = true
+        notify(change)
+    }
+}

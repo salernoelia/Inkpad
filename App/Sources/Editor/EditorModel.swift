@@ -1,0 +1,176 @@
+import InkCanvas
+import InkCoreGraphics
+import InkEditing
+import InkGeometry
+import InkModel
+import Observation
+import SwiftUI
+
+/// The state of one open document window, as SwiftUI sees it.
+@MainActor
+@Observable
+final class EditorModel {
+    @ObservationIgnored let document: LibrePathDocument
+    @ObservationIgnored let editor: Editor
+    let canvas: CanvasController
+
+    /// Bumped separately so that dragging on the canvas does not rebuild panels.
+    private var documentRevision = 0
+    private var selectionRevision = 0
+    private var toolRevision = 0
+
+    var textTarget: ElementID?
+    var sheet: EditorSheet?
+    var errorMessage: String?
+
+    @ObservationIgnored private var lastSelection = Selection()
+    @ObservationIgnored private var previousTool = ToolKind.select
+    @ObservationIgnored private var coalescing: Task<Void, Never>?
+
+    init(document: LibrePathDocument) {
+        self.document = document
+        let textEngine = CachingTextLayoutEngine(CoreTextLayoutEngine())
+        editor = Editor(drawing: document.drawing, textEngine: textEngine, booleanEngine: CGPathBooleanEngine())
+        canvas = CanvasController(editor: editor)
+        editor.options = .stored
+        canvas.onChange = { [weak self] in self?.editorDidChange($0) }
+        canvas.onCharacter = { [weak self] in self?.handleCharacter($0) ?? false }
+        editor.onRequest = { [weak self] request in
+            guard let self else { return }
+            switch request {
+            case .editText(let id): textTarget = id
+            case .pickedStyle: selectionRevision += 1
+            }
+        }
+    }
+
+    private func editorDidChange(_ change: ChangeSet) {
+        if change.documentChanged {
+            document.drawing = editor.drawing
+            documentRevision += 1
+        }
+        if editor.selection != lastSelection {
+            lastSelection = editor.selection
+            selectionRevision += 1
+        }
+    }
+
+    /// Reads editor state and re-runs the caller when it changes.
+    func observe<T>(_ read: (Editor) -> T) -> T {
+        _ = (documentRevision, selectionRevision, toolRevision)
+        return read(editor)
+    }
+
+    // MARK: Tools
+
+    var tool: ToolKind {
+        get {
+            _ = toolRevision
+            return editor.tool
+        }
+        set {
+            guard newValue != editor.tool else { return }
+            previousTool = editor.tool
+            editor.tool = newValue
+            toolRevision += 1
+        }
+    }
+
+    var options: ToolOptions {
+        get {
+            _ = toolRevision
+            return editor.options
+        }
+        set {
+            editor.options = newValue
+            newValue.store()
+            toolRevision += 1
+        }
+    }
+
+    /// Pencil double tap and squeeze switch back and forth.
+    func toggleTool() {
+        tool = tool == .eraser ? previousTool : .eraser
+    }
+
+    private func handleCharacter(_ character: String) -> Bool {
+        guard let match = ToolKind.allCases.first(where: { $0.key == character }) else { return false }
+        tool = match
+        return true
+    }
+
+    // MARK: Editing
+
+    func perform(_ command: Command) {
+        editor.perform(command)
+    }
+
+    var style: InspectedStyle { observe { $0.inspectedStyle } }
+
+    func apply(_ change: StyleChange) {
+        editor.apply(change)
+        selectionRevision += 1
+    }
+
+    /// For controls that report continuous changes with no start and end, such
+    /// as the system colour picker: a pause closes the undo step.
+    func applyContinuously(_ change: StyleChange) {
+        editor.beginInteraction("Change Style")
+        apply(change)
+        coalescing?.cancel()
+        coalescing = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self?.editor.endInteraction()
+        }
+    }
+
+    func setInteracting(_ interacting: Bool, name: String) {
+        if interacting {
+            editor.beginInteraction(name)
+        } else {
+            editor.endInteraction()
+        }
+    }
+
+    func zoomIn() { canvas.zoom(by: 1.5) }
+    func zoomOut() { canvas.zoom(by: 1 / 1.5) }
+}
+
+enum EditorSheet: String, Identifiable {
+    case documentSettings, newDrawing, hueSaturation, colorBalance, export
+    var id: String { rawValue }
+}
+
+extension ToolOptions {
+    private static let defaultsKey = "toolOptions"
+
+    /// Tool settings carry over between documents.
+    static var stored: ToolOptions {
+        var options = ToolOptions()
+        guard let values = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: Double] else { return options }
+        options.cornerRadius = values["cornerRadius"] ?? options.cornerRadius
+        options.polygonSides = values["polygonSides"].map(Int.init) ?? options.polygonSides
+        options.starPoints = values["starPoints"].map(Int.init) ?? options.starPoints
+        options.starInnerRatio = values["starInnerRatio"] ?? options.starInnerRatio
+        options.spiralDecay = values["spiralDecay"] ?? options.spiralDecay
+        options.eraserSize = values["eraserSize"] ?? options.eraserSize
+        options.smoothing = values["smoothing"] ?? options.smoothing
+        return options
+    }
+
+    func store() {
+        UserDefaults.standard.set([
+            "cornerRadius": cornerRadius, "polygonSides": Double(polygonSides), "starPoints": Double(starPoints),
+            "starInnerRatio": starInnerRatio, "spiralDecay": spiralDecay, "eraserSize": eraserSize,
+            "smoothing": smoothing,
+        ], forKey: Self.defaultsKey)
+    }
+}
+
+extension EditorModel {
+    func setUpPage(size: Size2, units: DocumentUnit) {
+        editor.setUpPage(size: size, units: units)
+        canvas.zoomToFit()
+    }
+}

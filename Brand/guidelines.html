@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibrePath brand guidelines</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --line: #d2d2d7;
+  --accent: #2d5fef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #000000;
+    --surface-2: #1d1d1f;
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --line: #424245;
+    --accent: #2f9afe;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 0 32px 120px; }
+img, svg { display: block; max-width: 100%; }
+p, li { text-wrap: pretty; }
+p { max-width: 60ch; }
+p + p { margin-top: 12px; }
+
+header { display: grid; grid-template-columns: 1fr 288px; gap: 64px; align-items: center; padding: 112px 0 120px; }
+h1 { font-size: 64px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; }
+header p { margin-top: 20px; font-size: 21px; line-height: 1.4; color: var(--ink-2); max-width: 30ch; text-wrap: balance; }
+
+section { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 56px; padding: 56px 0 88px; border-top: 1px solid var(--line); }
+section > div { min-width: 0; }
+h2 { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+h3 { font-size: 17px; font-weight: 600; margin: 48px 0 8px; }
+.app { border-radius: 22.37%; }
+
+figure { margin-top: 32px; }
+figcaption { margin-top: 12px; font-size: 14px; color: var(--ink-2); max-width: 60ch; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.sizes { display: flex; flex-wrap: wrap; align-items: end; gap: 32px; }
+.sizes div { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sizes img, .sizes svg { margin-bottom: 12px; }
+
+.draw { background: var(--surface-2); aspect-ratio: 1; }
+.draw .shape { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.draw .guide { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.draw .handle { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.draw .dot { fill: var(--accent); }
+.draw .anchor { fill: var(--surface-2); stroke: var(--accent); stroke-width: 3; }
+
+.fields { display: grid; grid-template-columns: 2fr 1fr 1fr; height: 260px; }
+.fields div { display: grid; place-items: center; }
+.fields svg { width: 104px; }
+
+.ramp { height: 160px; background: linear-gradient(90deg, #2f9afe, #2d6ff6 50%, #3140e1); }
+.stops { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+.stops span:nth-child(2) { text-align: center; }
+.stops span:last-child { text-align: right; }
+.stops b { display: block; color: var(--ink); font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 15px; line-height: 1.4; }
+th { text-align: left; font-weight: 400; font-size: 14px; color: var(--ink-2); }
+th, td { padding: 12px 24px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th:last-child, td:last-child { padding-right: 0; }
+td:first-child { font-weight: 600; }
+td:has(.chip) { white-space: nowrap; }
+code { font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.chip { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .45); }
+
+.type td { vertical-align: baseline; }
+.type td:first-child { font-weight: inherit; }
+.type td:not(:first-child) { color: var(--ink-2); white-space: nowrap; }
+
+ul { padding: 0; list-style: none; margin-top: 8px; max-width: 64ch; }
+li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+
+@media (max-width: 760px) {
+  main { padding: 0 20px 80px; }
+  header { grid-template-columns: 1fr; gap: 40px; padding: 56px 0 72px; }
+  header img { width: 176px; height: auto; grid-row: 1; }
+  h1 { font-size: 48px; }
+  section { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 40px 0 64px; }
+  .pair { grid-template-columns: 1fr; }
+  .fields { height: 180px; }
+  .fields svg { width: 72px; }
+  th, td { padding-right: 12px; }
+  .scroll { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="166 168 692 721">
+    <path fill="none" stroke="currentColor" stroke-width="30" d="M210 412C276 307 388 228 512 228S748 307 814 412"/>
+    <g fill="currentColor"><circle cx="210" cy="412" r="44"/><circle cx="512" cy="220" r="52"/><circle cx="814" cy="412" r="44"/><path d="M525 604V323.5C525 317 531 316.5 532.5 324C556 429 629 560 701 646Q706 652 701 658C646 748 623 766 592 879C590 886 586 889 580 889H444C438 889 434 886 432 879C401 766 378 748 323 658Q318 652 323 646C395 560 468 429 491.5 324C493 316.5 499 317 499 323.5V604A50 50 0 1 0 525 604Z"/></g>
+  </symbol>
+</svg>
+<main>
+
+<header>
+  <div>
+    <h1>LibrePath</h1>
+    <p>Vector drawing for iPad and Mac. This page sets out how it looks and how it speaks.</p>
+  </div>
+  <img class="app" src="icon.svg" width="288" height="288" alt="LibrePath app icon: a white pen nib under a curve with three anchor points, on blue">
+</header>
+
+<section>
+  <h2>Icon</h2>
+  <div>
+    <p>A pen nib meets the curve it has just drawn. The curve is a real Bézier path with three anchors, the same object people edit in the app.</p>
+    <p>The master is a full square. iPadOS and macOS cut the corners, so never export it with rounded corners baked in.</p>
+    <figure>
+      <div class="pair">
+        <img src="icon.svg" alt="Icon master, full square">
+        <svg class="draw" viewBox="0 0 1024 1024" role="img" aria-label="Construction drawing with centre line, anchors and handles">
+          <path class="guide" d="M512 0V1024M0 652H1024M0 412H1024"/>
+          <path class="shape" d="M525 604V323.5C525 317 531 316.5 532.5 324C556 429 629 560 701 646Q706 652 701 658C646 748 623 766 592 879C590 886 586 889 580 889H444C438 889 434 886 432 879C401 766 378 748 323 658Q318 652 323 646C395 560 468 429 491.5 324C493 316.5 499 317 499 323.5V604A50 50 0 1 0 525 604Z"/>
+          <circle class="shape" cx="210" cy="412" r="44"/><circle class="shape" cx="512" cy="220" r="52"/><circle class="shape" cx="814" cy="412" r="44"/>
+          <path class="shape" d="M210 412C276 307 388 228 512 228S748 307 814 412"/>
+          <path class="handle" d="M210 412L276 307M388 228H636M814 412L748 307"/>
+          <g class="dot"><circle cx="276" cy="307" r="8"/><circle cx="388" cy="228" r="8"/><circle cx="636" cy="228" r="8"/><circle cx="748" cy="307" r="8"/></g>
+          <g class="anchor"><circle cx="210" cy="412" r="11"/><circle cx="512" cy="228" r="11"/><circle cx="814" cy="412" r="11"/></g>
+        </svg>
+      </div>
+      <figcaption>Drawn on a 1024 grid and symmetrical about the centre line. Curve weight 30, slit 26, end anchors 88 across, top anchor 104.</figcaption>
+    </figure>
+    <figure>
+      <div class="sizes">
+        <div><img class="app" src="icon.svg" width="128" height="128" alt="">128</div>
+        <div><img class="app" src="icon.svg" width="64" height="64" alt="">64</div>
+        <div><img class="app" src="icon.svg" width="32" height="32" alt="">32</div>
+        <div><img class="app" src="icon.svg" width="16" height="16" alt="">16</div>
+      </div>
+    </figure>
+    <h3>Appearances</h3>
+    <p>The app ships a layered icon. The system derives the dark, tinted and clear versions from it, so there are no separate files to draw or maintain.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Mark</h2>
+  <div>
+    <p>Use the mark alone where the icon would be a picture of an app: documents, the website header, print. It has one colour and no gradient.</p>
+    <figure>
+      <div class="fields">
+        <div style="background:#f5f5f7;color:#1d1d1f"><svg viewBox="0 0 692 721" role="img" aria-label="Mark in ink"><use href="#mark"/></svg></div>
+        <div style="background:#1d1d1f;color:#f5f5f7"><svg viewBox="0 0 692 721" role="img" aria-label="Mark in white on ink"><use href="#mark"/></svg></div>
+        <div style="background:#2d5fef;color:#fff"><svg viewBox="0 0 692 721" role="img" aria-label="Mark in white on accent blue"><use href="#mark"/></svg></div>
+      </div>
+      <figcaption>Ink on light, white on ink, white on accent. These are the only three pairings.</figcaption>
+    </figure>
+    <h3>Space and size</h3>
+    <p>Keep clear space of one top anchor, 15% of the mark’s width, on every side. The smallest size is 24 points wide. Below that the slit closes up, so use the app icon instead.</p>
+    <h3>With the name</h3>
+    <p>Write LibrePath as one word with a capital L and P. Set it in SF Pro Semibold beside the mark, at half the mark’s height. The mark and name share a colour.</p>
+    <figure style="display:flex;align-items:center;gap:20px">
+      <svg width="77" height="80" viewBox="0 0 692 721" aria-hidden="true"><use href="#mark"/></svg>
+      <span style="font-size:40px;line-height:1;font-weight:600;letter-spacing:-.02em">LibrePath</span>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Colour</h2>
+  <div>
+    <p>The gradient belongs to the icon. It runs straight down, light at the top, and appears nowhere else: no gradient buttons, headers, backgrounds or text.</p>
+    <figure>
+      <div class="ramp"></div>
+      <div class="stops"><span><b>Sky</b><code>#2F9AFE</code></span><span><b>Blue</b><code>#2D6FF6</code></span><span><b>Indigo</b><code>#3140E1</code></span></div>
+    </figure>
+    <h3>Interface</h3>
+    <p>Everything around the drawing is neutral, so the colours in the drawing read true. Accent marks what is selected or can be acted on.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Role</th><th>Light</th><th>Dark</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td>Accent</td><td><i class="chip" style="background:#2d5fef"></i><code>#2D5FEF</code></td><td><i class="chip" style="background:#2f9afe"></i><code>#2F9AFE</code></td><td>Selection, links, the main action</td></tr>
+        <tr><td>Ink</td><td><i class="chip" style="background:#1d1d1f"></i><code>#1D1D1F</code></td><td><i class="chip" style="background:#f5f5f7"></i><code>#F5F5F7</code></td><td>Text and the mark</td></tr>
+        <tr><td>Ink, quiet</td><td><i class="chip" style="background:#6e6e73"></i><code>#6E6E73</code></td><td><i class="chip" style="background:#a1a1a6"></i><code>#A1A1A6</code></td><td>Captions and units</td></tr>
+        <tr><td>Surface</td><td><i class="chip" style="background:#fff"></i><code>#FFFFFF</code></td><td><i class="chip" style="background:#000"></i><code>#000000</code></td><td>Page background</td></tr>
+        <tr><td>Surface, raised</td><td><i class="chip" style="background:#f5f5f7"></i><code>#F5F5F7</code></td><td><i class="chip" style="background:#1d1d1f"></i><code>#1D1D1F</code></td><td>Panels and figures</td></tr>
+        <tr><td>Line</td><td><i class="chip" style="background:#d2d2d7"></i><code>#D2D2D7</code></td><td><i class="chip" style="background:#424245"></i><code>#424245</code></td><td>Dividers, one point</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:24px">Accent and both inks pass 4.5:1 on either surface. On accent, text is white in light mode and black in dark mode. In the app, use the system’s own label and background colours. These values are for the web and print.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Type</h2>
+  <div>
+    <p>SF Pro, the system typeface, in Regular and Semibold. Use the built-in text styles so sizes follow each person’s settings. Hierarchy comes from size and space before weight.</p>
+    <div class="scroll">
+    <table class="type">
+      <thead><tr><th>Sample</th><th>Style</th><th>Size / line</th></tr></thead>
+      <tbody>
+        <tr><td style="font-size:34px;line-height:41px;font-weight:600;letter-spacing:-.01em">Untitled drawing</td><td>Large Title</td><td>34 / 41</td></tr>
+        <tr><td style="font-size:20px;line-height:25px">Document Settings</td><td>Title 3</td><td>20 / 25</td></tr>
+        <tr><td style="font-size:17px;line-height:22px;font-weight:600">Stacking Order</td><td>Headline</td><td>17 / 22</td></tr>
+        <tr><td style="font-size:17px;line-height:22px">Snap to Points</td><td>Body</td><td>17 / 22</td></tr>
+        <tr><td style="font-size:15px;line-height:20px;font-variant-numeric:tabular-nums">128.5 pt</td><td>Subheadline, monospaced digits</td><td>15 / 20</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:24px">Any number that changes while someone drags uses monospaced digits, so the readout holds still. Labels are never set in capitals or widely spaced.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Interface</h2>
+  <div>
+    <p>The drawing gets the screen. Tools sit at its edge and step back when they are not needed.</p>
+    <ul>
+      <li>Use standard system controls, menus and toolbars. The system supplies their glass, so do not add more to panels or content.</li>
+      <li>Tool icons are SF Symbols. Draw a custom symbol only when none fits, at the same weight.</li>
+      <li>On the canvas, selected paths and handles take their layer’s colour. The selection marquee uses accent. Outlines stay thin at every zoom level.</li>
+      <li>Space in steps of 4, 8, 16, 24 and 48. Related controls sit 8 apart and groups 24.</li>
+      <li>Corner radius is 6 for rows and wells. Larger shapes take the system’s own radius.</li>
+      <li>Touch targets are at least 44 points, even when the drawn control is smaller.</li>
+      <li>Motion explains where something went. Keep it under 300&nbsp;ms with no overshoot, and respect Reduce Motion.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Voice</h2>
+  <div>
+    <p>Plain and exact, like a good tool label. Say what a thing does, then stop. Commands start with a verb and use title case. Sentences use sentence case.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Write</th><th>Avoid</th></tr></thead>
+      <tbody>
+        <tr><td>Move Selection Here</td><td>Relocate Your Artwork</td></tr>
+        <tr><td>“Map.svg” could not be imported.</td><td>Oops! Something went wrong.</td></tr>
+        <tr><td>Export drawings as SVG, PDF, PNG or JPEG.</td><td>Unleash seamless, next-level exporting.</td></tr>
+        <tr><td>Opens drawings made in Inkpad.</td><td>Supercharge your legacy workflow.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:24px">When something fails, name the file or object and say what to do next. No exclamation marks, no emoji, and no claims without a fact behind them.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Keep it intact</h2>
+  <div>
+    <ul style="margin-top:0">
+      <li>Do not recolour, tilt, outline or stretch the icon or the mark.</li>
+      <li>Do not add a shadow, glow or reflection.</li>
+      <li>Do not separate the nib from its curve.</li>
+      <li>Do not place the mark on a photograph or a gradient.</li>
+      <li>Show the product with real drawings on a real canvas. Skip stock scenes and decorative shapes.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <div>
+    <table style="margin-top:0">
+      <tbody>
+        <tr><td><a href="icon.svg" style="color:var(--accent)">icon.svg</a></td><td>App icon master, full square, 1024 grid</td></tr>
+        <tr><td><a href="mark.svg" style="color:var(--accent)">mark.svg</a></td><td>Mark in ink, trimmed to its edges</td></tr>
+        <tr><td>AppIcon.icon</td><td>Layered icon the app builds from, in App/Resources. Opens in Icon Composer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,145 @@
+import Foundation
+import InkGeometry
+import InkModel
+
+/// Layer and document level changes.
+extension Editor {
+    public func addLayer() {
+        finishPenPath()
+        edit("Add Layer") {
+            let id = drawing.makeLayerID()
+            let layer = InkLayer(id: id, name: drawing.uniqueLayerName(),
+                                 highlightColor: Drawing.highlightColor(at: drawing.layers.count))
+            drawing.layers.insert(layer, at: drawing.activeLayerIndex + 1)
+            drawing.activeLayerID = id
+        }
+    }
+
+    public var canDeleteLayer: Bool { drawing.layers.count > 1 }
+
+    public func deleteLayer(_ id: LayerID) {
+        guard canDeleteLayer, let index = drawing.layerIndex(id) else { return }
+        finishPenPath()
+        edit("Delete Layer") {
+            drawing.layers.remove(at: index)
+            if drawing.activeLayerID == id {
+                drawing.activeLayerID = drawing.layers[min(index, drawing.layers.count - 1)].id
+            }
+        }
+    }
+
+    public func duplicateLayer(_ id: LayerID) {
+        guard let index = drawing.layerIndex(id) else { return }
+        finishPenPath()
+        edit("Duplicate Layer") {
+            var copy = drawing.layers[index]
+            copy.id = drawing.makeLayerID()
+            copy.name = copy.name + " copy"
+            copy.highlightColor = Drawing.highlightColor(at: drawing.layers.count)
+            copy.elements = copy.elements.map { drawing.assigningNewIDs(to: $0) }
+            drawing.layers.insert(copy, at: index + 1)
+            drawing.activeLayerID = copy.id
+        }
+    }
+
+    /// Moves a layer; index 0 is the back.
+    public func moveLayer(from source: Int, to destination: Int) {
+        guard drawing.layers.indices.contains(source), drawing.layers.indices.contains(destination),
+              source != destination else { return }
+        edit("Reorder Layers") {
+            let layer = drawing.layers.remove(at: source)
+            drawing.layers.insert(layer, at: destination)
+        }
+    }
+
+    private func modifyLayer(_ id: LayerID, _ name: String, _ body: (inout InkLayer) -> Void) {
+        guard let index = drawing.layerIndex(id) else { return }
+        edit(name) { body(&drawing.layers[index]) }
+    }
+
+    public func renameLayer(_ id: LayerID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        modifyLayer(id, "Rename Layer") { $0.name = trimmed }
+    }
+
+    public func setLayer(_ id: LayerID, visible: Bool) {
+        finishPenPath()
+        modifyLayer(id, visible ? "Show Layer" : "Hide Layer") { $0.visible = visible }
+    }
+
+    public func setLayer(_ id: LayerID, locked: Bool) {
+        finishPenPath()
+        modifyLayer(id, locked ? "Lock Layer" : "Unlock Layer") { $0.locked = locked }
+    }
+
+    public func setLayer(_ id: LayerID, opacity: Double) {
+        modifyLayer(id, "Layer Opacity") { $0.opacity = min(1, max(0, opacity)) }
+    }
+
+    public func activateLayer(_ id: LayerID) {
+        guard drawing.layerIndex(id) != nil, drawing.activeLayerID != id else { return }
+        finishPenPath()
+        let before = snapshot
+        drawing.activeLayerID = id
+        // Choosing a layer is navigation, not an edit worth undoing.
+        sanitizeSelection()
+        notify(changes(from: before))
+    }
+
+    /// Moves the selected objects onto another layer, keeping their order.
+    public func moveSelection(toLayer id: LayerID) {
+        let members = selectedTopLevel
+        guard !members.isEmpty, let target = drawing.layerIndex(id), drawing.layers[target].isEditable else { return }
+        edit("Move to Layer") {
+            drawing.removeElements(Set(members.map(\.id)))
+            drawing.layers[target].elements += members
+            drawing.activeLayerID = id
+        }
+    }
+
+    // MARK: Document
+
+    public func setSize(_ size: Size2) {
+        guard size.width.isFinite, size.height.isFinite else { return }
+        let clamp = { min(Drawing.maximumDimension, max(Drawing.minimumDimension, $0)) }
+        edit("Resize Document") {
+            drawing.size = Size2(clamp(size.width), clamp(size.height))
+        }
+    }
+
+    /// The page chosen for a new drawing. It changes the document, so that it
+    /// is saved, but is not something to undo.
+    /// Without arguments the page stays as it is.
+    public func setUpPage(size: Size2? = nil, units: DocumentUnit? = nil) {
+        edit("New Drawing") {
+            if let size, size.width.isFinite, size.height.isFinite {
+                let clamp = { min(Drawing.maximumDimension, max(Drawing.minimumDimension, $0)) }
+                drawing.size = Size2(clamp(size.width), clamp(size.height))
+            }
+            if let units { drawing.settings.units = units }
+            drawing.settings.awaitsSetup = nil
+        }
+        undoManager.removeAllActions(withTarget: self)
+        // So that the undo button learns there is nothing to undo.
+        publishOverlay()
+    }
+
+    /// Changes view and snapping preferences stored in the document.
+    public func updateSettings(_ body: (inout DrawingSettings) -> Void) {
+        var settings = drawing.settings
+        body(&settings)
+        settings.gridSpacing = max(1, settings.gridSpacing)
+        guard settings != drawing.settings else { return }
+        finishPenPath()
+        var viewOnly = drawing.settings
+        viewOnly.outlineMode = settings.outlineMode
+        if viewOnly == settings {
+            let before = snapshot
+            drawing.settings = settings
+            notify(changes(from: before))
+            return
+        }
+        edit("Change Settings") { drawing.settings = settings }
+    }
+}

@@ -1,0 +1,143 @@
+import CoreGraphics
+import InkCoreGraphics
+import InkEditing
+import InkGeometry
+import InkModel
+import QuartzCore
+
+/// Draws editing chrome with shape layers, in view coordinates, so that line
+/// widths and handle sizes stay constant at every zoom.
+@MainActor
+final class OverlayRenderer {
+    let root = CALayer()
+    private var pool: [CAShapeLayer] = []
+    private var used = 0
+
+    /// Larger on touch screens.
+    var handleSize = 8.0
+
+    private struct Paint: Hashable {
+        var stroke: InkColor?
+        var fill: InkColor?
+        var width: Double = 1
+        var dash: [Double] = []
+        var round = false
+    }
+
+    private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
+    private static let accent = InkColor(red: 0, green: 0.48, blue: 1)
+
+    func draw(_ primitives: [OverlayPrimitive], viewport: Viewport) {
+        // Primitives sharing a paint go into one path; order of first use is kept.
+        var order: [Paint] = []
+        var paths: [Paint: CGMutablePath] = [:]
+
+        func path(_ paint: Paint) -> CGMutablePath {
+            if let existing = paths[paint] { return existing }
+            let created = CGMutablePath()
+            paths[paint] = created
+            order.append(paint)
+            return created
+        }
+
+        func view(_ p: Vec2) -> CGPoint { viewport.toView(p).cgPoint }
+        func square(_ p: Vec2, _ size: Double) -> CGRect {
+            let c = view(p)
+            return CGRect(x: c.x - size / 2, y: c.y - size / 2, width: size, height: size)
+        }
+
+        let t = viewport.transform
+
+        for primitive in primitives {
+            switch primitive {
+            case .outline(let data, let color):
+                path(Paint(stroke: color)).add(data.transformed(Transform(t)))
+            case .quad(let corners, let color):
+                path(Paint(stroke: color)).addLines(between: corners.map(view) + [view(corners[0])])
+            case .anchor(let p, let selected, let color):
+                path(Paint(stroke: selected ? .white : color, fill: selected ? color : .white, width: 1.5))
+                    .addRect(square(p, handleSize))
+            case .controlHandle(let p, let from, let color):
+                let line = path(Paint(stroke: color.withAlpha(0.7)))
+                line.move(to: view(from))
+                line.addLine(to: view(p))
+                path(Paint(stroke: .white, fill: color, width: 1.5)).addEllipse(in: square(p, handleSize))
+            case .marquee(let rect):
+                let r = CGRect(view(rect.origin), view(Vec2(rect.maxX, rect.maxY)))
+                path(Paint(stroke: Self.accent, fill: Self.accent.withAlpha(0.08))).addRect(r)
+            case .guide(let a, let b):
+                let line = path(Paint(stroke: Self.guideColor))
+                line.move(to: view(a))
+                line.addLine(to: view(b))
+            case .pivot(let p):
+                let target = path(Paint(stroke: Self.accent, width: 1.5))
+                let c = view(p)
+                target.addEllipse(in: square(p, handleSize * 1.5))
+                target.move(to: CGPoint(x: c.x - handleSize * 1.5, y: c.y))
+                target.addLine(to: CGPoint(x: c.x + handleSize * 1.5, y: c.y))
+                target.move(to: CGPoint(x: c.x, y: c.y - handleSize * 1.5))
+                target.addLine(to: CGPoint(x: c.x, y: c.y + handleSize * 1.5))
+            case .gradientAxis(let a, let b):
+                for paint in [Paint(stroke: .white, width: 3), Paint(stroke: .gray, width: 1)] {
+                    let line = path(paint)
+                    line.move(to: view(a))
+                    line.addLine(to: view(b))
+                }
+            case .gradientHandle(let p, let color):
+                path(Paint(stroke: color, fill: .white, width: 2)).addEllipse(in: square(p, handleSize * 1.5))
+            case .textHandle(let p, let color):
+                path(Paint(stroke: .white, fill: color, width: 1.5)).addEllipse(in: square(p, handleSize * 1.25))
+            case .sample(let p, let color):
+                // Above the pointer, so that a fingertip does not hide it.
+                let c = view(p)
+                let ring = CGRect(x: c.x - 24, y: c.y - 80, width: 48, height: 48)
+                path(Paint(stroke: .gray, width: 7)).addEllipse(in: ring)
+                path(Paint(stroke: .white, fill: color, width: 5)).addEllipse(in: ring)
+            case .brush(let points, let width):
+                let line = path(Paint(stroke: InkColor.gray.withAlpha(0.4), width: width * viewport.scale, round: true))
+                if let first = points.first {
+                    line.move(to: view(first))
+                    for p in points { line.addLine(to: view(p)) }
+                }
+            }
+        }
+
+        used = 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for paint in order {
+            let layer = nextLayer()
+            layer.path = paths[paint]
+            layer.strokeColor = paint.stroke?.cgColor
+            layer.fillColor = paint.fill?.cgColor
+            layer.lineWidth = paint.width
+            layer.lineDashPattern = paint.dash.isEmpty ? nil : paint.dash.map { NSNumber(value: $0) }
+            layer.lineCap = paint.round ? .round : .butt
+            layer.lineJoin = paint.round ? .round : .miter
+        }
+        for index in used..<pool.count {
+            pool[index].path = nil
+        }
+        CATransaction.commit()
+    }
+
+    private func nextLayer() -> CAShapeLayer {
+        if used == pool.count {
+            let layer = CAShapeLayer()
+            pool.append(layer)
+            root.addSublayer(layer)
+        }
+        used += 1
+        return pool[used - 1]
+    }
+}
+
+private extension CGRect {
+    init(_ a: CGPoint, _ b: CGPoint) {
+        self.init(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+}
+
+private extension InkColor {
+    static let gray = InkColor(white: 0.5)
+}

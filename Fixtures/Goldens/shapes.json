@@ -1,0 +1,33 @@
+{
+  "elementCount" : 4,
+  "height" : 400,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "20.0000 20.0000 120.0000 90.0000",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "180.0000 20.0000 180.0000 100.0000",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "30.0000 150.0000 160.0000 120.0000",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "220.0000 160.0000 150.0000 120.0000",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : false,
+      "name" : "Layer 1",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 0.79596042633056641,
+  "scale" : 2,
+  "width" : 400
+}

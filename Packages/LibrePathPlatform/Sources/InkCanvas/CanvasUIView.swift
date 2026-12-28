@@ -1,0 +1,219 @@
+#if os(iOS)
+import InkCoreGraphics
+import InkEditing
+import InkGeometry
+import UIKit
+
+/// Touch, Pencil, trackpad and keyboard input for the canvas.
+public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
+    public let controller: CanvasController
+    /// Pencil double tap or squeeze.
+    public var onPencilAction: (() -> Void)?
+
+    private var drawingTouch: UITouch?
+    private var restingTouches: Set<UITouch> = []
+    private var travel: CGFloat = 0
+    private var panRecognizer: UIPanGestureRecognizer!
+    private var pinchRecognizer: UIPinchGestureRecognizer!
+
+    public init(controller: CanvasController) {
+        self.controller = controller
+        super.init(frame: .zero)
+        isMultipleTouchEnabled = true
+        backgroundColor = .systemGroupedBackground
+        layer.addSublayer(controller.rootLayer)
+        controller.handleSize = 11
+
+        panRecognizer = UIPanGestureRecognizer(target: self, action: #selector(pan))
+        panRecognizer.minimumNumberOfTouches = 2
+        panRecognizer.allowedScrollTypesMask = .all
+        pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(pinch))
+        for recognizer in [panRecognizer!, pinchRecognizer!] as [UIGestureRecognizer] {
+            recognizer.delegate = self
+            addGestureRecognizer(recognizer)
+        }
+        // Trackpad pointers and hovering Pencils.
+        addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hover)))
+        // Two fingers tap to undo, three to redo, as in other drawing apps.
+        for (fingers, action) in [(2, #selector(undoTap)), (3, #selector(redoTap))] {
+            let tap = UITapGestureRecognizer(target: self, action: action)
+            tap.numberOfTouchesRequired = fingers
+            tap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            tap.delegate = self
+            addGestureRecognizer(tap)
+        }
+        let pencil = UIPencilInteraction()
+        pencil.delegate = self
+        addInteraction(pencil)
+
+        accessibilityLabel = String(localized: "Drawing canvas")
+        isAccessibilityElement = true
+        accessibilityTraits = .allowsDirectInteraction
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used from storyboards") }
+
+    public override var canBecomeFirstResponder: Bool { true }
+    /// The system's three-finger edit gestures would compete with our taps.
+    public override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        controller.rootLayer.frame = bounds
+        controller.displayScale = Double(traitCollection.displayScale)
+        controller.setViewSize(Size2(bounds.size))
+    }
+
+    // MARK: Keyboard
+
+    public override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var unhandled: Set<UIPress> = []
+        for press in presses {
+            guard let key = press.key, key.modifierFlags.intersection([.command, .control]).isEmpty else {
+                unhandled.insert(press)
+                continue
+            }
+            let mapped: CanvasKey = switch key.keyCode {
+            case .keyboardLeftArrow: .left
+            case .keyboardRightArrow: .right
+            case .keyboardUpArrow: .up
+            case .keyboardDownArrow: .down
+            case .keyboardDeleteOrBackspace, .keyboardDeleteForward: .delete
+            case .keyboardReturnOrEnter, .keypadEnter: .enter
+            case .keyboardEscape: .escape
+            default: .character(key.charactersIgnoringModifiers.lowercased())
+            }
+            if !controller.handle(mapped, shift: key.modifierFlags.contains(.shift)) { unhandled.insert(press) }
+        }
+        if !unhandled.isEmpty { super.pressesBegan(unhandled, with: event) }
+    }
+
+    // MARK: Drawing
+
+    private func modifiers(_ event: UIEvent?) -> PointerModifiers {
+        var result: PointerModifiers = []
+        let flags = event?.modifierFlags ?? []
+        if flags.contains(.shift) { result.insert(.shift) }
+        if flags.contains(.alternate) { result.insert(.option) }
+        if flags.contains(.control) { result.insert(.control) }
+        if !restingTouches.isEmpty { result.insert(.secondaryTouch) }
+        return result
+    }
+
+    private func send(_ phase: PointerPhase, _ touch: UITouch, _ event: UIEvent?) {
+        let device: PointerDevice = switch touch.type {
+        case .pencil: .pencil
+        case .indirectPointer: .mouse
+        default: .touch
+        }
+        let pressure = touch.maximumPossibleForce > 0 && touch.type == .pencil
+            ? Double(touch.force / touch.maximumPossibleForce) : 1
+        controller.pointer(phase, at: Vec2(touch.preciseLocation(in: self)), tapCount: touch.tapCount,
+                           modifiers: modifiers(event), pressure: pressure, device: device)
+    }
+
+    public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        becomeFirstResponder()
+        for touch in touches {
+            if let current = drawingTouch {
+                // A Pencil takes over from a resting hand.
+                if touch.type == .pencil, current.type != .pencil {
+                    controller.editor.pointer(.cancelled, PointerEvent(.zero))
+                    restingTouches.insert(current)
+                } else {
+                    restingTouches.insert(touch)
+                    continue
+                }
+            }
+            drawingTouch = touch
+            travel = 0
+            send(.began, touch, event)
+        }
+    }
+
+    public override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = drawingTouch, touches.contains(touch) else { return }
+        let location = touch.location(in: self)
+        let previous = touch.previousLocation(in: self)
+        travel += hypot(location.x - previous.x, location.y - previous.y)
+        // Coalesced samples keep fast freehand strokes smooth.
+        for sample in event?.coalescedTouches(for: touch) ?? [touch] {
+            send(.moved, sample, event)
+        }
+        controller.predict((event?.predictedTouches(for: touch) ?? []).map { Vec2($0.preciseLocation(in: self)) })
+    }
+
+    public override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let touch = drawingTouch, touches.contains(touch) {
+            send(.ended, touch, event)
+            drawingTouch = nil
+        }
+        restingTouches.subtract(touches)
+    }
+
+    public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let touch = drawingTouch, touches.contains(touch) {
+            send(.cancelled, touch, event)
+            drawingTouch = nil
+        }
+        restingTouches.subtract(touches)
+    }
+
+    @objc private func hover(_ recognizer: UIHoverGestureRecognizer) {
+        switch recognizer.state {
+        case .began, .changed: controller.hover(at: Vec2(recognizer.location(in: self)))
+        default: controller.hover(at: nil)
+        }
+    }
+
+    // MARK: Navigation
+
+    public override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        // Once a drag is clearly under way, a second finger is a modifier.
+        if recognizer is UITapGestureRecognizer {
+            // Fingers resting beside a working Pencil are not commands.
+            if drawingTouch?.type == .pencil { return false }
+        } else if recognizer !== panRecognizer, recognizer !== pinchRecognizer {
+            return true
+        }
+        return drawingTouch == nil || travel < 24
+    }
+
+    public func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                                  shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        (recognizer === panRecognizer && other === pinchRecognizer)
+            || (recognizer === pinchRecognizer && other === panRecognizer)
+    }
+
+    @objc private func undoTap() {
+        controller.editor.undo()
+    }
+
+    @objc private func redoTap() {
+        controller.editor.redo()
+    }
+
+    @objc private func pan(_ recognizer: UIPanGestureRecognizer) {
+        let delta = recognizer.translation(in: self)
+        recognizer.setTranslation(.zero, in: self)
+        controller.pan(by: Vec2(delta))
+    }
+
+    @objc private func pinch(_ recognizer: UIPinchGestureRecognizer) {
+        controller.zoom(by: Double(recognizer.scale), around: Vec2(recognizer.location(in: self)))
+        recognizer.scale = 1
+    }
+
+    // MARK: Pencil
+
+    public func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        onPencilAction?()
+    }
+
+    public func pencilInteraction(_ interaction: UIPencilInteraction,
+                                  didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .ended { onPencilAction?() }
+    }
+}
+#endif
