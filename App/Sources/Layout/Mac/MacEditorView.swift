@@ -47,9 +47,6 @@ struct MacEditorView: View {
                 Text(model.tool.title).foregroundStyle(.secondary)
             }
             Spacer()
-            if model.observe({ $0.isDrawingWithPen }) {
-                Button("Finish Path") { model.editor.finishPenPath() }
-            }
             Menu {
                 CommandButtons(commands: CommandRegistry.view, model: model)
             } label: {

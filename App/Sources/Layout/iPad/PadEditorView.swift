@@ -60,10 +60,6 @@ struct PadEditorView: View {
                 // covers anything else.
                 VStack(spacing: 8) {
                     if compact { StraightenButton(canvas: model.canvas) }
-                    if model.observe({ $0.isDrawingWithPen }) {
-                        Button("Finish Path", systemImage: "checkmark") { model.editor.finishPenPath() }
-                            .buttonStyle(.glassProminent)
-                    }
                     GuidePill(model: model)
                     PathPickPill(model: model)
                     if model.showsToolOptions {

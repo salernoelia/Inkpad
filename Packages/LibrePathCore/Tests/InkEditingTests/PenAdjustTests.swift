@@ -66,6 +66,17 @@ import Testing
         #expect(!editor.isDrawingWithPen)
     }
 
+    /// The only way to leave a path open by touch without changing tools.
+    @Test func aDoubleTapEndsAnOpenPath() {
+        let editor = drawing()
+        editor.tap(Vec2(400, 100))
+        editor.pointer(.began, PointerEvent(Vec2(400, 100), tapCount: 2))
+        editor.pointer(.ended, PointerEvent(Vec2(400, 100), tapCount: 2))
+        #expect(!editor.isDrawingWithPen)
+        #expect(nodes(editor).count == 4)
+        #expect(editor.elements[0].path?.closed == false)
+    }
+
     @Test func handlesOfAClosedPathStayEditable() {
         let editor = drawing()
         editor.drag(Vec2(100, 100), Vec2(100, 100))
