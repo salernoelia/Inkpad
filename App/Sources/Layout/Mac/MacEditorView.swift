@@ -16,6 +16,7 @@ struct MacEditorView: View {
     @AppStorage("showLayers") private var showLayers = true
     @AppStorage(Preferences.showsActionBar) private var showsActionBar = true
     @State private var importing = false
+    @State private var showsPalette = false
     @Environment(\.openWindow) private var openWindow
     @State private var bottomHeight: CGFloat = 0
 
@@ -60,6 +61,13 @@ struct MacEditorView: View {
                         top: 8 + ruler + (hasPill ? 40 : 0), leading: left, bottom: bottomHeight + 8, trailing: right))
                 }
             }
+            .overlay {
+                if showsPalette {
+                    CommandPalette(model: model, extras: extras) {
+                        withAnimation(.snappy(duration: 0.12)) { showsPalette = false }
+                    }
+                }
+            }
             .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { top in
                 model.canvas.fitInsets = ViewInsets(top: top, leading: left, trailing: right)
             }
@@ -80,7 +88,28 @@ struct MacEditorView: View {
                 }
             }
             .focusedSceneValue(\.importAction, ImportAction { importing = true })
-            .focusedSceneValue(\.panels, PanelSwitches(inspector: $showInspector, layers: $showLayers))
+            .focusedSceneValue(\.panels, PanelSwitches(
+                inspector: $showInspector, layers: $showLayers, palette: $showsPalette.animation(.snappy(duration: 0.16))))
+    }
+
+    private var extras: [CommandPalette.Extra] {
+        [
+            .init(id: "import", title: "Import Picture or Drawing…", symbol: "photo.badge.plus", shortcut: "⇧⌘I") {
+                importing = true
+            },
+            .init(id: "export", title: "Export…", symbol: "square.and.arrow.up", shortcut: "⇧⌘E") {
+                model.sheet = .export
+            },
+            .init(id: "print", title: "Print…", symbol: "printer", shortcut: "⌘P") { model.printDrawing() },
+            .init(id: "document", title: "Document Settings…", symbol: "doc.badge.gearshape", shortcut: "⇧⌘P") {
+                model.sheet = .documentSettings
+            },
+            .init(id: "inspector", title: "Inspector", symbol: "slider.horizontal.3", shortcut: "⌥⌘I",
+                  isOn: showInspector) { showInspector.toggle() },
+            .init(id: "layers", title: "Layers", symbol: "square.3.layers.3d", shortcut: "⌥⌘L", isOn: showLayers) {
+                showLayers.toggle()
+            },
+        ]
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -241,6 +270,7 @@ extension ToolKind {
 struct PanelSwitches {
     let inspector: Binding<Bool>
     let layers: Binding<Bool>
+    let palette: Binding<Bool>
 }
 
 /// What is selected above, as tall as what is in it. The layers below have the rest.

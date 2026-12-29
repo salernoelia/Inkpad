@@ -111,6 +111,10 @@ struct LibrePathCommands: Commands {
         }
         CommandGroup(after: .toolbar) {
             #if os(macOS)
+            Button("Search Tools and Actions…") { panels?.palette.wrappedValue.toggle() }
+                .keyboardShortcut("k")
+                .disabled(panels == nil)
+            Divider()
             Toggle("Inspector", isOn: panels?.inspector ?? .constant(false))
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(panels == nil)

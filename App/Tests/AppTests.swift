@@ -48,6 +48,25 @@ import Testing
         #expect(elements(model).count == 2)
     }
 
+    #if os(macOS)
+    @Test func thePaletteFindsTheBestFirst() {
+        func item(_ title: String, enabled: Bool = true) -> PaletteItem {
+            PaletteItem(id: title, title: title, group: "", icon: Image(systemName: "star"), isEnabled: enabled) {}
+        }
+        let items = [item("Send to Back"), item("Unite", enabled: false), item("Bring to Front"), item("Group"),
+                     item("Ungroup"), item("Spiegeln über Ecke")]
+        func find(_ query: String) -> [String] { PaletteSearch.matches(query, in: items).map(\.title) }
+        #expect(find("group") == ["Group", "Ungroup"])
+        #expect(find("btf") == ["Bring to Front"])
+        #expect(find("front bring") == ["Bring to Front"])
+        #expect(find("UBER") == ["Spiegeln über Ecke"])
+        // What cannot be done now is found, but last, and is no suggestion.
+        #expect(find("un") == ["Ungroup", "Unite"])
+        #expect(!find("").contains("Unite"))
+        #expect(find("xyz").isEmpty)
+    }
+    #endif
+
     @Test func toolLettersDoNotClash() {
         let keys = ToolKind.allCases.compactMap(\.key)
         #expect(Set(keys).count == keys.count)

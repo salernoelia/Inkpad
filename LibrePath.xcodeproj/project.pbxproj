@@ -66,6 +66,7 @@
 		EE512FA758933A74F8286F5C /* LibrePathThumbnails.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F0DCC3BE4E1A7E3CE3F5ECD4 /* BrushOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */; };
 		F5F513D39F24FF8B8D072CE9 /* LayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEC9A65275E164E31D01906 /* LayersView.swift */; };
+		F6561BA764F2CE874C87A26E /* CommandPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E255330325D524EAA89F72 /* CommandPalette.swift */; };
 		F6625D78137BF4B01B94BFA1 /* Each.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2366AED7E413E4CBBAECE699 /* Each.swift */; };
 		F77A82876FA7A439772C8B5C /* Space.inkpad in Resources */ = {isa = PBXBuildFile; fileRef = 4D0E98E621A0E9C62C3AC0E4 /* Space.inkpad */; };
 		F9339BF2693691CCCE410AAE /* Toucan in the Shade.inkpad in Resources */ = {isa = PBXBuildFile; fileRef = F670F2E64BE7CE7825D8DC87 /* Toucan in the Shade.inkpad */; };
@@ -114,6 +115,7 @@
 /* Begin PBXFileReference section */
 		00392F34D0B3FB2743E22815 /* TraceOptionsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceOptionsBar.swift; sourceTree = "<group>"; };
 		03222D4E86F0323461980670 /* AppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTests.swift; sourceTree = "<group>"; };
+		04E255330325D524EAA89F72 /* CommandPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPalette.swift; sourceTree = "<group>"; };
 		07A94719BFBCD47EC249A18C /* ColorControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorControls.swift; sourceTree = "<group>"; };
 		0ECCB1A4139EDDD5AA7D3406 /* ToolOptionsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolOptionsBar.swift; sourceTree = "<group>"; };
 		0EEC9A65275E164E31D01906 /* LayersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayersView.swift; sourceTree = "<group>"; };
@@ -307,6 +309,7 @@
 		6E241532E774CCE456C5F66C /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				04E255330325D524EAA89F72 /* CommandPalette.swift */,
 				C02B9D9337A857C925C6F663 /* MacEditorView.swift */,
 				3FE0C0AAB6EA59EDDBFF50DE /* SettingsView.swift */,
 				1FA72E4BB2A65FC5372E0761 /* WelcomeWindow.swift */,
@@ -597,6 +600,7 @@
 				F0DCC3BE4E1A7E3CE3F5ECD4 /* BrushOptions.swift in Sources */,
 				458EA17D2716336FBAFC0511 /* CanvasArea.swift in Sources */,
 				A9AAA537196DABB76391C473 /* ColorControls.swift in Sources */,
+				F6561BA764F2CE874C87A26E /* CommandPalette.swift in Sources */,
 				CD75E7E96B23B4E52064B56D /* CommandRegistry.swift in Sources */,
 				B42E4E141B4A41EC7363BBC3 /* CommandViews.swift in Sources */,
 				F6625D78137BF4B01B94BFA1 /* Each.swift in Sources */,
