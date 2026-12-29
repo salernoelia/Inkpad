@@ -22,6 +22,8 @@ final class OverlayRenderer {
         var width: Double = 1
         var dash: [Double] = []
         var round = false
+        /// Lifts grips off the artwork.
+        var shadow = false
     }
 
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
@@ -80,6 +82,21 @@ final class OverlayRenderer {
                 target.addLine(to: CGPoint(x: c.x + handleSize * 1.5, y: c.y))
                 target.move(to: CGPoint(x: c.x, y: c.y - handleSize * 1.5))
                 target.addLine(to: CGPoint(x: c.x, y: c.y + handleSize * 1.5))
+            case .axis(let a, let b):
+                // Light under dark, to show on any artwork.
+                for paint in [Paint(stroke: InkColor.white.withAlpha(0.7), width: 3),
+                              Paint(stroke: Self.accent, width: 1)] {
+                    let line = path(paint)
+                    line.move(to: view(a))
+                    line.addLine(to: view(b))
+                }
+            case .puck(let p):
+                path(Paint(stroke: Self.accent, fill: .white, width: 1.5, shadow: true))
+                    .addEllipse(in: square(p, handleSize * 2))
+                path(Paint(stroke: nil, fill: Self.accent)).addEllipse(in: square(p, handleSize * 0.7))
+            case .knob(let p):
+                path(Paint(stroke: Self.accent, fill: .white, width: 1.5, shadow: true))
+                    .addEllipse(in: square(p, handleSize * 1.4))
             case .gradientAxis(let a, let b):
                 for paint in [Paint(stroke: .white, width: 3), Paint(stroke: .gray, width: 1)] {
                     let line = path(paint)
@@ -117,6 +134,9 @@ final class OverlayRenderer {
             layer.lineDashPattern = paint.dash.isEmpty ? nil : paint.dash.map { NSNumber(value: $0) }
             layer.lineCap = paint.round ? .round : .butt
             layer.lineJoin = paint.round ? .round : .miter
+            layer.shadowOpacity = paint.shadow ? 0.25 : 0
+            layer.shadowRadius = 2
+            layer.shadowOffset = CGSize(width: 0, height: 1)
         }
         for index in used..<pool.count {
             pool[index].path = nil

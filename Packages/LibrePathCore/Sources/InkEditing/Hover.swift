@@ -37,7 +37,8 @@ extension Editor {
     public func predict(_ points: [Vec2]) {
         guard !points.isEmpty, tool != .eraser, let gesture, case .stroke(let recorded) = gesture.kind else { return }
         let stale = previewBounds()
-        preview.additions = [styled(PathData(points: recorded + points, closed: false), fill: tool == .closedFreehand)]
+        preview.additions = mirrored([styled(PathData(points: recorded + points, closed: false),
+                                             fill: tool == .closedFreehand)])
         var change = ChangeSet()
         change.dirty = Rect.union(stale, previewBounds())
         change.selectionChanged = true
@@ -51,7 +52,7 @@ extension Style {
         switch fill {
         case .color(let color): color
         case .gradient(let gradient): gradient.stops.first?.color
-        case nil: stroke?.color
+        case .pattern, nil: stroke?.color
         }
     }
 }

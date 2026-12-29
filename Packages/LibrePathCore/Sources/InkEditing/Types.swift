@@ -9,6 +9,7 @@ public enum ToolKind: String, CaseIterable, Sendable, Identifiable {
     case rectangle, oval, star, polygon, line, spiral
     case text, eyedropper
     case scale, rotate
+    case mirror, repeating
 
     public var id: String { rawValue }
 
@@ -146,6 +147,8 @@ public struct ChangeSet: Equatable, Sendable {
     public var selectionChanged = false
     public var layersChanged = false
     public var settingsChanged = false
+    /// Settings that controls show but the document does not hold.
+    public var toolStateChanged = false
 
     public init() {}
     public var isEmpty: Bool { self == ChangeSet() }
@@ -157,6 +160,7 @@ public struct ChangeSet: Equatable, Sendable {
         selectionChanged = selectionChanged || other.selectionChanged
         layersChanged = layersChanged || other.layersChanged
         settingsChanged = settingsChanged || other.settingsChanged
+        toolStateChanged = toolStateChanged || other.toolStateChanged
     }
 }
 
@@ -188,6 +192,12 @@ public enum OverlayPrimitive: Equatable, Sendable {
     case gradientAxis(Vec2, Vec2)
     case gradientHandle(Vec2, InkColor)
     case textHandle(Vec2, InkColor)
+    /// A mirror line.
+    case axis(Vec2, Vec2)
+    /// The large grip that places an axis or centre.
+    case puck(Vec2)
+    /// A small grip that turns, stretches or spaces something.
+    case knob(Vec2)
     /// Brush footprint while erasing; `width` is in document units.
     case brush([Vec2], width: Double)
     /// The colour the eyedropper would take from under the pointer.

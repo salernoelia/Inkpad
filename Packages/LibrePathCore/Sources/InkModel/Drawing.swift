@@ -118,6 +118,9 @@ public struct InkLayer: Identifiable, Hashable, Sendable, Codable {
     /// How the layer as a whole mixes with the layers below it.
     public var blendMode: InkBlendMode
     public var highlightColor: InkColor
+    /// Set on the passing layer that holds a pattern's tile while it is edited.
+    /// Such a layer is never saved.
+    public var editsPattern: PatternID?
     /// Back to front.
     public var elements: [Element]
 
@@ -146,6 +149,8 @@ public struct Drawing: Hashable, Sendable {
     public var layers: [InkLayer]
     public var activeLayerID: LayerID
     public var images: [ImageID: ImageAsset]
+    /// Tiles that pattern fills refer to, whether or not anything uses them.
+    public var patterns: [PatternID: PatternTile] = [:]
     /// Highest identifier handed out so far.
     public private(set) var lastID: UInt64
 
@@ -196,7 +201,7 @@ public struct Drawing: Hashable, Sendable {
         var result = element
         result.id = makeElementID()
         if let children = result.children {
-            result.content = .group(children.map { assigningNewIDs(to: $0) })
+            result.setChildren(children.map { assigningNewIDs(to: $0) })
         }
         if var style = result.style, let masked = style.masked {
             style.masked = masked.map { assigningNewIDs(to: $0) }
@@ -311,7 +316,7 @@ public struct Drawing: Hashable, Sendable {
     /// Image identifiers still referenced by some element.
     public var referencedImageIDs: Set<ImageID> {
         var result: Set<ImageID> = []
-        for element in allElements {
+        for element in allElements + patterns.values.flatMap(\.elements) {
             element.forEachDescendant {
                 if case .image(let id, _) = $0.content { result.insert(id) }
             }

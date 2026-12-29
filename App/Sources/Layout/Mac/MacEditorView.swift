@@ -39,7 +39,9 @@ struct MacEditorView: View {
 
     private var statusBar: some View {
         HStack(spacing: 16) {
-            if model.tool.hasOptions {
+            GuidePill(model: model).controlSize(.small)
+            PathPickPill(model: model).controlSize(.small)
+            if model.showsToolOptions {
                 ToolOptionsBar(model: model).controlSize(.small)
             } else {
                 Text(model.tool.title).foregroundStyle(.secondary)

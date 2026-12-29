@@ -1,0 +1,115 @@
+import Foundation
+import InkEditing
+import InkGeometry
+import InkModel
+import Testing
+
+@MainActor @Suite struct ReplicaPatternTests {
+    private func selectedRectangle() -> (Editor, ElementID) {
+        let editor = makeEditor()
+        let id = editor.rectangle(40, 40, 40, 40)
+        editor.select([id])
+        return (editor, id)
+    }
+
+    @Test func mirrorAppliesAsOneLiveReplica() {
+        let (editor, _) = selectedRectangle()
+        editor.tool = .mirror
+        #expect(editor.replicaSession?.replicator.transforms.count == 2)
+        editor.finishReplicaSession(apply: true)
+        #expect(editor.elements.first?.replicator?.mirrorMode == .mirror)
+        editor.undoManager.undo()
+        #expect(editor.elements.first?.replicator == nil)
+    }
+
+    @Test func leavingAnUntouchedMirrorChangesNothing() {
+        let (editor, id) = selectedRectangle()
+        editor.tool = .mirror
+        editor.tool = .select
+        #expect(editor.drawing.find(id)?.replicator == nil)
+        #expect(editor.elements.count == 1)
+    }
+
+    @Test func expandWritesOrdinaryObjects() {
+        let (editor, _) = selectedRectangle()
+        editor.tool = .repeating
+        editor.finishReplicaSession(apply: true)
+        editor.tool = .select
+        editor.perform(.expand)
+        #expect(editor.elements.first?.replicator == nil)
+        #expect(editor.elements.first?.children?.count == 3)
+    }
+
+    @Test func drawingInsideTheGuideIsMirrored() {
+        let editor = makeEditor()
+        editor.tool = .mirror
+        editor.finishReplicaSession()
+        editor.rectangle(40, 40, 40, 40)
+        #expect(editor.drawing.layers[0].elements.count == 1)
+        #expect(editor.drawing.layers[0].elements[0].replicator != nil)
+        editor.exitGuide()
+        editor.rectangle(100, 100, 40, 40)
+        #expect(editor.drawing.layers[0].elements.count == 2)
+    }
+
+    @Test func madePatternFillsTheNextShapeAndExpands() {
+        let (editor, _) = selectedRectangle()
+        editor.makePattern()
+        #expect(editor.drawing.patterns.count == 1)
+        let shape = editor.rectangle(100, 100, 200, 200)
+        #expect(editor.drawing.find(shape)?.style?.fill?.pattern != nil)
+        editor.select([shape])
+        editor.tool = .select
+        editor.perform(.expand)
+        let style = editor.elements.last?.style
+        #expect(style?.fill == nil)
+        #expect((style?.masked?.count ?? 0) >= 25)
+        let ids = style?.masked?.map(\.id) ?? []
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test func pastedPatternBringsItsTile() {
+        let (editor, _) = selectedRectangle()
+        editor.makePattern()
+        let shape = editor.rectangle(100, 100, 80, 80)
+        editor.select([shape])
+        let copied = editor.copySelection()!.elements
+        let other = makeEditor()
+        other.paste(copied, patterns: editor.patterns(usedBy: copied))
+        #expect(other.drawing.patterns.count == 1)
+    }
+
+    @Test func editingATileInPlaceUpdatesIt() {
+        let (editor, _) = selectedRectangle()
+        editor.makePattern()
+        let shape = editor.rectangle(100, 100, 200, 200)
+        editor.select([shape])
+        editor.tool = .select
+        editor.editTile()
+        #expect(editor.tileEdit != nil)
+        #expect(editor.drawing.layers.count == 2)
+        let placed = editor.drawing.layers[1].elements[0]
+        let bounds = editor.geometry.bounds(of: placed)!
+        editor.rectangle(bounds.minX + 5, bounds.minY + 5, 10, 10)
+        editor.finishTileEdit()
+        #expect(editor.drawing.layers.count == 1)
+        #expect(editor.drawing.patterns.values.first?.elements.count == 2)
+    }
+
+    @Test func joinWeldsAnOpenPathToItsMirrorImage() {
+        let half = PathData(points: [Vec2(100, 40), Vec2(60, 80), Vec2(100, 160)], closed: false)
+        let editor = makeEditor { $0.append(Element(content: .path(half, Style(stroke: LineStyle())))) }
+        editor.select([editor.elements[0].id])
+        editor.tool = .mirror
+        var mirror = editor.replicaSession!.replicator
+        mirror.layout = .symmetry(origin: Vec2(100, 100), angle: .pi / 2, order: 1, reflect: true)
+        mirror.join = true
+        editor.setReplicator(mirror)
+        editor.finishReplicaSession(apply: true)
+        editor.tool = .select
+        editor.perform(.expand)
+        let written = editor.elements.first?.children ?? []
+        #expect(written.count == 1)
+        #expect(written.first?.path?.closed == true)
+    }
+}

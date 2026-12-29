@@ -104,6 +104,7 @@ enum FontCatalog {
 struct TextInspector: View {
     let model: EditorModel
     @State private var choosingFont = false
+    @State private var importing = false
 
     private func alignmentName(_ alignment: TextAlign) -> LocalizedStringKey {
         switch alignment {
@@ -118,6 +119,12 @@ struct TextInspector: View {
         let family = FontCatalog.family(of: style.fontName)
         let faces = FontCatalog.faces(of: family)
         VStack(alignment: .leading, spacing: 14) {
+            #if os(macOS)
+            Button("Add Font", systemImage: "plus") { importing = true }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            #endif
             Button {
                 choosingFont = true
             } label: {
@@ -140,7 +147,7 @@ struct TextInspector: View {
             .accessibilityValue(Text(verbatim: family))
             .popover(isPresented: $choosingFont) {
                 NavigationStack {
-                    FontFamilyList(model: model, current: family) { chosen in
+                    FontFamilyList(current: family) { chosen in
                         if let face = FontCatalog.faces(of: chosen).first { model.apply(.fontName(face.name)) }
                     }
                 }
@@ -166,17 +173,27 @@ struct TextInspector: View {
                                 : alignment == .center ? "text.aligncenter" : "text.alignright")
             }
         }
+        #if os(iOS)
+        .toolbar {
+            Button("Add Font", systemImage: "plus") { importing = true }
+        }
+        #endif
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.font], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            for url in urls {
+                if let error = FontLibrary.install(url) { model.errorMessage = error }
+            }
+            model.canvas.refresh()
+        }
     }
 }
 
 private struct FontFamilyList: View {
-    let model: EditorModel
     let current: String
     let onPick: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var families: [String] = []
-    @State private var importing = false
 
     var body: some View {
         List(families.filter { search.isEmpty || $0.localizedStandardContains(search) }, id: \.self) { family in
@@ -199,17 +216,6 @@ private struct FontFamilyList: View {
         .navigationBarTitleDisplayMode(.inline)
         .hidingDocumentBackButton()
         #endif
-        .toolbar {
-            Button("Add Font", systemImage: "plus") { importing = true }
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.font], allowsMultipleSelection: true) { result in
-            guard case .success(let urls) = result else { return }
-            for url in urls {
-                if let error = FontLibrary.install(url) { model.errorMessage = error }
-            }
-            families = FontCatalog.families()
-            model.canvas.refresh()
-        }
         .task { families = FontCatalog.families() }
     }
 }

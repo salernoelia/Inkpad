@@ -64,6 +64,8 @@ public struct DrawingArchive: Hashable, Sendable {
         var activeLayer: LayerID
         var lastID: UInt64
         var images: [ImageRecord]
+        /// Left out when there are none.
+        var patterns: [PatternRecord]?
     }
 
     // MARK: Writing
@@ -73,7 +75,7 @@ public struct DrawingArchive: Hashable, Sendable {
         var entries: [String: Data] = [:]
         do {
             var referenced: Set<ImageID> = []
-            let layers = try drawing.layers.map { layer in
+            let layers = try drawing.layers.filter { $0.editsPattern == nil }.map { layer in
                 let records = try ElementRecords.flatten(layer.elements)
                 referenced.formUnion(records.compactMap(\.image))
                 return LayerRecord(id: layer.id, name: layer.name, visible: layer.visible, locked: layer.locked,
@@ -81,6 +83,8 @@ public struct DrawingArchive: Hashable, Sendable {
                                    blendMode: layer.blendMode == .normal ? nil : layer.blendMode,
                                    highlightColor: layer.highlightColor, elements: records)
             }
+            let patterns = try ElementRecords.flatten(drawing.patterns)
+            referenced.formUnion(patterns.flatMap(\.elements).compactMap(\.image))
             var images: [ImageRecord] = []
             for id in referenced.sorted(by: { $0.sha256 < $1.sha256 }) {
                 guard let asset = drawing.images[id] else { continue }
@@ -89,7 +93,8 @@ public struct DrawingArchive: Hashable, Sendable {
                 entries[Self.imagePrefix + id.sha256] = asset.data
             }
             let document = Document(size: drawing.size, settings: drawing.settings, layers: layers,
-                                    activeLayer: drawing.activeLayerID, lastID: drawing.lastID, images: images)
+                                    activeLayer: drawing.activeLayerID, lastID: drawing.lastID, images: images,
+                                    patterns: patterns.isEmpty ? nil : patterns)
             let encoder = ArchiveJSON.encoder()
             entries[Self.manifestEntry] = try encoder.encode(
                 Manifest(formatVersion: Self.formatVersion, application: Self.applicationName))
@@ -156,7 +161,9 @@ public struct DrawingArchive: Hashable, Sendable {
         settings.gridSpacing = ModelSanitizer.size(settings.gridSpacing)
 
         let layers: [InkLayer]
+        let patterns: [PatternID: PatternTile]
         do {
+            patterns = try ElementRecords.build(document.patterns ?? [])
             layers = try document.layers.map {
                 InkLayer(id: $0.id, name: $0.name, visible: $0.visible, locked: $0.locked,
                          opacity: min(1, max(0, ModelSanitizer.number($0.opacity, fallback: 1))),
@@ -168,8 +175,10 @@ public struct DrawingArchive: Hashable, Sendable {
             throw DrawingArchiveError.invalidDrawing(error.reason)
         }
 
-        return Self.rebuild(size: document.size, settings: settings, layers: layers,
-                            activeLayer: document.activeLayer, lastID: document.lastID, images: images)
+        var drawing = Self.rebuild(size: document.size, settings: settings, layers: layers,
+                                   activeLayer: document.activeLayer, lastID: document.lastID, images: images)
+        drawing.patterns = patterns
+        return drawing
     }
 
     /// Identifiers above this are renumbered rather than restored, because

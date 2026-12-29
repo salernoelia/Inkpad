@@ -32,6 +32,9 @@
     "Add Anchors" : {
 
     },
+    "Add Font" : {
+
+    },
     "Add Layer" : {
 
     },
@@ -398,9 +401,6 @@
         }
       }
     },
-    "Alignment" : {
-
-    },
     "Angle" : {
 
     },
@@ -472,6 +472,9 @@
       }
     },
     "Artboard" : {
+
+    },
+    "Back to the previous color" : {
 
     },
     "Bevel" : {
@@ -830,6 +833,9 @@
           }
         }
       }
+    },
+    "Brick" : {
+
     },
     "Brightness" : {
       "localizations" : {
@@ -1206,10 +1212,19 @@
     "Color Dodge" : {
 
     },
+    "Color wheel" : {
+
+    },
+    "Columns" : {
+
+    },
     "Combine" : {
 
     },
     "Content" : {
+
+    },
+    "Copies" : {
 
     },
     "Copy" : {
@@ -1576,9 +1591,6 @@
       }
     },
     "Dash Dot" : {
-
-    },
-    "Dash length" : {
 
     },
     "Dashed" : {
@@ -2240,6 +2252,12 @@
     "Edit Text" : {
 
     },
+    "Edit tile" : {
+
+    },
+    "Editing tile" : {
+
+    },
     "End" : {
 
     },
@@ -2356,6 +2374,9 @@
         }
       }
     },
+    "Expand" : {
+
+    },
     "Export" : {
 
     },
@@ -2363,6 +2384,9 @@
 
     },
     "Eyedropper" : {
+
+    },
+    "Fewer" : {
 
     },
     "Fill" : {
@@ -2597,7 +2621,7 @@
     "Format" : {
 
     },
-    "Gap length" : {
+    "Gap" : {
 
     },
     "Gradient" : {
@@ -2724,6 +2748,9 @@
           }
         }
       }
+    },
+    "Grid" : {
+
     },
     "Grid and Snapping" : {
 
@@ -2907,6 +2934,9 @@
           }
         }
       }
+    },
+    "Hex" : {
+
     },
     "Hide layer" : {
 
@@ -3106,9 +3136,6 @@
     "Import File…" : {
 
     },
-    "Import Font…" : {
-
-    },
     "Import Picture or Drawing…" : {
 
     },
@@ -3237,7 +3264,7 @@
         }
       }
     },
-    "Join" : {
+    "Join halves" : {
 
     },
     "Join Paths" : {
@@ -3297,6 +3324,12 @@
           }
         }
       }
+    },
+    "Kaleidoscope" : {
+
+    },
+    "Keep copies linked" : {
+
     },
     "Landscape" : {
       "localizations" : {
@@ -3425,6 +3458,9 @@
           }
         }
       }
+    },
+    "Layout" : {
+
     },
     "Left" : {
 
@@ -3567,6 +3603,15 @@
 
     },
     "Make Mask" : {
+
+    },
+    "Make pattern from selection" : {
+
+    },
+    "Mirror" : {
+
+    },
+    "Mirrored" : {
 
     },
     "Miter" : {
@@ -4139,6 +4184,9 @@
         }
       }
     },
+    "Palette" : {
+
+    },
     "Paste" : {
       "localizations" : {
         "de" : {
@@ -4254,6 +4302,9 @@
           }
         }
       }
+    },
+    "Pattern" : {
+
     },
     "Pen" : {
 
@@ -4527,6 +4578,9 @@
     "Radial" : {
 
     },
+    "Recent" : {
+
+    },
     "Rectangle" : {
 
     },
@@ -4600,6 +4654,9 @@
     "Release Compound Path" : {
 
     },
+    "Release Copies" : {
+
+    },
     "Release Mask" : {
 
     },
@@ -4610,6 +4667,9 @@
 
     },
     "Rename Layer" : {
+
+    },
+    "Repeat" : {
 
     },
     "Reset Text Transform" : {
@@ -4685,6 +4745,9 @@
     "Round" : {
 
     },
+    "Rows" : {
+
+    },
     "Saturation" : {
       "localizations" : {
         "ar" : {
@@ -4755,6 +4818,12 @@
     "Saved gradient" : {
 
     },
+    "Saved Gradients" : {
+
+    },
+    "Saved to %@" : {
+
+    },
     "Saved to Files" : {
 
     },
@@ -4762,6 +4831,9 @@
 
     },
     "Scale" : {
+
+    },
+    "Scatter" : {
 
     },
     "Scissors" : {
@@ -5349,6 +5421,9 @@
     "Something Went Wrong" : {
 
     },
+    "Spacing" : {
+
+    },
     "Spiral" : {
 
     },
@@ -5361,13 +5436,16 @@
     "Stacking Order" : {
 
     },
+    "Stagger rows" : {
+
+    },
     "Star" : {
 
     },
     "Start" : {
 
     },
-    "Stop Color" : {
+    "Stop mirroring" : {
 
     },
     "Straighten canvas" : {
@@ -5499,6 +5577,9 @@
 
     },
     "Swatch %@" : {
+
+    },
+    "Tap a path" : {
 
     },
     "Text" : {

@@ -7,6 +7,7 @@ public enum PickPart: Hashable, Sendable {
     case edge(contour: Int, segment: Int, t: Double)
     case fill
     case gradientStart, gradientEnd
+    case tile(TileHandle)
     case textWidth(left: Bool)
     /// The knob that slides text along its path.
     case textStart
@@ -50,6 +51,10 @@ extension Editor {
 
     /// Anchors, handles and widgets of the current selection.
     func pickControl(at point: Vec2) -> Pick? {
+        if let key = keyTile, let element = drawing.find(key.element),
+           let handle = pickTileHandle(at: point, of: element) {
+            return Pick(element: drawing.topLevelID(of: element.id) ?? element.id, leaf: element.id, part: .tile(handle))
+        }
         guard !selection.isEmpty else { return nil }
         let reach = Self.nodeTolerance / 2 / viewScale
         var best: (Pick, Double)?
@@ -155,6 +160,16 @@ extension Editor {
                 if let result = hit(child, at: point, reach: reach, geometry: geometry) { return result }
             }
             return nil
+        case .replica(let replicator, let children):
+            // Any copy can be grabbed: the point is mapped back to the source.
+            for transform in replicator.transforms {
+                guard let inverse = transform.inverted() else { continue }
+                let local = inverse.apply(point)
+                for child in children.reversed() {
+                    if let result = hit(child, at: local, reach: reach, geometry: geometry) { return result }
+                }
+            }
+            return nil
         case .text:
             return frameHit() ? (element.id, .fill) : nil
         case .image:
@@ -195,6 +210,8 @@ extension Editor {
             switch element.content {
             case .group(let children):
                 return children.contains(where: touches)
+            case .replica:
+                return element.copies.contains(where: touches)
             case .text, .image:
                 guard let c = geometry.frameCorners(of: element) else { return false }
                 let frame = PathData(points: c, closed: true)

@@ -22,6 +22,8 @@ extension ToolKind {
         case .eyedropper: "Eyedropper"
         case .scale: "Scale"
         case .rotate: "Rotate"
+        case .mirror: "Mirror"
+        case .repeating: "Repeat"
         }
     }
 
@@ -50,6 +52,8 @@ extension ToolKind {
         case .eyedropper: "eyedropper"
         case .scale: "arrow.up.left.and.arrow.down.right"
         case .rotate: "arrow.trianglehead.2.clockwise.rotate.90"
+        case .mirror: "flip.horizontal"
+        case .repeating: "square.grid.3x3"
         }
     }
 
@@ -69,6 +73,7 @@ extension ToolKind {
         case .eyedropper: "i"
         case .scale: "s"
         case .rotate: "r"
+        case .mirror: "o"
         default: nil
         }
     }
@@ -84,5 +89,6 @@ extension ToolKind {
         [.text],
         [.eyedropper],
         [.scale, .rotate],
+        [.mirror, .repeating],
     ]
 }

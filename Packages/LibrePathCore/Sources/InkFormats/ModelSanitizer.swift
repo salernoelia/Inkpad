@@ -43,6 +43,7 @@ enum ModelSanitizer {
         switch s.fill {
         case .color(let c): result.fill = .color(color(c))
         case .gradient(let g): result.fill = .gradient(gradient(g))
+        case .pattern(let p): result.fill = .pattern(pattern(p))
         case nil: break
         }
         if let t = s.fillTransform {
@@ -56,6 +57,60 @@ enum ModelSanitizer {
         }
         result.masked = nil
         return result
+    }
+
+    static func pattern(_ p: PatternFill) -> PatternFill {
+        var result = p
+        result.gap = point(p.gap)
+        result.jitter = min(1, max(0, number(p.jitter)))
+        return result
+    }
+
+    static func replicator(_ r: Replicator) -> Replicator {
+        func count(_ v: Int, _ upper: Int) -> Int { min(upper, max(1, v)) }
+        var result = r
+        result.frame = transform(r.frame)
+        switch r.layout {
+        case .symmetry(let origin, let angle, let order, let reflect):
+            result.layout = .symmetry(origin: point(origin), angle: number(angle),
+                                      order: count(order, Replicator.maximumOrder), reflect: reflect)
+        case .grid(let columns, let rows, let step, let stagger):
+            result.layout = .grid(columns: count(columns, Replicator.maximumSide),
+                                  rows: count(rows, Replicator.maximumSide), step: point(step),
+                                  stagger: number(stagger))
+        case .radial(let center, let copies, let sweep):
+            result.layout = .radial(center: point(center), count: count(copies, Replicator.maximumCopies),
+                                    sweep: number(sweep))
+        }
+        return result
+    }
+
+    static let maximumTiles = 200
+
+    /// Drops tiles that would take part in filling themselves.
+    static func acyclic(_ tiles: [PatternID: PatternTile]) -> [PatternID: PatternTile] {
+        func used(_ tile: PatternTile) -> Set<PatternID> {
+            var result: Set<PatternID> = []
+            for element in tile.elements {
+                element.forEachDescendant {
+                    if let id = $0.style?.fill?.pattern?.pattern { result.insert(id) }
+                }
+            }
+            return result
+        }
+        let edges = tiles.mapValues(used)
+        // Peel off the tiles that depend on nothing left; what remains is cyclic.
+        var safe: Set<PatternID> = []
+        var grew = true
+        while grew {
+            grew = false
+            for (id, targets) in edges where !safe.contains(id)
+                && targets.allSatisfy({ safe.contains($0) || tiles[$0] == nil }) {
+                safe.insert(id)
+                grew = true
+            }
+        }
+        return tiles.filter { safe.contains($0.key) }
     }
 
     static func shadow(_ s: DropShadow) -> DropShadow {

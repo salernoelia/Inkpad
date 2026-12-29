@@ -12,18 +12,26 @@ public final class Editor {
         didSet {
             guard tool != oldValue else { return }
             transformPivot = nil
+            textAwaitingPath = nil
             hovered = Hover()
             finishPenPath()
             cancelGesture()
             var change = ChangeSet()
             change.selectionChanged = true
             notify(change)
+            beginReplicaSession()
         }
     }
     public var options = ToolOptions() {
         didSet { if options != oldValue { reshapeLiveShape() } }
     }
     var liveShape: LiveShape?
+    public internal(set) var replicaSession: ReplicaSession?
+    public internal(set) var guide: SymmetryGuide?
+    public internal(set) var tileEdit: TileEdit?
+    var textSession: TextSession?
+    /// A text box waiting to be told which path to run along.
+    public internal(set) var textAwaitingPath: ElementID?
     public var defaults = StyleDefaults()
     /// Screen points per document point, so that tolerances feel the same at
     /// every zoom level.
@@ -89,6 +97,12 @@ public final class Editor {
     public func load(_ drawing: Drawing) {
         cancelGesture()
         penTarget = nil
+        replicaSession = nil
+        guide = nil
+        tileEdit = nil
+        textSession = nil
+        textAwaitingPath = nil
+        preview = Preview()
         self.drawing = drawing
         selection.clear()
         boundsCache.removeAll()
@@ -110,22 +124,28 @@ public final class Editor {
 
     public func undo() {
         cancelGesture()
+        endTextEditing()
         if undoManager.canUndo { undoManager.undo() }
     }
 
     public func redo() {
         cancelGesture()
+        endTextEditing()
         if undoManager.canRedo { undoManager.redo() }
     }
 
     /// Runs `body` as one undoable step.
     func edit(_ name: String, _ body: () -> Void) {
+        flushTextSession()
         let before = snapshot
         body()
         commit(name, from: before)
+        textSession?.before = snapshot
     }
 
     func commit(_ name: String, from before: Snapshot) {
+        syncTile()
+        if let id = textSession?.element, drawing.find(id) == nil { textSession = nil }
         sanitizeSelection()
         let change = changes(from: before)
         if before.selection.elements != selection.elements { transformPivot = nil }
@@ -135,7 +155,7 @@ public final class Editor {
         notify(change)
     }
 
-    private func register(_ before: Snapshot, name: String) {
+    func register(_ before: Snapshot, name: String) {
         if !undoManager.isUndoing, !undoManager.isRedoing { undoManager.beginUndoGrouping() }
         undoManager.registerUndo(withTarget: self) { editor in
             MainActor.assumeIsolated { editor.restore(before, name: name) }
@@ -147,17 +167,24 @@ public final class Editor {
     private func restore(_ target: Snapshot, name: String) {
         let current = snapshot
         let outlineMode = drawing.settings.outlineMode
+        let isolate = drawing.settings.isolateActiveLayer
         drawing = target.drawing
         drawing.settings.outlineMode = outlineMode
+        drawing.settings.isolateActiveLayer = isolate
         selection = target.selection
+        sanitizeTileState()
         // Undoing a point does not end the path that is being drawn.
         if let id = penTarget, drawing.find(id)?.path?.closed != false { penTarget = nil }
         preview = Preview()
         gesture = nil
         register(current, name: name)
+        sanitizeReplicaState()
+        textSession = nil
         var change = changes(from: current)
         change.selectionChanged = true
+        change.toolStateChanged = true
         notify(change)
+        refreshReplicaPreview()
     }
 
     /// Groups continuous adjustments, such as dragging a slider, into one step.
@@ -194,7 +221,7 @@ public final class Editor {
             change.redrawAll = old.settings.outlineMode != drawing.settings.outlineMode
                 || old.settings.isolateActiveLayer != drawing.settings.isolateActiveLayer
         }
-        if old.size != drawing.size { change.redrawAll = true }
+        if old.size != drawing.size || old.patterns != drawing.patterns { change.redrawAll = true }
         if old.activeLayerID != drawing.activeLayerID { change.layersChanged = true }
 
         let oldLayers = Dictionary(uniqueKeysWithValues: old.layers.map { ($0.id, $0) })
@@ -248,7 +275,7 @@ public final class Editor {
             && (!drawing.settings.isolateActiveLayer || layer.id == drawing.activeLayerID) {
             for element in layer.elements {
                 if selection.elements.contains(element.id) { valid.insert(element.id) }
-                if element.isGroup { valid.formUnion(element.allIDs.intersection(selection.elements)) }
+                if element.children != nil { valid.formUnion(element.allIDs.intersection(selection.elements)) }
             }
         }
         selection.elements = valid
@@ -304,7 +331,7 @@ public final class Editor {
     var selectedTopLevel: [Element] {
         guard !selection.isEmpty else { return [] }
         return drawing.layers.flatMap(\.elements).filter {
-            selection.contains($0.id) || ($0.isGroup && !$0.allIDs.isDisjoint(with: selection.elements))
+            selection.contains($0.id) || ($0.children != nil && !$0.allIDs.isDisjoint(with: selection.elements))
         }
     }
 

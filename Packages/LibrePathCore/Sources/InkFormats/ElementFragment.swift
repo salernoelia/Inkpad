@@ -6,21 +6,29 @@ import InkModel
 public struct ElementFragment: Hashable, Sendable {
     public var elements: [Element]
     public var images: [ImageID: ImageAsset]
+    public var patterns: [PatternID: PatternTile]
 
-    public init(elements: [Element], images: [ImageID: ImageAsset] = [:]) {
+    public init(elements: [Element], images: [ImageID: ImageAsset] = [:], patterns: [PatternID: PatternTile] = [:]) {
         self.elements = elements
         self.images = images
+        self.patterns = patterns
     }
 
-    /// Collects the images that `elements` refer to from `drawing`.
+    /// Collects the images and tiles that `elements` refer to from `drawing`.
     public init(elements: [Element], from drawing: Drawing) {
         var images: [ImageID: ImageAsset] = [:]
-        for element in elements {
+        var patterns: [PatternID: PatternTile] = [:]
+        var pending = elements
+        while let element = pending.popLast() {
             element.forEachDescendant {
                 if case .image(let id, _) = $0.content { images[id] = drawing.images[id] }
+                guard let id = $0.style?.fill?.pattern?.pattern, patterns[id] == nil,
+                      let tile = drawing.patterns[id] else { return }
+                patterns[id] = tile
+                pending += tile.elements
             }
         }
-        self.init(elements: elements, images: images)
+        self.init(elements: elements, images: images, patterns: patterns)
     }
 
     private struct Image: Codable {
@@ -35,6 +43,7 @@ public struct ElementFragment: Hashable, Sendable {
         var formatVersion: Int
         var elements: [ElementRecord]
         var images: [Image]
+        var patterns: [PatternRecord]?
     }
 
     public func encoded() throws -> Data {
@@ -45,7 +54,8 @@ public struct ElementFragment: Hashable, Sendable {
                 images: images.sorted { $0.key.sha256 < $1.key.sha256 }.map {
                     Image(id: $0.key, width: $0.value.pixelSize.width, height: $0.value.pixelSize.height,
                           mimeType: $0.value.mimeType, data: $0.value.data)
-                })
+                },
+                patterns: patterns.isEmpty ? nil : try ElementRecords.flatten(patterns))
             return try ArchiveJSON.encoder().encode(payload)
         } catch let error as ElementRecords.Malformed {
             throw DrawingArchiveError.encodingFailed(error.reason)
@@ -81,7 +91,8 @@ public struct ElementFragment: Hashable, Sendable {
                                           mimeType: image.mimeType)
         }
         do {
-            self.init(elements: try ElementRecords.build(payload.elements), images: images)
+            self.init(elements: try ElementRecords.build(payload.elements), images: images,
+                      patterns: try ElementRecords.build(payload.patterns ?? []))
         } catch let error as ElementRecords.Malformed {
             throw DrawingArchiveError.invalidDrawing(error.reason)
         }

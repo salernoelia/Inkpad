@@ -8,6 +8,9 @@ public enum DrawOp: Sendable, Hashable {
     /// The stroke outline and arrowheads are painted as one shape.
     case stroke([PathData], arrows: [PathData], LineStyle)
     case image(ImageID, Transform)
+    /// `tile` repeated inside the shape; the transform maps pattern space into
+    /// the document.
+    case pattern([PathData], PatternFill, tile: DisplayList, size: Size2, Transform, FillRule)
     case pushClip([PathData], FillRule)
     case popClip
     /// `isolated` composites the group as a unit before applying its effects.
@@ -78,9 +81,10 @@ public struct DisplayListBuilder: Sendable {
             guard style.paintsAnything else { return }
             isolated = style.masked != nil || (style.fill != nil && style.visibleStroke != nil)
                 || (style.fill?.gradient != nil && element.shadow != nil)
+                || (style.fill?.pattern != nil && needsState)
         case .image:
             isolated = false
-        case .group:
+        case .group, .replica:
             isolated = needsState
         }
 
@@ -103,6 +107,8 @@ public struct DisplayListBuilder: Sendable {
             list.ops.append(.image(id, transform))
         case .group(let children):
             for child in children { append(child, to: &list) }
+        case .replica:
+            for copy in element.copies { append(copy, to: &list) }
         }
 
         if needsState { list.ops.append(.popGroup) }
@@ -113,7 +119,11 @@ public struct DisplayListBuilder: Sendable {
         // Glyph outlines are always filled with the non-zero rule.
         let rule = glyphs ? FillRule.nonZero : style.fillRule
         if let paint = style.fill, !fill.isEmpty {
-            list.ops.append(.fill(fill, paint, style.fillTransform, rule))
+            if case .pattern(let use) = paint {
+                appendPattern(use, in: fill, placement: style.fillTransform, rule: rule, to: &list)
+            } else {
+                list.ops.append(.fill(fill, paint, style.fillTransform, rule))
+            }
         }
         if let masked = style.masked, !clip.isEmpty {
             list.ops.append(.pushClip(clip, glyphs ? .nonZero : .nonZero))
@@ -136,6 +146,19 @@ public struct DisplayListBuilder: Sendable {
         }
     }
 
+    private func appendPattern(_ use: PatternFill, in paths: [PathData], placement: FillTransform?, rule: FillRule,
+                               to list: inout DisplayList) {
+        // A shape whose tile has gone missing paints nothing.
+        guard let tile = geometry.patterns[use.pattern], !tile.elements.isEmpty else { return }
+        // Leaving the pattern out while its own tile is built stops a tile that
+        // is filled with itself from recurring.
+        var inner = self
+        inner.geometry.patterns[use.pattern] = nil
+        let origin = Rect.union(paths.map(\.bounds))?.origin ?? .zero
+        list.ops.append(.pattern(paths, use, tile: inner.build(tile.elements), size: tile.size,
+                                 placement?.transform ?? .translation(origin), rule))
+    }
+
     private func appendOutline(_ element: Element, to list: inout DisplayList) {
         switch element.content {
         case .path(let p, _):
@@ -153,6 +176,8 @@ public struct DisplayListBuilder: Sendable {
             list.ops.append(.outline([PathData(points: c, closed: true), .line(from: c[0], to: c[2]), .line(from: c[1], to: c[3])], fillGlyphs: []))
         case .group(let children):
             for child in children { appendOutline(child, to: &list) }
+        case .replica:
+            for copy in element.copies { appendOutline(copy, to: &list) }
         }
     }
 }

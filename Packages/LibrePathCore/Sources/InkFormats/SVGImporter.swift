@@ -77,6 +77,9 @@ struct SVGConverter {
     private var pathCache: [ObjectIdentifier: [PathData]] = [:]
     var imageCache: [ObjectIdentifier: ImageID?] = [:]
     var gradientCache: [ObjectIdentifier: SVGGradient?] = [:]
+    var patterns: [PatternID: PatternTile] = [:]
+    /// Which tile each pattern node or tile group became.
+    private var tileCache: [ObjectIdentifier: PatternID] = [:]
 
     init(document: SVGDocument, textEngine: any TextLayoutEngine) {
         self.document = document
@@ -136,9 +139,11 @@ struct SVGConverter {
         func clamped(_ v: Double) -> Double {
             v.isFinite ? min(Drawing.maximumDimension, max(Drawing.minimumDimension, v)) : Drawing.minimumDimension
         }
-        return Drawing(size: Size2(clamped(size.width), clamped(size.height)), settings: settings(),
-                       layers: layers, activeLayerIndex: active ?? layers.count - 1,
-                       images: images)
+        var result = Drawing(size: Size2(clamped(size.width), clamped(size.height)), settings: settings(),
+                             layers: layers, activeLayerIndex: active ?? layers.count - 1,
+                             images: images)
+        result.patterns = ModelSanitizer.acyclic(patterns)
+        return result
     }
 
     private func settings() -> DrawingSettings {
@@ -266,6 +271,7 @@ struct SVGConverter {
 
         switch node.name {
         case "g":
+            if node["inkpad:replica"] != nil { return try clipped(replica(node, in: context), node, context) }
             // Mask and arrow groups already describe their own clipping.
             if node["inkpad:mask"] != nil { return try maskGroup(node, in: context) }
             if node["inkpad:d"] != nil { return try arrowGroup(node, in: context) }
@@ -425,6 +431,102 @@ struct SVGConverter {
         let effects = effects(of: node, in: context)
         if node["inkpad:group"] != nil { return [Self.element(.group(contents), effects)] }
         return Self.wrap(contents, effects)
+    }
+
+    /// A mirror or repeat: the sources are read, the written copies are not.
+    private mutating func replica(_ node: SVGNode, in context: SVGContext) throws -> [Element] {
+        guard let json = node["inkpad:replica"],
+              let saved = try? ArchiveJSON.decoder().decode(Replicator.self, from: Data(json.utf8)),
+              let source = node.children.first(where: { $0["inkpad:role"] == "source" }),
+              let inner = self.context(for: source, in: context) else {
+            warn("Unreadable repeat; its copies are kept as objects")
+            return try group(node, in: context)
+        }
+        var replicator = ModelSanitizer.replicator(saved)
+        replicator.frame = replicator.frame.concatenating(context.transform)
+        let sources = try children(of: source, in: inner)
+        return [Self.element(.replica(replicator, sources), effects(of: node, in: context))]
+    }
+
+    // MARK: Patterns
+
+    /// Reads a pattern written by LibrePath, or a plain tiled one.
+    mutating func patternPaint(_ node: SVGNode, in context: SVGContext, bounds: Rect?) -> (Fill?, FillTransform?)? {
+        let own = node.transformAttribute("patternTransform")
+        func placed(_ use: PatternFill, _ transform: Transform) -> (Fill?, FillTransform?)? {
+            guard SVGTransformParser.isFinite(transform) else { return nil }
+            return (.pattern(use), FillTransform(start: .zero, end: .zero, transform: transform))
+        }
+
+        if let json = node["inkpad:fill"], let link = node["inkpad:tile"], link.hasPrefix("#"),
+           let saved = try? ArchiveJSON.decoder().decode(PatternFill.self, from: Data(json.utf8)),
+           let tile = document.ids[String(link.dropFirst())] {
+            var use = ModelSanitizer.pattern(saved)
+            if let id = tileCache[ObjectIdentifier(tile)] {
+                use.pattern = id
+            } else {
+                let width = tile["inkpad:width"].flatMap { Double($0) } ?? 0
+                let height = tile["inkpad:height"].flatMap { Double($0) } ?? 0
+                guard addTile(use.pattern, from: tile, name: tile["inkpad:tileName"] ?? "Pattern",
+                              size: Size2(width, height), in: context) else { return nil }
+            }
+            return placed(use, own.concatenating(context.transform))
+        }
+
+        var attributes = node.attributes
+        var owner = node
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(node)]
+        while let next = owner.linkedID.flatMap({ document.ids[$0] }), next.name == "pattern",
+              seen.insert(ObjectIdentifier(next)).inserted, seen.count < 32 {
+            attributes.merge(next.attributes) { nearer, _ in nearer }
+            if owner.children.isEmpty { owner = next } else { break }
+        }
+        let relative = attributes["patternUnits"] != "userSpaceOnUse"
+        func value(_ key: String, _ bound: Double) -> Double {
+            let reference = relative ? 1 : bound
+            let v = attributes[key].flatMap { SVGValues.length($0, relativeTo: reference) } ?? 0
+            return relative ? v * bound : v
+        }
+        let box = bounds ?? Rect(origin: .zero, size: context.viewport)
+        let width = value("width", relative ? box.width : context.viewport.width)
+        let height = value("height", relative ? box.height : context.viewport.height)
+        var origin = Vec2(value("x", relative ? box.width : context.viewport.width),
+                          value("y", relative ? box.height : context.viewport.height))
+        if relative { origin += box.origin }
+        guard width >= 1, height >= 1, width.isFinite, height.isFinite else { return nil }
+
+        let id: PatternID
+        if let cached = tileCache[ObjectIdentifier(owner)] {
+            id = cached
+        } else {
+            id = .fresh()
+            guard addTile(id, from: owner, name: "Pattern", size: Size2(width, height), in: context) else { return nil }
+        }
+        return placed(PatternFill(pattern: id),
+                      Transform.translation(origin).concatenating(own).concatenating(context.transform))
+    }
+
+    private mutating func addTile(_ id: PatternID, from node: SVGNode, name: String, size: Size2,
+                                  in context: SVGContext) -> Bool {
+        guard patterns.count < ModelSanitizer.maximumTiles, !active.contains(ObjectIdentifier(node)),
+              size.width >= 1, size.height >= 1 else { return false }
+        // Tile artwork is in its own coordinates, not those of what uses it.
+        var inner = SVGContext()
+        inner.viewport = size
+        inner.depth = context.depth + 1
+        do {
+            try enter(node, depth: inner.depth)
+            defer { leave(node) }
+            let elements = try children(of: node, in: inner)
+            guard !elements.isEmpty else { return false }
+            patterns[id] = PatternTile(name: name, elements: elements,
+                                       size: Size2(ModelSanitizer.size(size.width), ModelSanitizer.size(size.height)))
+            tileCache[ObjectIdentifier(node)] = id
+            return true
+        } catch {
+            warn("Skipped a pattern that is too complex")
+            return false
+        }
     }
 
     private mutating func nestedSVG(_ node: SVGNode, in parent: SVGContext) throws -> [Element] {
@@ -810,5 +912,11 @@ struct SVGConverter {
         addArrows(from: node, to: &style.stroke)
         let content: Element.Content = paths.count == 1 && !compound ? .path(paths[0], style) : .compoundPath(paths, style)
         return [Self.element(content, paintedEffects(of: node, in: context))]
+    }
+}
+
+extension SVGNode {
+    func transformAttribute(_ name: String) -> Transform {
+        self[name].map(SVGTransformParser.parse) ?? .identity
     }
 }

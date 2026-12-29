@@ -33,6 +33,8 @@ public enum Command: Hashable, Sendable {
     case cutWithFront
     case placeTextOnPath, createTextOutlines, resetTextTransform
     case blendColors(ColorBlendOrder), desaturate, invertColors
+    /// Writes a mirror or repeat out as ordinary objects, or drops its copies.
+    case expand, releaseCopies
 }
 
 extension Editor {
@@ -92,7 +94,7 @@ extension Editor {
         case .outlineStroke:
             return selected.contains { isShape($0) && $0.style?.visibleStroke != nil }
         case .combine:
-            return top.filter(isShape).count > 1
+            return top.filter { isShape($0) || isShapeReplica($0) }.count > 1
         case .cutWithFront:
             return cutParts() != nil
         case .placeTextOnPath:
@@ -103,6 +105,10 @@ extension Editor {
             return selected.filter { $0.style?.fill?.color != nil }.count > 2
         case .desaturate, .invertColors:
             return !selected.isEmpty
+        case .expand:
+            return selected.contains { $0.replicator != nil || $0.style?.fill?.pattern != nil }
+        case .releaseCopies:
+            return selected.contains { $0.replicator != nil }
         }
     }
 
@@ -111,6 +117,12 @@ extension Editor {
         case .path, .compoundPath: true
         default: false
         }
+    }
+
+    /// A mirror or repeat of nothing but shapes, which can stand in for one.
+    private func isShapeReplica(_ element: Element) -> Bool {
+        guard element.replicator != nil, let children = element.children else { return false }
+        return children.allSatisfy(isShape)
     }
 
     private func isOpenPath(_ element: Element) -> Bool {
@@ -184,6 +196,8 @@ extension Editor {
         case .blendColors(let order): blendColors(order)
         case .desaturate: adjustColors(name: "Desaturate") { $0.desaturated }
         case .invertColors: adjustColors(name: "Invert Colors") { $0.inverted }
+        case .expand: expandReplicas()
+        case .releaseCopies: releaseReplicas()
         }
     }
 
@@ -194,7 +208,8 @@ extension Editor {
         let elements = selectedElements
         guard !elements.isEmpty else { return nil }
         var images: [ImageID: ImageAsset] = [:]
-        for element in elements {
+        let tiles = patterns(usedBy: elements)
+        for element in elements + tiles.values.flatMap(\.elements) {
             element.forEachDescendant {
                 if case .image(let id, _) = $0.content { images[id] = drawing.images[id] }
             }
@@ -202,13 +217,30 @@ extension Editor {
         return (elements, images)
     }
 
+    /// The tiles these elements need, including tiles used inside tiles.
+    public func patterns(usedBy elements: [Element]) -> [PatternID: PatternTile] {
+        var result: [PatternID: PatternTile] = [:]
+        var pending = elements
+        while let element = pending.popLast() {
+            element.forEachDescendant {
+                guard let id = $0.style?.fill?.pattern?.pattern, result[id] == nil,
+                      let tile = drawing.patterns[id] else { return }
+                result[id] = tile
+                pending += tile.elements
+            }
+        }
+        return result
+    }
+
     /// Adds foreign elements to the active layer and selects them.
-    public func paste(_ elements: [Element], images: [ImageID: ImageAsset] = [:], name: String = "Paste") {
+    public func paste(_ elements: [Element], images: [ImageID: ImageAsset] = [:],
+                      patterns: [PatternID: PatternTile] = [:], name: String = "Paste") {
         finishPenPath()
         cancelGesture()
         guard !elements.isEmpty, drawing.activeLayer.isEditable else { return }
         edit(name) {
             drawing.images.merge(images) { current, _ in current }
+            drawing.patterns.merge(patterns) { current, _ in current }
             // Offset pastes that would land exactly on top of an existing object.
             var offset = Transform.identity
             let geometry = ElementGeometry(images: drawing.images, textEngine: textEngine)
@@ -275,7 +307,7 @@ extension Editor {
 
     /// Removes the elements and inserts one in the top element's place.
     @discardableResult
-    private func collapse(_ elements: [Element], into result: Element) -> ElementID? {
+    func collapse(_ elements: [Element], into result: Element) -> ElementID? {
         guard let top = elements.last, let position = drawing.position(of: top.id) else { return nil }
         let ids = Set(elements.map(\.id))
         let below = drawing.layers[position.layer].elements[..<position.index].count { ids.contains($0.id) }
@@ -681,8 +713,20 @@ extension Editor {
         return parts.flatMap { booleanEngine.pieces($0) }
     }
 
+    /// A mirror or repeat counts as the single shape all its copies make up.
+    private func flattened(_ element: Element) -> Element {
+        guard isShapeReplica(element) else { return element }
+        let parts = leaves(drawing.expanded(element))
+        guard var style = parts.last?.style else { return element }
+        style.fillRule = .nonZero
+        var result = element
+        let united = booleanEngine.combine(parts.map { (contours: $0.contours, rule: $0.style!.fillRule) }, .union)
+        result.content = united.count == 1 ? .path(united[0], style) : .compoundPath(united, style)
+        return result
+    }
+
     private func combine(_ operation: BooleanOperation) {
-        let members = selectedTopLevel.filter(isShape)
+        let members = selectedTopLevel.filter { isShape($0) || isShapeReplica($0) }.map(flattened)
         guard members.count > 1, let bottom = members.first, let top = members.last else { return }
         let shapes = members.map { (contours: $0.contours, rule: $0.style!.fillRule) }
         let contours = booleanEngine.combine(shapes, operation)
@@ -734,7 +778,9 @@ extension Editor {
         guard let (text, path) = textAndPath(), case .text(let box, let textStyle) = text.content,
               let contour = path.path else { return }
         var result = path
-        let run = TextRun(text: box.text, fontName: box.fontName, fontSize: box.fontSize)
+        // A path is one line.
+        let line = box.text.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let run = TextRun(text: line, fontName: box.fontName, fontSize: box.fontSize)
         var style = textStyle
         // The gradient belonged to the text box; fit it to the new shape.
         if let gradient = style.fill?.gradient, let bounds = contour.bounds {

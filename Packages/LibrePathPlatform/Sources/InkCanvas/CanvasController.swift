@@ -21,6 +21,8 @@ public final class CanvasController {
     public private(set) var viewport = Viewport()
     /// Editor changes, forwarded after the canvas has handled them.
     @ObservationIgnored public var onChange: ((ChangeSet) -> Void)?
+    /// Tells the platform view to place or remove its typing view.
+    @ObservationIgnored var onTextLayout: (() -> Void)?
     /// Single-key shortcuts, such as tool letters.
     @ObservationIgnored public var onCharacter: ((String) -> Bool)?
     /// Device pixels per view point.
@@ -133,6 +135,7 @@ public final class CanvasController {
         layoutContent()
         updateTiles()
         updateOverlay()
+        onTextLayout?()
     }
 
     private func layoutContent() {
@@ -239,6 +242,7 @@ public final class CanvasController {
             updateLift()
         }
         updateOverlay()
+        onTextLayout?()
         onChange?(change)
     }
 
@@ -367,7 +371,9 @@ public final class CanvasController {
         case .delete: editor.perform(.delete)
         case .enter: editor.finishPenPath()
         case .escape:
-            if editor.isDragging {
+            if editor.editingText != nil {
+                editor.endTextEditing()
+            } else if editor.isDragging {
                 editor.pointer(.cancelled, PointerEvent(.zero))
             } else if editor.isDrawingWithPen {
                 editor.finishPenPath()

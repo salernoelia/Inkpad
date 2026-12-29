@@ -5,6 +5,7 @@ import InkGeometry
 public struct ElementGeometry: Sendable {
     public var images: [ImageID: ImageAsset]
     public var textEngine: any TextLayoutEngine
+    public var patterns: [PatternID: PatternTile] = [:]
 
     public init(images: [ImageID: ImageAsset], textEngine: any TextLayoutEngine) {
         self.images = images
@@ -13,6 +14,7 @@ public struct ElementGeometry: Sendable {
 
     public init(drawing: Drawing, textEngine: any TextLayoutEngine) {
         self.init(images: drawing.images, textEngine: textEngine)
+        patterns = drawing.patterns
     }
 
     /// The four corners of a text box or image in document space.
@@ -40,6 +42,8 @@ public struct ElementGeometry: Sendable {
             frameCorners(of: element).flatMap { Rect.bounding($0) }
         case .group(let children):
             Rect.union(children.map { bounds(of: $0) })
+        case .replica:
+            Rect.union(element.copies.map { bounds(of: $0) })
         }
     }
 
@@ -65,6 +69,8 @@ public struct ElementGeometry: Sendable {
             result = bounds(of: element)
         case .group(let children):
             result = Rect.union(children.map { styleBounds(of: $0) })
+        case .replica:
+            result = Rect.union(element.copies.map { styleBounds(of: $0) })
         }
         if let shadow = element.shadow, let rect = result {
             result = shadow.expanding(rect)

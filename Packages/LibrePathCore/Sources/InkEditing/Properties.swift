@@ -95,6 +95,14 @@ extension Editor {
     }
 
     func fillTransform(for element: Element, fill: Fill?) -> FillTransform? {
+        if case .pattern = fill {
+            // Tiles keep their place when one pattern is swapped for another,
+            // and otherwise start at the shape's corner.
+            if element.style?.fill?.pattern != nil, let existing = element.style?.fillTransform { return existing }
+            guard let origin = Rect.union(element.contours.map(\.bounds))?.origin ?? geometry.bounds(of: element)?.origin
+            else { return nil }
+            return FillTransform(start: .zero, end: .zero, transform: .translation(origin))
+        }
         guard let gradient = fill?.gradient else { return nil }
         let centered = gradient.kind == .radial
         if let existing = element.style?.fillTransform, element.style?.fill?.gradient?.kind == gradient.kind {
@@ -113,6 +121,9 @@ extension Editor {
         }
         cancelGesture()
         edit(change.name) {
+            if case .fill(let fill) = change, let id = fill?.pattern?.pattern, drawing.patterns[id] == nil {
+                drawing.patterns[id] = PatternTile.preset(id)
+            }
             for element in selectedElements {
                 // Work on a copy: placing gradients reads the drawing.
                 var updated = element
@@ -180,7 +191,7 @@ extension Editor {
 
         if var children = element.children {
             for i in children.indices { apply(change, to: &children[i], isRoot: false) }
-            element.content = .group(children)
+            element.setChildren(children)
             return
         }
 

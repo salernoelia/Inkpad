@@ -19,7 +19,6 @@ final class EditorModel {
     private var selectionRevision = 0
     private var toolRevision = 0
 
-    var textTarget: ElementID?
     var sheet: EditorSheet?
     var errorMessage: String?
     /// A passing confirmation, such as that an export was saved.
@@ -42,7 +41,7 @@ final class EditorModel {
         editor.onRequest = { [weak self] request in
             guard let self else { return }
             switch request {
-            case .editText(let id): textTarget = id
+            case .editText(let id): editor.beginTextEditing(id)
             case .pickedStyle: selectionRevision += 1
             case .explainBlockedLayer:
                 let locked = editor.drawing.activeLayer.locked
@@ -69,6 +68,7 @@ final class EditorModel {
             document.drawing = editor.drawing
             documentRevision += 1
         }
+        if change.toolStateChanged { toolRevision += 1 }
         // What is shown as selected can lag the selection while a finger rests.
         let selection = [editor.selection, editor.displayedSelection]
         if selection != lastSelection {

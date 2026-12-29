@@ -4,6 +4,7 @@ import InkGeometry
 public enum Fill: Hashable, Sendable, Codable {
     case color(InkColor)
     case gradient(InkGradient)
+    case pattern(PatternFill)
 
     public var color: InkColor? {
         if case .color(let c) = self { return c }
@@ -15,10 +16,17 @@ public enum Fill: Hashable, Sendable, Codable {
         return nil
     }
 
+    public var pattern: PatternFill? {
+        if case .pattern(let p) = self { return p }
+        return nil
+    }
+
+    /// A pattern's colours belong to its shared tile, so it is left as it is.
     public func mapColors(_ transform: (InkColor) -> InkColor) -> Fill {
         switch self {
         case .color(let c): .color(transform(c))
         case .gradient(let g): .gradient(g.mapColors(transform))
+        case .pattern: self
         }
     }
 }

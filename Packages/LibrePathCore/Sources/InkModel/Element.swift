@@ -72,6 +72,8 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         /// `transform` maps the image's pixel rectangle into the document.
         case image(ImageID, Transform)
         case group([Element])
+        /// Sources that are drawn once per transform of the replicator.
+        case replica(Replicator, [Element])
     }
 
     public var id: ElementID
@@ -96,7 +98,7 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         get {
             switch content {
             case .path(_, let s), .compoundPath(_, let s), .text(_, let s), .textOnPath(_, _, let s): s
-            case .image, .group: nil
+            case .image, .group, .replica: nil
             }
         }
         set {
@@ -106,7 +108,7 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
             case .compoundPath(let p, _): content = .compoundPath(p, newValue)
             case .text(let t, _): content = .text(t, newValue)
             case .textOnPath(let p, let t, _): content = .textOnPath(p, t, newValue)
-            case .image, .group: break
+            case .image, .group, .replica: break
             }
         }
     }
@@ -134,16 +136,49 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         switch content {
         case .path(let p, _), .textOnPath(let p, _, _): [p]
         case .compoundPath(let p, _): p
-        case .text, .image, .group: []
+        case .text, .image, .group, .replica: []
         }
     }
 
+    /// What a group or a replica is made of.
     public var children: [Element]? {
-        if case .group(let c) = content { return c }
-        return nil
+        switch content {
+        case .group(let c), .replica(_, let c): c
+        default: nil
+        }
     }
 
-    public var isGroup: Bool { children != nil }
+    /// Replaces the members of a group or the sources of a replica.
+    public mutating func setChildren(_ children: [Element]) {
+        switch content {
+        case .group: content = .group(children)
+        case .replica(let replicator, _): content = .replica(replicator, children)
+        default: break
+        }
+    }
+
+    public var isGroup: Bool {
+        if case .group = content { return true }
+        return false
+    }
+
+    public var replicator: Replicator? {
+        get {
+            if case .replica(let replicator, _) = content { return replicator }
+            return nil
+        }
+        set {
+            guard let newValue, case .replica(_, let children) = content else { return }
+            content = .replica(newValue, children)
+        }
+    }
+
+    /// The sources of a replica once for every copy, the source itself last so
+    /// that it is on top. Members of the copies share their source's identifier.
+    public var copies: [Element] {
+        guard case .replica(let replicator, let sources) = content else { return [] }
+        return replicator.transforms.reversed().flatMap { t in sources.map { $0.transformed(t) } }
+    }
 
     public var hasEditableText: Bool {
         switch content {
@@ -202,6 +237,9 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
             result.content = .image(image, existing.concatenating(t))
         case .group(let children):
             result.content = .group(children.map { $0.transformed(t) })
+        case .replica(var replicator, let children):
+            replicator.frame = replicator.frame.concatenating(t)
+            result.content = .replica(replicator, children.map { $0.transformed(t) })
         }
         return result
     }
@@ -230,7 +268,7 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
             result.style = style
         }
         if let children = result.children {
-            result.content = .group(children.map { $0.adjustingColors(scope: scope, transform) })
+            result.setChildren(children.map { $0.adjustingColors(scope: scope, transform) })
         }
         return result
     }

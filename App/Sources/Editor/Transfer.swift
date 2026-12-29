@@ -24,11 +24,12 @@ extension EditorModel {
     /// Offers the selection in our own format, as SVG and as a picture.
     func copy() {
         guard let selection = editor.copySelection() else { return }
-        let fragment = ElementFragment(elements: selection.elements, images: selection.images)
+        let patterns = editor.patterns(usedBy: selection.elements)
+        let fragment = ElementFragment(elements: selection.elements, images: selection.images, patterns: patterns)
         var representations: [(UTType, Data)] = []
         if let data = try? fragment.encoded() { representations.append((.librePathElements, data)) }
 
-        let drawing = drawing(containing: selection.elements, images: selection.images)
+        let drawing = drawing(containing: selection.elements, images: selection.images, patterns: patterns)
         if let svg = try? DocumentFiles.svg(drawing) { representations.append((.svg, svg)) }
         if let png = try? DrawingExporter().png(drawing, scale: 2) { representations.append((.png, png)) }
         if let text = selection.elements.first?.text, selection.elements.count == 1 {
@@ -44,7 +45,7 @@ extension EditorModel {
 
     func paste() {
         if let data = Pasteboard.data(for: .librePathElements), let fragment = try? ElementFragment(data: data) {
-            editor.paste(fragment.elements, images: fragment.images)
+            editor.paste(fragment.elements, images: fragment.images, patterns: fragment.patterns)
         } else if let data = Pasteboard.data(for: .svg), place(data) {
             return
         } else if let data = Pasteboard.data(for: .png) ?? Pasteboard.data(for: .jpeg) ?? Pasteboard.data(for: .tiff) {
@@ -55,9 +56,11 @@ extension EditorModel {
     }
 
     /// A drawing holding only these elements, cropped to them.
-    private func drawing(containing elements: [Element], images: [ImageID: ImageAsset]) -> Drawing {
+    private func drawing(containing elements: [Element], images: [ImageID: ImageAsset],
+                         patterns: [PatternID: PatternTile]) -> Drawing {
         var drawing = Drawing(size: editor.drawing.size)
         drawing.images = images
+        drawing.patterns = patterns
         for element in elements { drawing.append(element) }
         let bounds = DrawingExporter().contentBounds(drawing)
         guard !bounds.isEmpty else { return drawing }
@@ -85,7 +88,7 @@ extension EditorModel {
             guard let bounds = DrawingExporter().image(of: imported) else { return false }
             let offset = center - bounds.center
             elements = elements.map { $0.transformed(.translation(offset.x, offset.y)) }
-            editor.paste(elements, images: imported.images, name: "Place")
+            editor.paste(elements, images: imported.images, patterns: imported.patterns, name: "Place")
             return true
         }
         if let text = String(data: data, encoding: .utf8), !text.isEmpty {

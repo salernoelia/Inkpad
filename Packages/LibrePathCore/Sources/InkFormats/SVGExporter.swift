@@ -52,6 +52,12 @@ public struct SVGExporter: Sendable {
     }
 
     static func pathData(_ paths: [PathData]) -> String { paths.map(pathData).joined() }
+
+    /// Settings that SVG has no words for, carried in an attribute.
+    static func json(_ value: some Encodable) -> String {
+        guard let data = try? ArchiveJSON.encoder().encode(value) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
 }
 
 /// The state of one export: identifiers handed out and shared definitions.
@@ -62,6 +68,9 @@ private struct Session {
     private var counters: [String: Int] = [:]
     private var usedIDs: Set<String> = []
     private var imageIDs: [ImageID: String] = [:]
+    /// Definition of each pattern's artwork, once written.
+    private var tileIDs: [PatternID: String] = [:]
+    private var openTiles: Set<PatternID> = []
 
     init(drawing: Drawing, textEngine: any TextLayoutEngine) {
         self.drawing = drawing
@@ -226,6 +235,17 @@ private struct Session {
             addEffects(element, to: node)
             contents.forEach(node.add)
             return node
+        case .replica(let replicator, _):
+            let id = uniqueID("Source")
+            let source = XMLNode("g", ["id": id, "inkpad:role": "source"])
+            contents.forEach(source.add)
+            let node = XMLNode("g", ["inkpad:replica": F.json(replicator)])
+            addEffects(element, to: node)
+            for transform in replicator.transforms.dropFirst().reversed() {
+                node.add(XMLNode("use", ["xlink:href": "#" + id, "transform": F.matrix(transform)]))
+            }
+            node.add(source)
+            return node
         }
     }
 
@@ -258,6 +278,13 @@ private struct Session {
             let placement = style.fillTransform
                 ?? FillTransform.default(for: bounds() ?? .zero, centered: gradient.kind == .radial)
             node["fill"] = "url(#\(addGradient(gradient, placement: placement, toLocal: toLocal)))"
+        case .pattern(let use):
+            let placement = style.fillTransform?.transform ?? .translation(bounds()?.origin ?? .zero)
+            if let id = addPattern(use, placement: placement.concatenating(toLocal)) {
+                node["fill"] = "url(#\(id))"
+            } else {
+                node["fill"] = "none"
+            }
         }
         if style.fillRule == .evenOdd { node["fill-rule"] = "evenodd" }
     }
@@ -285,6 +312,45 @@ private struct Session {
             let child = XMLNode("stop", ["offset": F.number(stop.ratio), "stop-color": stop.color.hexString])
             if stop.color.alpha != 1 { child["stop-opacity"] = F.number(stop.color.alpha) }
             node.add(child)
+        }
+        definitions.add(node)
+        return id
+    }
+
+    private mutating func addPattern(_ use: PatternFill, placement: Transform) -> String? {
+        guard let tile = drawing.patterns[use.pattern], !openTiles.contains(use.pattern) else { return nil }
+        let tileID: String
+        if let existing = tileIDs[use.pattern] {
+            tileID = existing
+        } else {
+            openTiles.insert(use.pattern)
+            defer { openTiles.remove(use.pattern) }
+            let id = uniqueID("Tile")
+            let node = XMLNode("g", ["id": id, "inkpad:tileName": tile.name,
+                                     "inkpad:width": F.number(tile.size.width),
+                                     "inkpad:height": F.number(tile.size.height)])
+            for element in tile.elements {
+                if let child = elementNode(element) { node.add(child) }
+            }
+            definitions.add(node)
+            tileIDs[use.pattern] = id
+            tileID = id
+        }
+
+        let block = use.repeatingBlock(size: tile.size)
+        let id = uniqueID("Pattern")
+        let node = XMLNode("pattern", [
+            "id": id,
+            "patternUnits": "userSpaceOnUse",
+            "width": F.number(block.period.width),
+            "height": F.number(block.period.height),
+            "patternTransform": F.matrix(placement),
+            "inkpad:fill": F.json(use),
+            "inkpad:tile": "#" + tileID,
+        ])
+        for cell in block.cells {
+            let transform = use.cell(column: cell.column, row: cell.row, size: tile.size)
+            node.add(XMLNode("use", ["xlink:href": "#" + tileID, "transform": F.matrix(transform)]))
         }
         definitions.add(node)
         return id
@@ -478,7 +544,8 @@ private struct Session {
         let toLocal = box.transform.inverted() ?? .identity
         let scale = Self.scale(of: box.transform)
         if style.masked != nil {
-            return textMaskGroup(element, text: node, style: style, bounds: style.fill?.gradient == nil ? nil : bounds(),
+            return textMaskGroup(element, text: node, style: style,
+                                 bounds: style.fill?.gradient == nil && style.fill?.pattern == nil ? nil : bounds(),
                                  toLocal: toLocal, scale: scale, masked: masked)
         }
         addEffects(element, to: node)
@@ -517,7 +584,8 @@ private struct Session {
 
         let bounds = { [textEngine] in textEngine.layout(run, along: path).glyphBounds }
         if style.masked != nil {
-            return textMaskGroup(element, text: text, style: style, bounds: style.fill?.gradient == nil ? nil : bounds(),
+            return textMaskGroup(element, text: text, style: style,
+                                 bounds: style.fill?.gradient == nil && style.fill?.pattern == nil ? nil : bounds(),
                                  toLocal: toLocal, scale: scale, masked: masked)
         }
         addEffects(element, to: text)

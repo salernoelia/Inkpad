@@ -73,7 +73,14 @@ public struct DisplayListRenderer: Sendable {
                 ctx.fillPath(using: rule.cgPathFillRule)
             case .gradient(let gradient):
                 fillGradient(gradient, path: path, rule: rule, transform: fillTransform, in: ctx)
+            case .pattern:
+                // Built as `.pattern` ops, which carry their tile.
+                break
             }
+
+        case .pattern(let paths, let use, let tile, let size, let placement, let rule):
+            fillPattern(use, tile: tile, size: size, placement: placement, paths: paths, rule: rule, in: ctx,
+                        environment: environment)
 
         case .stroke(let paths, let arrows, let line):
             let path = CGPath.make(paths)
@@ -151,6 +158,62 @@ public struct DisplayListRenderer: Sendable {
         ctx.setLineJoin(line.join.cgLineJoin)
         ctx.setStrokeColor(line.color.cgColor)
         ctx.setLineDash(phase: 0, lengths: line.effectiveDash.map { CGFloat($0) })
+    }
+
+    /// Above this many tiles one picture of the tile is stamped instead.
+    private static let vectorTileLimit = 2000
+    private static let tileLimit = 40_000
+
+    private func fillPattern(_ use: PatternFill, tile: DisplayList, size: Size2, placement: Transform,
+                             paths: [PathData], rule: FillRule, in ctx: CGContext, environment: RenderEnvironment) {
+        let path = CGPath.make(paths)
+        guard !path.isEmpty, placement.inverted() != nil else { return }
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.addPath(path)
+        ctx.clip(using: rule.cgPathFillRule)
+        ctx.concatenate(placement.cgAffineTransform)
+        // Only the tiles that can reach the part being drawn.
+        let visible = ctx.boundingBoxOfClipPath
+        guard !visible.isNull, !visible.isInfinite, !visible.isEmpty else { return }
+        let range = use.cells(covering: Rect(visible), size: size)
+        let count = range.columns.count.multipliedReportingOverflow(by: range.rows.count)
+        guard !count.overflow, count.partialValue <= Self.tileLimit else { return }
+
+        var inner = environment
+        inner.scale *= max(hypot(placement.a, placement.b), 1e-6)
+        let stamp = count.partialValue > Self.vectorTileLimit ? picture(of: tile, size: size, environment: inner) : nil
+        for row in range.rows {
+            for column in range.columns {
+                ctx.saveGState()
+                ctx.concatenate(use.cell(column: column, row: row, size: size).cgAffineTransform)
+                if let stamp {
+                    ctx.translateBy(x: 0, y: size.height)
+                    ctx.scaleBy(x: 1, y: -1)
+                    ctx.draw(stamp, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+                } else {
+                    var groups: [Bool] = []
+                    for op in tile.ops { perform(op, in: ctx, environment: inner, groups: &groups) }
+                }
+                ctx.restoreGState()
+            }
+        }
+    }
+
+    private func picture(of tile: DisplayList, size: Size2, environment: RenderEnvironment) -> CGImage? {
+        let scale = min(environment.scale, 256 / max(size.width, size.height, 1))
+        let width = max(1, Int((size.width * scale).rounded(.up)))
+        let height = max(1, Int((size.height * scale).rounded(.up)))
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: Self.colorSpace,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(height))
+        ctx.scaleBy(x: Double(width) / size.width, y: -Double(height) / size.height)
+        var inner = environment
+        inner.scale = scale
+        var groups: [Bool] = []
+        for op in tile.ops { perform(op, in: ctx, environment: inner, groups: &groups) }
+        return ctx.makeImage()
     }
 
     private func fillGradient(_ gradient: InkGradient, path: CGPath, rule: FillRule,

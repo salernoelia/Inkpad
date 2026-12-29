@@ -7,25 +7,34 @@ import SwiftUI
 struct FillInspector: View {
     let model: EditorModel
 
-    private enum Kind: Hashable { case none, color, gradient }
+    private enum Kind: Hashable { case none, color, gradient, pattern }
+
+    /// Set while the pattern tab is open before a pattern has been chosen, so
+    /// that opening it leaves the selection, which may become a tile, alone.
+    @State private var browsing = false
 
     var body: some View {
         let fill = model.style.fill
-        let kind: Kind = switch fill {
+        let applied: Kind = switch fill {
         case nil: .none
         case .color: .color
         case .gradient: .gradient
+        case .pattern: .pattern
         }
+        let kind = browsing ? .pattern : applied
         VStack(alignment: .leading, spacing: 14) {
             Picker("Fill", selection: Binding(get: { kind }, set: { setKind($0, from: fill) })) {
                 Text("None").tag(Kind.none)
                 Text("Color").tag(Kind.color)
                 Text("Gradient").tag(Kind.gradient)
+                Text("Pattern").tag(Kind.pattern)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
 
-            switch fill {
+            if kind == .pattern {
+                PatternPicker(model: model)
+            } else { switch fill {
             case .color(let color):
                 PaintColor(color: color, onEditing: { model.setInteracting($0, name: "Change Color") }) {
                     model.apply(.fill(.color($0)))
@@ -34,12 +43,17 @@ struct FillInspector: View {
                 GradientEditor(model: model, gradient: gradient)
             case nil:
                 SwatchGrid(current: nil) { model.apply(.fill(.color($0))) }
-            }
+            case .pattern:
+                EmptyView()
+            } }
         }
     }
 
     private func setKind(_ kind: Kind, from fill: Fill?) {
+        browsing = kind == .pattern && fill?.pattern == nil
         switch kind {
+        case .pattern:
+            break
         case .none:
             model.apply(.fill(nil))
         case .color:
@@ -50,6 +64,89 @@ struct FillInspector: View {
                 GradientStop(color: start, ratio: 0), GradientStop(color: .black, ratio: 1),
             ]))))
         }
+    }
+}
+
+/// The tiles of this drawing and the ready-made ones.
+private struct PatternPicker: View {
+    let model: EditorModel
+
+    var body: some View {
+        let current = model.style.fill?.pattern
+        let own = model.observe { $0.drawing.patterns }
+        let tiles = PatternTile.presets.map { (id: $0.id, tile: own[$0.id] ?? $0.tile) }
+            + own.filter { PatternTile.preset($0.key) == nil }
+                .sorted { $0.value.name.localizedStandardCompare($1.value.name) == .orderedAscending }
+                .map { (id: $0.key, tile: $0.value) }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 10)], spacing: 10) {
+            ForEach(tiles, id: \.id) { item in
+                Button {
+                    var use = current ?? PatternFill(pattern: item.id)
+                    use.pattern = item.id
+                    model.apply(.fill(.pattern(use)))
+                } label: {
+                    PatternSwatch(tile: item.tile)
+                        .frame(width: 46, height: 46)
+                        .clipShape(Circle())
+                        .overlay {
+                            Circle().strokeBorder(current?.pattern == item.id ? Color.accentColor : .primary.opacity(0.18),
+                                                  lineWidth: current?.pattern == item.id ? 2.5 : 1)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: item.tile.name))
+                .contextMenu {
+                    if PatternTile.preset(item.id) == nil {
+                        Button("Delete", systemImage: "trash", role: .destructive) { model.editor.deletePattern(item.id) }
+                    }
+                }
+            }
+            Button {
+                model.editor.makePattern()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.title3)
+                    .frame(width: 46, height: 46)
+                    .background(.fill.tertiary, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(model.observe { !$0.canMakePattern })
+            .accessibilityLabel("Make pattern from selection")
+        }
+    }
+}
+
+struct PatternSwatch: View {
+    let tile: PatternTile
+
+    var body: some View {
+        if let image = PatternPreview.image(tile) {
+            Image(decorative: image, scale: 2).resizable().background(.white)
+        } else {
+            Color.white
+        }
+    }
+}
+
+@MainActor
+private enum PatternPreview {
+    private static var cache: [PatternTile: CGImage] = [:]
+
+    static func image(_ tile: PatternTile) -> CGImage? {
+        if let image = cache[tile] { return image }
+        let side = 46.0
+        var drawing = Drawing(size: Size2(side, side))
+        let id = PatternID("preview")
+        drawing.patterns[id] = tile
+        // About two tiles across, so that the repeat shows.
+        let scale = side / 2 / max(tile.size.width, tile.size.height, 1)
+        let placement = FillTransform(start: .zero, end: .zero, transform: .scale(scale, scale))
+        drawing.append(Element(content: .path(.roundedRectangle(drawing.bounds, cornerRadius: 0),
+                                              Style(fill: .pattern(PatternFill(pattern: id)), fillTransform: placement))))
+        let image = try? DrawingExporter().image(drawing, scale: 2)
+        cache[tile] = image
+        return image
     }
 }
 

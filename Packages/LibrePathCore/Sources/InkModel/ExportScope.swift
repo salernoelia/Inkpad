@@ -50,6 +50,8 @@ extension Drawing {
         elements.flatMap { element -> [Element] in
             if ids.contains(element.id) { return [element] }
             if case .group(let children) = element.content { return picking(ids, from: children) }
+            // A part of a replica stands for the whole of it.
+            if element.replicator != nil, !picking(ids, from: element.children ?? []).isEmpty { return [element] }
             return []
         }
     }

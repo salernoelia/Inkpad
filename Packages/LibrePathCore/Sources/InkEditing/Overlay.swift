@@ -11,6 +11,18 @@ extension Editor {
         var result: [OverlayPrimitive] = []
         let geometry = self.geometry
 
+        // While typing only the box shows, so that no handle is in the way.
+        if let id = editingText, let element = drawing.find(id) {
+            var corners = geometry.bounds(of: element)?.corners
+            if case .text(let box, _) = element.content {
+                // An empty box still shows where the first line will go.
+                let height = max(geometry.textEngine.layout(box).naturalSize.height, geometry.textEngine.linePitch(of: box))
+                corners = Rect(x: 0, y: 0, width: box.width, height: height).corners.map(box.transform.apply)
+            }
+            if let corners { result.append(.quad(corners, drawing.activeLayer.highlightColor)) }
+            return result
+        }
+
         let selection = displayedSelection
 
         var colors: [ElementID: InkColor] = [:]
@@ -34,7 +46,7 @@ extension Editor {
             }
         }
 
-        let showAnchors = showsAnchors(shown)
+        let showAnchors = showsAnchors(shown) && !tool.replicates
         for element in shown {
             let color = colors[element.id] ?? activeColor
             appendOutline(element, color: color, geometry: geometry, to: &result)
@@ -66,6 +78,9 @@ extension Editor {
                 result.append(.gradientHandle(ft.transformedEnd, color))
             }
         }
+
+        appendReplica(to: &result)
+        appendKeyTile(color: activeColor, to: &result)
 
         if let frame = transformFrame() {
             let color = colors[frame.element] ?? activeColor
@@ -110,6 +125,43 @@ extension Editor {
             if let corners = geometry.frameCorners(of: element) { result.append(.quad(corners, color)) }
         case .group(let children):
             for child in children { appendOutline(child, color: color, geometry: geometry, to: &result) }
+        case .replica(_, let children):
+            for child in children { appendOutline(child, color: color, geometry: geometry, to: &result) }
+        }
+    }
+
+    /// Mirror lines and grips of the session, or the faint lines of the guide.
+    private func appendReplica(to result: inout [OverlayPrimitive]) {
+        let session = replicaSession
+        guard let replicator = session?.replicator ?? guide?.replicator else { return }
+        let reach = (drawing.size.width + drawing.size.height)
+        for axis in replicator.axes {
+            // A rotation's lines are spokes; a mirror line runs both ways.
+            let back = replicator.mirrorMode == .rotate ? 0 : reach
+            result.append(.axis(axis.origin - axis.direction * back, axis.origin + axis.direction * reach))
+        }
+        guard session != nil else { return }
+        for item in replicaHandles() {
+            switch item.handle {
+            case .origin, .center: result.append(.puck(item.point))
+            default: result.append(.knob(item.point))
+            }
+        }
+    }
+
+    private func appendKeyTile(color: InkColor, to result: inout [OverlayPrimitive]) {
+        guard !tool.replicates, let key = keyTile else { return }
+        // One tint for the tile and its grips, apart from the layer's colour.
+        result.append(.quad(key.corners, InkColor(red: 0.176, green: 0.373, blue: 0.937)))
+        for item in tileHandles(key) {
+            switch item.handle {
+            case .rotate:
+                let top = Vec2.midpoint(key.corners[0], key.corners[1])
+                result.append(.gradientAxis(top, item.point))
+                result.append(.knob(item.point))
+            case .offset: result.append(.puck(item.point))
+            default: result.append(.knob(item.point))
+            }
         }
     }
 

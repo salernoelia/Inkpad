@@ -256,44 +256,6 @@ struct NewDrawingSheet: View {
     }
 }
 
-struct TextEditSheet: View {
-    let model: EditorModel
-    let target: ElementID
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            TextEditor(text: $text)
-                .focused($focused)
-                .font(.body)
-                .padding()
-                .navigationTitle("Edit Text")
-                .hidingDocumentBackButton()
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
-                            model.editor.setText(text, of: target)
-                            dismiss()
-                        }
-                    }
-                }
-        }
-        .frame(minWidth: 360, minHeight: 240)
-        .presentationDetents([.medium])
-        .onAppear {
-            text = model.editor.drawing.find(target)?.text ?? ""
-            focused = true
-        }
-        .onDisappear {
-            // A box left empty is not worth keeping.
-            if model.editor.drawing.find(target)?.text == "" { model.editor.setText("", of: target) }
-        }
-    }
-}
-
 extension View {
     /// Sheets and popovers must not inherit the document's back button.
     func hidingDocumentBackButton() -> some View {

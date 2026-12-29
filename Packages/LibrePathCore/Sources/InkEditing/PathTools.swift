@@ -72,7 +72,7 @@ extension Editor {
             return
         }
 
-        let id = drawing.append(styled(PathData(nodes: [BezierNode(point)]), fill: true))
+        let id = add(styled(PathData(nodes: [BezierNode(point)]), fill: true))
         penTarget = id
         selection = Selection(elements: [id], nodes: [NodeRef(element: id, node: 0)])
         g.kind = .pen(node: 0)
@@ -126,6 +126,8 @@ extension Editor {
 
     /// Ends the current pen path. A lone anchor is not worth keeping.
     public func finishPenPath() {
+        endTextEditing()
+        finishReplicaSession()
         guard let id = penTarget else { return }
         penTarget = nil
         if let path = drawing.find(id)?.path, path.nodes.count < 2 {

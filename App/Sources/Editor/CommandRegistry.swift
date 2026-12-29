@@ -80,6 +80,8 @@ enum CommandRegistry {
                    shortcut: command("8", [.command, .option])),
         AppCommand("mask", "Make Mask", "theatermasks", .makeMask, shortcut: command("7")),
         AppCommand("releaseMask", "Release Mask", "theatermasks.fill", .releaseMask, shortcut: command("7", [.command, .option])),
+        AppCommand("expand", "Expand", "square.on.square.dashed", .expand),
+        AppCommand("releaseCopies", "Release Copies", "xmark.square", .releaseCopies),
     ]
 
     static let stacking = [
@@ -126,12 +128,14 @@ enum CommandRegistry {
     ]
 
     static let text = [
-        AppCommand("textOnPath", "Place Text on Path", "point.topleft.down.to.point.bottomright.curvepath", .placeTextOnPath),
+        AppCommand("textOnPath", "Place Text on Path", "point.topleft.down.to.point.bottomright.curvepath",
+                   isEnabled: { model in model.observe { $0.canPlaceTextOnPath } },
+                   perform: { $0.editor.requestTextOnPath() }),
         AppCommand("outlines", "Create Outlines", "character.textbox", .createTextOutlines),
         AppCommand("resetText", "Reset Text Transform", "arrow.counterclockwise", .resetTextTransform),
         AppCommand("editText", "Edit Text", "character.cursor.ibeam",
                    isEnabled: { model in model.observe { $0.singleSelection?.hasEditableText == true } },
-                   perform: { $0.textTarget = $0.editor.singleSelection?.id }),
+                   perform: { if let id = $0.editor.singleSelection?.id { $0.editor.beginTextEditing(id) } }),
     ]
 
     static let color = [

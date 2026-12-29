@@ -30,10 +30,12 @@ struct PadEditorView: View {
                         Button("Finish Path", systemImage: "checkmark") { model.editor.finishPenPath() }
                             .buttonStyle(.glassProminent)
                     }
-                    if model.tool.hasOptions {
+                    GuidePill(model: model)
+                    PathPickPill(model: model)
+                    if model.showsToolOptions {
                         ToolOptionsBar(model: model)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
                             .glassEffect()
                     }
                 }
@@ -114,7 +116,9 @@ struct PadEditorView: View {
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItemGroup(placement: .topBarTrailing) {
             InspectorButton(title: "Fill", model: model) {
-                SwatchChip(fill: model.style.fill).frame(width: 24, height: 24)
+                SwatchChip(fill: model.style.fill,
+                           tile: model.style.fill?.pattern.flatMap { model.editor.drawing.patterns[$0.pattern] })
+                    .frame(width: 24, height: 24)
             } content: {
                 FillInspector(model: model)
             }
@@ -305,6 +309,11 @@ private struct ActionBar: View {
             ForEach([0, 2, 1, 3, 4], id: \.self) { button(booleans[$0]) }
             separator
         }
+        if model.observe({ $0.canPlaceTextOnPath }) {
+            button(CommandRegistry.text[0])
+                .foregroundStyle(model.observe { $0.textAwaitingPath != nil } ? Color.accentColor : .primary)
+            separator
+        }
         button(pasteboard[1])
         button(pasteboard[2])
         button(CommandRegistry.duplication[0])
@@ -327,7 +336,8 @@ private struct ActionBar: View {
             // Those that act on picked points are in the bar for points.
             submenu("Path", "point.topleft.down.to.point.bottomright.curvepath",
                     CommandRegistry.path.filter { ["addAnchors", "join", "reverse", "outlineStroke"].contains($0.id) })
-            submenu("Text", "textformat", CommandRegistry.text)
+            // Type on a path has its own button in the bar.
+            submenu("Text", "textformat", Array(CommandRegistry.text.dropFirst()))
             submenu("Color", "paintpalette", CommandRegistry.color)
         } label: {
             icon("ellipsis")

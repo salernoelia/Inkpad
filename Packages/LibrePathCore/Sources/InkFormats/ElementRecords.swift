@@ -7,7 +7,7 @@ import InkModel
 /// contents, so that neither side recurses however deep the groups go.
 struct ElementRecord: Codable {
     enum Kind: String, Codable {
-        case path, compoundPath, text, textOnPath, image, group
+        case path, compoundPath, text, textOnPath, image, group, replica
     }
 
     var id: UInt64
@@ -24,6 +24,7 @@ struct ElementRecord: Codable {
     var image: ImageID?
     var transform: Transform?
     var childCount: Int?
+    var replicator: Replicator?
     /// Present, possibly zero, when the shape is a mask.
     var maskedCount: Int?
 }
@@ -63,6 +64,10 @@ enum ElementRecords {
                 record.image = image
                 record.transform = transform
             case .group(let children):
+                record.childCount = children.count
+            case .replica(let replicator, let children):
+                record.type = .replica
+                record.replicator = replicator
                 record.childCount = children.count
             }
             var masked: [Element] = []
@@ -125,7 +130,7 @@ enum ElementRecords {
             style.masked = record.maskedCount == nil ? nil : masked
             return style
         }
-        if record.type != .group, record.childCount != nil { throw Malformed(reason: "children outside a group") }
+        if record.type != .group, record.type != .replica, record.childCount != nil { throw Malformed(reason: "children outside a group") }
         if record.style == nil, record.maskedCount != nil { throw Malformed(reason: "mask contents without a style") }
 
         let content: Element.Content
@@ -143,9 +148,38 @@ enum ElementRecords {
             content = .image(try required(record.image), ModelSanitizer.transform(try required(record.transform)))
         case .group:
             content = .group(children)
+        case .replica:
+            content = .replica(ModelSanitizer.replicator(try required(record.replicator)), children)
         }
         return Element(id: ElementID(record.id), content: content,
                        opacity: min(1, max(0, ModelSanitizer.number(record.opacity, fallback: 1))),
                        blendMode: record.blendMode, shadow: record.shadow.map(ModelSanitizer.shadow))
+    }
+}
+
+/// A pattern tile as stored in a file.
+struct PatternRecord: Codable {
+    var id: PatternID
+    var name: String
+    var width: Double
+    var height: Double
+    var elements: [ElementRecord]
+}
+
+extension ElementRecords {
+    static func flatten(_ tiles: [PatternID: PatternTile]) throws -> [PatternRecord] {
+        try tiles.sorted { $0.key < $1.key }.map { id, tile in
+            PatternRecord(id: id, name: tile.name, width: tile.size.width, height: tile.size.height,
+                          elements: try flatten(tile.elements))
+        }
+    }
+
+    static func build(_ records: [PatternRecord]) throws -> [PatternID: PatternTile] {
+        var result: [PatternID: PatternTile] = [:]
+        for record in records.prefix(ModelSanitizer.maximumTiles) {
+            let size = Size2(max(1, ModelSanitizer.size(record.width)), max(1, ModelSanitizer.size(record.height)))
+            result[record.id] = PatternTile(name: record.name, elements: try build(record.elements), size: size)
+        }
+        return ModelSanitizer.acyclic(result)
     }
 }

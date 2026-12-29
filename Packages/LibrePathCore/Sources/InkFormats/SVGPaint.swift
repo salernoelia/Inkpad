@@ -32,6 +32,9 @@ extension SVGConverter {
         case .gradient(let g):
             warn("Gradient strokes are not supported; using a single colour")
             color = g.stops[0].color
+        case .pattern:
+            warn("Pattern strokes are not supported; using black")
+            color = .black
         }
 
         let scale = strokeScale.isFinite && strokeScale > 0 ? strokeScale : 1
@@ -71,6 +74,10 @@ extension SVGConverter {
         if let reference = Self.funcIRI(value) {
             if let node = document.ids[reference.id], node.name == "linearGradient" || node.name == "radialGradient" {
                 return gradientPaint(node, opacity: opacity, in: context, bounds: bounds)
+            }
+            if let node = document.ids[reference.id], node.name == "pattern",
+               let paint = patternPaint(node, in: context, bounds: bounds) {
+                return paint
             }
             guard !reference.rest.isEmpty else {
                 warn("Unusable paint \(value)")

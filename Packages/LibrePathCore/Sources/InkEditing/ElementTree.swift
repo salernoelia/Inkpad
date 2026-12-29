@@ -20,7 +20,7 @@ extension Element {
         }
         guard var children else { return false }
         for i in children.indices where children[i].modify(target, body) {
-            content = .group(children)
+            setChildren(children)
             return true
         }
         return false
@@ -34,7 +34,7 @@ extension Element {
         if kept.isEmpty { return nil }
         if kept == children { return self }
         var result = self
-        result.content = .group(kept)
+        result.setChildren(kept)
         return result
     }
 
@@ -50,7 +50,7 @@ extension Drawing {
     func locate(_ id: ElementID) -> (element: Element, position: Position)? {
         if let position = position(of: id) { return (self[position], position) }
         for (l, layer) in layers.enumerated() {
-            for (i, element) in layer.elements.enumerated() where element.isGroup {
+            for (i, element) in layer.elements.enumerated() where element.children != nil {
                 if let hit = element.find(id) { return (hit, Position(layer: l, index: i)) }
             }
         }

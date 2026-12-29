@@ -2,14 +2,18 @@
 import InkCoreGraphics
 import InkEditing
 import InkGeometry
+import InkModel
 import UIKit
 
 /// Touch, Pencil, trackpad and keyboard input for the canvas.
-public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
+public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate,
+    UITextViewDelegate {
     public let controller: CanvasController
     /// Pencil double tap or squeeze.
     public var onPencilAction: (() -> Void)?
 
+    private var textField: CanvasTextView?
+    private var keyboard = CGRect.null
     private var drawingTouch: UITouch?
     private var restingTouches: Set<UITouch> = []
     private var travel: CGFloat = 0
@@ -56,6 +60,12 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         accessibilityLabel = String(localized: "Drawing canvas")
         isAccessibilityElement = true
         accessibilityTraits = .allowsDirectInteraction
+
+        controller.onTextLayout = { [weak self] in self?.layoutTextField() }
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardMoved),
+                                               name: UIResponder.keyboardDidShowNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardHid),
+                                               name: UIResponder.keyboardDidHideNotification, object: nil)
     }
 
     @available(*, unavailable)
@@ -75,6 +85,8 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     // MARK: Keyboard
 
     public override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        // Letters typed into text are not tool shortcuts.
+        if textField != nil { return super.pressesBegan(presses, with: event) }
         var unhandled: Set<UIPress> = []
         for press in presses {
             guard let key = press.key, key.modifierFlags.intersection([.command, .control]).isEmpty else {
@@ -121,6 +133,13 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     }
 
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // The typing view passes its touches up the chain; they are its own.
+        guard touches.contains(where: { $0.view === self }) else { return }
+        // A tap beside the text only ends the typing.
+        if controller.editor.editingText != nil {
+            controller.editor.endTextEditing()
+            return
+        }
         becomeFirstResponder()
         for touch in touches {
             if let current = drawingTouch {
@@ -165,6 +184,69 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
             drawingTouch = nil
         }
         restingTouches.subtract(touches)
+    }
+
+    // MARK: Typing
+
+    private func layoutTextField() {
+        guard let id = controller.editor.editingText, let placement = controller.textFieldPlacement else {
+            if let field = textField {
+                textField = nil
+                field.delegate = nil
+                field.removeFromSuperview()
+                becomeFirstResponder()
+            }
+            return
+        }
+        if let field = textField, field.element == id {
+            field.show(placement)
+            return
+        }
+        textField?.removeFromSuperview()
+        let field = CanvasTextView(element: id)
+        field.delegate = self
+        field.onEscape = { [weak self] in self?.controller.editor.endTextEditing() }
+        field.show(placement)
+        addSubview(field)
+        textField = field
+        field.becomeFirstResponder()
+        field.selectedRange = NSRange(location: (placement.text as NSString).length, length: 0)
+    }
+
+    public func textViewDidChange(_ textView: UITextView) {
+        controller.editor.typeText(textView.text)
+        revealCaret()
+    }
+
+    public func textViewDidEndEditing(_ textView: UITextView) {
+        if textView === textField { controller.editor.endTextEditing() }
+    }
+
+    public func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        // Text on a path is a single line, so Return finishes it.
+        if text == "\n", controller.textFieldPlacement?.floating == true {
+            controller.editor.endTextEditing()
+            return false
+        }
+        return true
+    }
+
+    @objc private func keyboardMoved(_ notification: Notification) {
+        guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        keyboard = frame
+        revealCaret()
+    }
+
+    @objc private func keyboardHid() {
+        keyboard = .null
+    }
+
+    /// Scrolls the canvas so that the keyboard does not cover what is typed.
+    private func revealCaret() {
+        guard let field = textField, let end = field.selectedTextRange?.end, !keyboard.isNull, window != nil else { return }
+        let caret = convert(field.caretRect(for: end), from: field)
+        let hidden = caret.maxY + 32 - convert(keyboard, from: nil).minY
+        if hidden > 0, hidden.isFinite { controller.pan(by: Vec2(0, -Double(hidden))) }
     }
 
     @objc private func hover(_ recognizer: UIHoverGestureRecognizer) {
@@ -246,6 +328,82 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     public func pencilInteraction(_ interaction: UIPencilInteraction,
                                   didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
         if squeeze.phase == .ended { onPencilAction?() }
+    }
+}
+
+/// A see-through text view laid over the drawn text: the canvas shows the
+/// glyphs, this supplies the caret, selection and keyboard.
+private final class CanvasTextView: UITextView {
+    let element: ElementID
+    var onEscape: (() -> Void)?
+    private var shown: TextFieldPlacement?
+
+    init(element: ElementID) {
+        self.element = element
+        super.init(frame: .zero, textContainer: nil)
+        textContainerInset = .zero
+        textContainer.lineFragmentPadding = 0
+        isScrollEnabled = false
+        clipsToBounds = false
+        backgroundColor = .clear
+        smartQuotesType = .no
+        smartDashesType = .no
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used from storyboards") }
+
+    func show(_ placement: TextFieldPlacement) {
+        let restyle = shown.map {
+            $0.fontName != placement.fontName || $0.fontSize != placement.fontSize || $0.alignment != placement.alignment
+                || $0.lineHeight != placement.lineHeight
+        } ?? true
+        shown = placement
+        if text != placement.text { text = placement.text }
+        if restyle {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = switch placement.alignment {
+            case .left: .left
+            case .center: .center
+            case .right: .right
+            }
+            if !placement.floating {
+                paragraph.minimumLineHeight = placement.lineHeight
+                paragraph.maximumLineHeight = placement.lineHeight
+            }
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: placement.font as UIFont, .paragraphStyle: paragraph,
+                // The drawing beneath is what is read.
+                .foregroundColor: placement.floating ? UIColor.label : UIColor.clear,
+            ]
+            let selection = selectedRange
+            textStorage.setAttributes(attributes, range: NSRange(location: 0, length: textStorage.length))
+            typingAttributes = attributes
+            selectedRange = selection
+            if placement.floating {
+                backgroundColor = .systemBackground
+                layer.cornerRadius = placement.size.height / 2
+                textContainerInset = UIEdgeInsets(top: 9, left: 16, bottom: 9, right: 16)
+                layer.shadowColor = UIColor.black.cgColor
+                layer.shadowOpacity = 0.14
+                layer.shadowRadius = 12
+                layer.shadowOffset = CGSize(width: 0, height: 3)
+            }
+        }
+        transform = .identity
+        layer.anchorPoint = .zero
+        bounds = CGRect(x: 0, y: 0, width: placement.size.width, height: placement.size.height)
+        let t = placement.transform
+        center = CGPoint(x: t.tx, y: t.ty)
+        transform = CGAffineTransform(a: t.a, b: t.b, c: t.c, d: t.d, tx: 0, ty: 0)
+    }
+
+    override var keyCommands: [UIKeyCommand]? {
+        [UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))]
+    }
+
+    @objc private func escape() {
+        onEscape?()
     }
 }
 #endif

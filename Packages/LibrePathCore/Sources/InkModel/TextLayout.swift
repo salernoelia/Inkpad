@@ -28,6 +28,19 @@ public protocol TextLayoutEngine: Sendable {
     func layout(_ run: TextRun, along path: PathData) -> TextLayout
 }
 
+extension TextLayoutEngine {
+    /// Distance from one line of the box to the next, as this engine sets it.
+    public func linePitch(of box: TextBox) -> Double {
+        var probe = box
+        probe.width = max(box.width, box.fontSize * 4)
+        probe.text = "x"
+        let one = layout(probe).naturalSize.height
+        probe.text = "x\nx"
+        let pitch = layout(probe).naturalSize.height - one
+        return pitch > 0 ? pitch : box.fontSize * 1.2
+    }
+}
+
 /// Draws each character as a box. Used where no font engine exists, such as
 /// headless tests of editing behaviour.
 public struct PlaceholderTextLayoutEngine: TextLayoutEngine {

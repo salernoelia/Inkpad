@@ -38,6 +38,7 @@ private func className(_ content: Element.Content) -> String {
     case .textOnPath: "WDTextPath"
     case .image: "WDImage"
     case .group: "WDGroup"
+    case .replica: "none, the legacy app had no mirrors"
     }
 }
 

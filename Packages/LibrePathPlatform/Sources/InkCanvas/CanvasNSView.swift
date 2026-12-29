@@ -3,13 +3,15 @@ import AppKit
 import InkCoreGraphics
 import InkEditing
 import InkGeometry
+import InkModel
 
 /// Mouse, trackpad and keyboard input for the canvas.
-public final class CanvasNSView: NSView {
+public final class CanvasNSView: NSView, NSTextViewDelegate {
     public let controller: CanvasController
     /// Supplies the contextual menu.
     public var menuProvider: (() -> NSMenu?)?
 
+    private var textField: CanvasTextView?
     private var spaceHeld = false
     private var panning = false
     private var lastDrag: NSPoint?
@@ -26,6 +28,7 @@ public final class CanvasNSView: NSView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect, .cursorUpdate, .mouseMoved,
                                                              .mouseEnteredAndExited],
                                        owner: self))
+        controller.onTextLayout = { [weak self] in self?.layoutTextField() }
     }
 
     @available(*, unavailable)
@@ -84,6 +87,11 @@ public final class CanvasNSView: NSView {
     }
 
     public override func mouseDown(with event: NSEvent) {
+        // A click beside the text only ends the typing.
+        if controller.editor.editingText != nil {
+            controller.editor.endTextEditing()
+            return
+        }
         window?.makeFirstResponder(self)
         if spaceHeld {
             panning = true
@@ -172,6 +180,47 @@ public final class CanvasNSView: NSView {
         }
     }
 
+    // MARK: Typing
+
+    private func layoutTextField() {
+        guard let id = controller.editor.editingText, let placement = controller.textFieldPlacement else {
+            if let field = textField {
+                textField = nil
+                field.delegate = nil
+                field.removeFromSuperview()
+                window?.makeFirstResponder(self)
+            }
+            return
+        }
+        if let field = textField, field.element == id {
+            field.show(placement)
+            return
+        }
+        textField?.removeFromSuperview()
+        let field = CanvasTextView(element: id)
+        field.delegate = self
+        field.onEscape = { [weak self] in self?.controller.editor.endTextEditing() }
+        field.show(placement)
+        addSubview(field)
+        textField = field
+        window?.makeFirstResponder(field)
+        field.setSelectedRange(NSRange(location: (placement.text as NSString).length, length: 0))
+    }
+
+    public func textDidChange(_ notification: Notification) {
+        guard let field = textField else { return }
+        controller.editor.typeText(field.string)
+    }
+
+    public func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        // Text on a path is a single line, so Return finishes it.
+        if selector == #selector(NSResponder.insertNewline(_:)), controller.textFieldPlacement?.floating == true {
+            controller.editor.endTextEditing()
+            return true
+        }
+        return false
+    }
+
     public override func menu(for event: NSEvent) -> NSMenu? {
         // Right-clicking an unselected object selects it first.
         if controller.editor.tool.isSelection {
@@ -202,6 +251,88 @@ public final class CanvasNSView: NSView {
 
     public override func cursorUpdate(with event: NSEvent) {
         updateCursor()
+    }
+}
+
+/// A see-through text view laid over the drawn text: the canvas shows the
+/// glyphs, this supplies the caret, selection and keyboard.
+private final class CanvasTextView: NSTextView {
+    private(set) var element = ElementID(0)
+    var onEscape: (() -> Void)?
+    private var shown: TextFieldPlacement?
+
+    convenience init(element: ElementID) {
+        self.init(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+        self.element = element
+        isRichText = false
+        allowsUndo = true
+        drawsBackground = false
+        textContainerInset = .zero
+        textContainer?.lineFragmentPadding = 0
+        textContainer?.widthTracksTextView = true
+        isVerticallyResizable = false
+        isHorizontallyResizable = false
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        insertionPointColor = .controlAccentColor
+    }
+
+    func show(_ placement: TextFieldPlacement) {
+        let restyle = shown.map {
+            $0.fontName != placement.fontName || $0.fontSize != placement.fontSize || $0.alignment != placement.alignment
+                || $0.lineHeight != placement.lineHeight
+        } ?? true
+        shown = placement
+        if string != placement.text { string = placement.text }
+        frameRotation = 0
+        frame = NSRect(x: placement.transform.tx, y: placement.transform.ty,
+                       width: placement.size.width, height: placement.size.height)
+        frameRotation = atan2(placement.transform.b, placement.transform.a) * 180 / .pi
+        guard restyle else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = switch placement.alignment {
+        case .left: .left
+        case .center: .center
+        case .right: .right
+        }
+        if !placement.floating {
+            paragraph.minimumLineHeight = placement.lineHeight
+            paragraph.maximumLineHeight = placement.lineHeight
+        }
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: placement.font as NSFont, .paragraphStyle: paragraph,
+            // The drawing beneath is what is read.
+            .foregroundColor: placement.floating ? NSColor.labelColor : NSColor.clear,
+        ]
+        textStorage?.setAttributes(attributes, range: NSRange(location: 0, length: textStorage?.length ?? 0))
+        typingAttributes = attributes
+        if placement.floating {
+            drawsBackground = true
+            backgroundColor = .textBackgroundColor
+            textContainerInset = NSSize(width: 12, height: 10)
+        }
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        onEscape?()
+    }
+
+    /// The app's Edit menu acts on objects, so typing keys are taken here first.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        guard window?.firstResponder === self, flags == .command || flags == [.command, .shift] else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch (event.charactersIgnoringModifiers?.lowercased(), flags.contains(.shift)) {
+        case ("c", false): copy(nil)
+        case ("x", false): cut(nil)
+        case ("v", false): paste(nil)
+        case ("a", false): selectAll(nil)
+        case ("z", false): undoManager?.undo()
+        case ("z", true): undoManager?.redo()
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
     }
 }
 #endif

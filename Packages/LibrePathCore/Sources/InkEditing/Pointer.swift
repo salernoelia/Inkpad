@@ -21,6 +21,9 @@ struct Gesture {
         case pen(node: Int)
         case transform(pivot: Vec2)
         case textBox
+        case textPath(ElementID)
+        case replica(ReplicaHandle, Replicator)
+        case tile(ElementID, TileHandle)
         /// Acts where it was pressed, once lifted.
         case tap
     }
@@ -61,6 +64,11 @@ extension Editor {
         var change = ChangeSet()
         change.dirty = previewBounds()
         preview = Preview()
+        if case .replica(_, let original) = current.kind {
+            replicaSession?.replicator = original
+            if replicaSession?.isGuide == true { guide?.replicator = original }
+            refreshReplicaPreview()
+        }
         // The pen edits the drawing as soon as it touches down.
         if case .pen = current.kind {
             change.dirty = Rect.union(change.dirty, penPath?.bounds?.expanded(by: defaults.stroke.width * 4 + 4))
@@ -96,6 +104,12 @@ extension Editor {
         var g = Gesture(kind: .none, start: event.location, current: event.location, before: snapshot)
         g.penTarget = penTarget
         g.touch = event.device == .touch
+        // Placed on release, so that panning to find the path does not count.
+        if let text = textAwaitingPath {
+            g.kind = .textPath(text)
+            gesture = g
+            return
+        }
         // Nothing new goes into a layer that cannot then be touched.
         if tool.draws, !drawing.activeLayer.isEditable {
             onRequest?(.explainBlockedLayer)
@@ -124,6 +138,12 @@ extension Editor {
                 g.start = snap(event.location)
                 g.kind = .textBox
             }
+        case .mirror, .repeating:
+            if let handle = pickReplicaHandle(at: event.location), let session = replicaSession {
+                g.kind = .replica(handle, session.replicator)
+            } else {
+                g.kind = .tap
+            }
         case .scale, .rotate:
             if selection.isEmpty, let pick = pickElement(at: event.location) { select([pick.element]) }
             if let pivot = transformPivot ?? selectionBounds?.center {
@@ -140,6 +160,7 @@ extension Editor {
 
         if let control = pickControl(at: event.location) {
             switch control.part {
+            case .tile(let handle): return .tile(control.leaf, handle)
             case .gradientStart: return .gradient(control.leaf, isEnd: false)
             case .gradientEnd: return .gradient(control.leaf, isEnd: true)
             case .textWidth(let left): return .textWidth(control.leaf, left: left)
@@ -167,7 +188,13 @@ extension Editor {
         }
 
         if let pick = pickElement(at: event.location) {
-            let target = tool == .groupSelect ? pick.leaf : pick.element
+            // Inside the guide's replica, its objects are picked one by one.
+            let entered = guide?.element == pick.element
+            let target = tool == .groupSelect || entered ? pick.leaf : pick.element
+            if event.tapCount >= 2, keyTile.map({ PathData(points: $0.corners, closed: true).contains(event.location) }) == true {
+                editTile()
+                return .none
+            }
             if event.tapCount >= 2, drawing.find(pick.leaf)?.hasEditableText == true {
                 select([pick.leaf])
                 onRequest?(.editText(pick.leaf))
@@ -294,10 +321,33 @@ extension Editor {
         case .frameRotate(let center):
             next = framePreview(turn(g, about: center, event))
         case .shape:
-            if let element = shape(from: g.start, to: snap(g.current), event: event) { next.additions = [element] }
+            if let element = shape(from: g.start, to: snap(g.current), event: event) {
+                next.additions = mirrored([element])
+            }
         case .stroke(let points):
             if tool != .eraser, points.count > 1 {
-                next.additions = [styled(PathData(points: points, closed: false), fill: tool == .closedFreehand)]
+                next.additions = mirrored([styled(PathData(points: points, closed: false),
+                                                  fill: tool == .closedFreehand)])
+            }
+        case .replica(let handle, let original):
+            guard var session = replicaSession else { break }
+            session.replicator = replicator(dragging: handle, of: original, from: g.start, to: g.current,
+                                            constrain: event.modifiers.constrains)
+            session.touched = true
+            replicaSession = session
+            if session.isGuide { guide?.replicator = session.replicator }
+            if let id = session.existing {
+                next = replacing(id) { $0.replicator = session.replicator }
+            } else {
+                let sources = session.sources.compactMap { drawing.find($0) }
+                next.additions = session.replicator.transforms.dropFirst().reversed().flatMap { t in
+                    sources.map { $0.transformed(t) }
+                }
+            }
+        case .tile(let id, let handle):
+            next = replacing(id) { element in
+                element = dragTile(handle, of: element, from: g.start, to: g.current,
+                                   constrain: event.modifiers.constrains)
             }
         case .pen(let index):
             next = penPreview(index: index, to: snap(g.current), independent: event.modifiers.contains(.option))
@@ -305,7 +355,7 @@ extension Editor {
             let t = transform(for: g, around: pivot, event: event)
             next = transformPreview(t)
             if selection.nodes.isEmpty { next.transform = t }
-        case .textBox:
+        case .textBox, .textPath:
             break
         }
 
@@ -451,6 +501,19 @@ extension Editor {
         switch g.kind {
         case .none, .marquee:
             preview = Preview()
+        case .replica:
+            // A new replica stays a preview until it is applied.
+            if g.moved, replicaSession?.existing != nil {
+                applyPreview()
+                commit(replicaSession?.replicator.isSymmetry == true ? "Change Mirror" : "Change Repeat", from: g.before)
+            }
+            publishToolState()
+        case .tile(let id, _):
+            if g.moved {
+                applyPreview()
+                commit("Change Pattern", from: g.before)
+                if let fill = drawing.find(id)?.style?.fill { defaults.fill = fill }
+            }
         case .tap:
             var press = event
             press.location = g.start
@@ -518,7 +581,7 @@ extension Editor {
             preview = Preview()
             let end = snap(g.current)
             if g.moved, let element = shape(from: g.start, to: end, event: event) {
-                let id = drawing.append(element)
+                let id = add(element)
                 selection = Selection(elements: [id])
                 commit("Add Shape", from: g.before)
                 liveShape = LiveShape(id: id, tool: tool, start: g.start, end: end,
@@ -545,6 +608,8 @@ extension Editor {
             }
         case .textBox:
             createTextBox(from: g.start, to: snap(g.current), dragged: g.moved, before: g.before)
+        case .textPath(let text):
+            if !g.moved { placeText(text, onPathAt: g.current) }
         }
 
         var change = ChangeSet()
@@ -556,6 +621,7 @@ extension Editor {
     private func tapped(_ event: PointerEvent) {
         switch tool {
         case .addAnchor: tapAddAnchor(event)
+        case .mirror, .repeating: tapReplica(event)
         case .scissors: tapScissors(event)
         case .eyedropper: tapEyedropper(event)
         case .text:
@@ -566,6 +632,15 @@ extension Editor {
         }
     }
 
+    /// Moves the session to another object.
+    private func tapReplica(_ event: PointerEvent) {
+        guard let pick = pickElement(at: event.location), replicaSession?.sources.contains(pick.element) != true,
+              replicaSession?.existing != pick.element else { return }
+        finishReplicaSession()
+        select([pick.element])
+        beginReplicaSession()
+    }
+
     // MARK: Shapes
 
     func styled(_ path: PathData, fill: Bool, keepArrows: Bool = false) -> Element {
@@ -574,6 +649,8 @@ extension Editor {
         var style = Style(fill: fill ? defaults.fill : nil, stroke: stroke)
         if let gradient = style.fill?.gradient, let bounds = path.bounds {
             style.fillTransform = .default(for: bounds, centered: gradient.kind == .radial)
+        } else if style.fill?.pattern != nil, let origin = path.bounds?.origin {
+            style.fillTransform = FillTransform(start: .zero, end: .zero, transform: .translation(origin))
         }
         return Element(content: .path(path, style), opacity: defaults.opacity, blendMode: defaults.blendMode,
                        shadow: defaults.activeShadow)
@@ -640,7 +717,7 @@ extension Editor {
         }
         guard var path = CurveFit.smoothPath(for: points, error: error, attemptToClose: true) else { return }
         if closing { path = path.closing() }
-        let id = drawing.append(styled(path, fill: closing || path.closed))
+        let id = add(styled(path, fill: closing || path.closed))
         selection = Selection(elements: [id])
         commit("Draw", from: before)
     }
@@ -654,8 +731,8 @@ extension Editor {
         let box = TextBox(text: "", fontName: defaults.fontName, fontSize: defaults.fontSize,
                           alignment: defaults.alignment, width: width, transform: .translation(origin))
         let style = Style(fill: defaults.fill == .color(.white) ? .color(.black) : defaults.fill)
-        let id = drawing.append(Element(content: .text(box, style), opacity: defaults.opacity,
-                                        blendMode: defaults.blendMode, shadow: defaults.activeShadow))
+        let id = add(Element(content: .text(box, style), opacity: defaults.opacity,
+                             blendMode: defaults.blendMode, shadow: defaults.activeShadow))
         selection = Selection(elements: [id])
         commit("Add Text", from: before)
         onRequest?(.editText(id))
@@ -708,7 +785,7 @@ extension Element {
             if let first = contours.first { content = .textOnPath(first, run, style) }
         case .compoundPath(_, let style):
             content = .compoundPath(contours, style)
-        case .text, .image, .group:
+        case .text, .image, .group, .replica:
             break
         }
     }

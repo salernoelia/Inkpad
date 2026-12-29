@@ -597,6 +597,7 @@ struct GradientSwatchGrid: View {
 /// A round preview of a fill, with a checkerboard behind translucent paint.
 struct SwatchChip: View {
     let fill: Fill?
+    var tile: PatternTile?
 
     var body: some View {
         Checkerboard()
@@ -615,6 +616,12 @@ struct SwatchChip: View {
                 LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
             } else {
                 RadialGradient(stops: stops, center: .center, startRadius: 0, endRadius: 20)
+            }
+        case .pattern:
+            if let tile {
+                PatternSwatch(tile: tile)
+            } else {
+                Color.gray.opacity(0.3)
             }
         case nil:
             // The conventional "none" slash.

@@ -58,9 +58,6 @@ struct EditorScreen: View {
                 case .export: ExportSheet(model: model, name: name)
                 }
             }
-            .sheet(item: $model.textTarget) { target in
-                TextEditSheet(model: model, target: target)
-            }
             .alert("Something Went Wrong",
                    isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
