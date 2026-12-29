@@ -549,7 +549,7 @@ Gate: every command reachable from menu and shortcut; full drawing session possi
 1. Pencil: hover preview, double-tap, squeeze, predicted touches for freehand.
 2. Stress documents of 10,000 and 100,000 paths; Instruments passes for time and memory.
 3. Accessibility: VoiceOver labels on all controls, Dynamic Type in panels, keyboard navigation.
-4. Remove `Legacy/` once parity checklist is signed off. Keep `Fixtures/`.
+4. Remove `Legacy/` once parity checklist is signed off. Keep `Fixtures/`. (Done 2026-12-29; the old app is in the history at `4b649e2`.)
 
 Gate: all targets in section 8 met on device; beta build.
 

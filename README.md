@@ -26,7 +26,8 @@ Features:
 * A touch and Pencil layout on iPad; menus, sidebars and shortcuts on the Mac.
 * Opens Inkpad drawings (`.inkpad`).
 
-LibrePath is a rewrite of Inkpad in Swift and SwiftUI. The original app lives in `Legacy/`.
+LibrePath is a rewrite of Inkpad in Swift and SwiftUI. The original app is in the
+history, last at commit `4b649e2`.
 
 Inkpad was originally developed by Steve Sprang, and you can see his original repository at
 [https://github.com/sprang/Inkpad](https://github.com/sprang/Inkpad).
