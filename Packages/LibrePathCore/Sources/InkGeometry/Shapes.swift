@@ -76,8 +76,9 @@ extension PathData {
         let inner = outer * starRatio(innerRatio, points: n)
         let offset = (tip - center).angle
         let step = Double.pi / Double(n)
-        let vertices = (0..<(n * 2)).map { i in
-            center + .polar(radius: i % 2 == 0 ? outer : inner, angle: step * Double(i) + offset)
+        let vertices = (0..<(n * 2)).map { (i: Int) -> Vec2 in
+            let radius = i % 2 == 0 ? outer : inner
+            return center + Vec2.polar(radius: radius, angle: step * Double(i) + offset)
         }
         return PathData(points: vertices, closed: true)
     }

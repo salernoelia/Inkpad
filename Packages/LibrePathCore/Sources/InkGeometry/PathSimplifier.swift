@@ -169,9 +169,11 @@ public struct PathSimplifier: Hashable, Sendable {
         private func direction(from node: Int, forward: Bool) -> Vec2 {
             let count = segments.count
             let reach = path.closed ? count : (forward ? count - node : node)
-            return direction(along: (0..<reach).lazy.map { step in
-                forward ? segments[(node + step) % count] : segments[(node - 1 - step + count) % count].reversed()
-            })
+            let run = (0..<reach).lazy.map { (step: Int) -> BezierSegment in
+                if forward { return segments[(node + step) % count] }
+                return segments[(node - 1 - step + count) % count].reversed()
+            }
+            return direction(along: run)
         }
 
         /// The direction in which a run of segments sets out. A curve says so itself; short lines are
