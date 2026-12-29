@@ -263,11 +263,13 @@ private struct ActionBar: View {
     @GestureState private var pressed = false
 
     var body: some View {
-        let selected = model.observe { !$0.displayedSelection.isEmpty }
+        let selected = model.observe { $0.actionBar != nil }
+        // Tracing and the like have a bar of their own.
+        let busy = model.observe { !$0.displayedSelection.isEmpty && $0.actionBar == nil }
         let drawing = model.observe { $0.isDrawingWithPen }
         let selecting = model.tool.selectsObjects
         // Stays while multiple selection is on, even with nothing selected.
-        let shown = pressed || locked || (selected && !drawing)
+        let shown = !busy && (pressed || locked || (selected && !drawing))
         ZStack {
             if shown {
                 HStack(spacing: 0) {

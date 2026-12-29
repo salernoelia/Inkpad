@@ -295,11 +295,15 @@ extension Editor {
     /// How many tiles the selected line shows and how many it would without a limit.
     public var brushCount: (shown: Int, total: Int)? { brushedElement.map { ($0.stroke.shown, $0.stroke.total) } }
 
-    /// The middle of the first tile, by which all of them can be moved along.
+    /// Other tools have settings of their own to show.
+    public var showsBrushOptions: Bool { tool.isSelection && brushedElement != nil }
+
+    /// The middle of one tile, by which all of them can be moved along. It is some way
+    /// into the path, clear of the grips around the shape.
     func brushGrip() -> (element: ElementID, point: Vec2)? {
-        guard tool.isSelection, let (element, brush, stroke) = brushedElement, let path = element.contours.first,
+        guard tool.isSelection, actionBar != nil, let (element, brush, stroke) = brushedElement, let path = element.contours.first,
               case let measure = PathMeasure(path), measure.length > 0 else { return nil }
-        var distance = stroke.start + (0.5 + brush.offset) * stroke.step
+        var distance = stroke.start + (Double(stroke.first / 3) + 0.5 + brush.offset) * stroke.step
         if distance > measure.length { distance -= measure.length }
         return measure.place(at: distance / measure.length).map { (element.id, $0.point) }
     }

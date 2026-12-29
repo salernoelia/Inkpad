@@ -99,7 +99,7 @@ public struct ShapeBuilderSession: Equatable, Sendable {
             guard let look = covers[first].last ?? touched.max() ?? around else { return nil }
             var style = sources[look].style?.appearance ?? Style()
             style.fillRule = .evenOdd
-            style.stroke = style.stroke?.plain
+            style.stroke = style.stroke?.uniform
             var element = sources[look]
             element.effects = nil
             element.content = contours.count == 1 ? .path(contours[0], style) : .compoundPath(contours, style)
@@ -216,7 +216,7 @@ extension Editor {
         var result = source
         var style = source.style ?? Style()
         style.fillRule = .evenOdd
-        style.stroke = style.stroke?.plain
+        style.stroke = style.stroke?.uniform
         result.content = contours.count == 1 ? .path(contours[0], style) : .compoundPath(contours, style)
         return result
     }

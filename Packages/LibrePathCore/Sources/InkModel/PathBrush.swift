@@ -153,7 +153,9 @@ public struct BrushedStroke: Sendable {
     /// How many tiles there are, and how many there would be without a limit.
     public var shown: Int
     public var total: Int
-    /// Where on the first path its tiles begin, and how far it is from one to the next.
+    /// How many tiles the first stretch of the path has, where it begins and how far it is
+    /// from one of them to the next.
+    public var first: Int
     public var start: Double
     public var step: Double
     var bounds: Rect?
@@ -276,7 +278,7 @@ extension ElementGeometry {
             }
         }
         let first = stretches.first
-        return BrushedStroke(elements: elements, shown: shown, total: total, start: first?.start ?? 0,
+        return BrushedStroke(elements: elements, shown: shown, total: total, first: counts.first ?? 0, start: first?.start ?? 0,
                              step: first.map { $0.length / Double(counts[0]) } ?? 0,
                              bounds: Rect.union(elements.map { inner.styleBounds(of: $0) }))
     }

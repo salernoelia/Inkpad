@@ -116,10 +116,16 @@ public struct LineStyle: Hashable, Sendable, Codable {
         return copy
     }
 
-    /// For outlines that are not lines someone drew, such as those of letters.
-    public var plain: LineStyle {
+    /// For a new outline, on which widths and arrows would end up anywhere.
+    public var uniform: LineStyle {
         var copy = withoutArrows
         copy.profile = nil
+        return copy
+    }
+
+    /// For outlines that are not lines someone drew, such as those of letters.
+    public var plain: LineStyle {
+        var copy = uniform
         copy.brush = nil
         return copy
     }

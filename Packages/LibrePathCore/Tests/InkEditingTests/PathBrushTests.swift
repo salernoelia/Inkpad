@@ -138,8 +138,8 @@ import Testing
     @Test func draggingTheGripMovesTheTiles() throws {
         let (editor, id) = editor()
         let grip = try #require(editor.brushGrip())
-        #expect(grip.point.distance(to: Vec2(110, 100)) < 0.01)
-        editor.drag(Vec2(110, 100), Vec2(115, 100))
+        #expect(grip.point.distance(to: Vec2(170, 100)) < 0.01)
+        editor.drag(Vec2(170, 100), Vec2(175, 100))
         #expect(abs(editor.drawing.find(id)!.style!.stroke!.brush!.offset - 0.25) < 0.01)
         editor.undo()
         #expect(editor.drawing.find(id)?.style?.stroke?.brush?.offset == 0)
@@ -153,6 +153,20 @@ import Testing
             #expect(editor.elements.count == 1)
             #expect(editor.elements[0].children?.count == 10)
         }
+    }
+
+    @Test func shapesBuiltFromBrushedOnesKeepTheBrush() throws {
+        let editor = makeEditor()
+        let style = Style(stroke: LineStyle(width: 10, brush: PathBrush(pattern: PatternID("preset.dots"))))
+        let ids = [Rect(x: 50, y: 50, width: 100, height: 100), Rect(x: 100, y: 100, width: 100, height: 100)].map {
+            editor.drawing.append(Element(content: .path(.rectangle($0), style)))
+        }
+        editor.select(Set(ids))
+        editor.tool = .shapeBuilder
+        editor.drag(Vec2(75, 75), Vec2(125, 125))
+        editor.finishShapeBuilder(apply: true)
+        #expect(!editor.elements.isEmpty)
+        #expect(editor.elements.allSatisfy { $0.style?.stroke?.brush != nil })
     }
 
     @Test func deletingThePatternLeavesALine() {
