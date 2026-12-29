@@ -21,6 +21,8 @@ final class EditorModel {
 
     var sheet: EditorSheet?
     var errorMessage: String?
+    /// The file's new name after renaming it here, which SwiftUI does not report while it is open.
+    var renamed: String?
     /// A passing confirmation, such as that an export was saved.
     private(set) var notice: String?
     private(set) var noticeSymbol = "checkmark"

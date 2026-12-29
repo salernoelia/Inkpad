@@ -19,6 +19,8 @@ public enum CanvasKey: Equatable, Sendable {
 public final class CanvasController {
     @ObservationIgnored public let editor: Editor
     public private(set) var viewport = Viewport()
+    /// Whether something is being dragged on the canvas, which controls over it make way for.
+    public private(set) var isMoving = false
     /// Editor changes, forwarded after the canvas has handled them.
     @ObservationIgnored public var onChange: ((ChangeSet) -> Void)?
     /// Tells the platform view to place or remove its typing view.
@@ -413,6 +415,7 @@ public final class CanvasController {
                         pressure: Double = 1, device: PointerDevice = .mouse, time: Double = 0, estimate: Int? = nil) {
         editor.pointer(phase, PointerEvent(viewport.toDocument(point), tapCount: tapCount, modifiers: modifiers,
                                            pressure: pressure, device: device, time: time, estimate: estimate))
+        if isMoving != editor.isMoving { isMoving = editor.isMoving }
     }
 
     /// A pointer over the canvas that is not pressed. Nil when it leaves.

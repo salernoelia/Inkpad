@@ -85,6 +85,9 @@ extension Editor {
 
     public var isDragging: Bool { gesture != nil }
 
+    /// Whether the pointer has gone further than a tap would.
+    public var isMoving: Bool { gesture?.moved == true }
+
     func cancelGesture() {
         guard let current = gesture else { return }
         gesture = nil

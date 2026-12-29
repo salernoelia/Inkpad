@@ -48,6 +48,13 @@ extension Editor {
     /// How far the box stands off objects with anchors, so both can be grabbed.
     static let framePadding = 16.0
 
+    /// Points around the selection and the grips on it, which controls beside it keep clear of.
+    public var selectionOutline: [Vec2] {
+        let grips = effectControls.map(\.point)
+        if let frame = transformFrame() { return frame.corners + [frame.knob] + grips }
+        return (geometry.bounds(of: elements(of: displayedSelection))?.corners ?? []) + grips
+    }
+
     /// The box around whole selected objects, for resizing and turning them.
     /// It gives way while points are picked out.
     func transformFrame() -> TransformFrame? {

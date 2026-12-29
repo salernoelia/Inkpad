@@ -105,7 +105,7 @@ struct StraightenButton: View {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .contentShape(Capsule())
-                .glassEffect(.regular.interactive())
+                .themedGlass()
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Straighten canvas")

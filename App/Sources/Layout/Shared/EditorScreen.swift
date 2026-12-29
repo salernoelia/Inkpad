@@ -11,7 +11,7 @@ struct EditorScreen: View {
     @Environment(\.undoManager) private var undoManager
 
     private var name: String {
-        fileURL?.deletingPathExtension().lastPathComponent ?? String(localized: "Drawing")
+        model?.renamed ?? fileURL?.deletingPathExtension().lastPathComponent ?? String(localized: "Drawing")
     }
 
     var body: some View {
@@ -28,6 +28,7 @@ struct EditorScreen: View {
             if document.drawing.settings.awaitsSetup == true { model?.sheet = .newDrawing }
         }
         .onChange(of: undoManager) { adoptUndoManager() }
+        .onChange(of: fileURL) { model?.renamed = nil }
     }
 
     /// The document's undo manager is what tells the system to autosave.
@@ -85,7 +86,7 @@ private struct NoticePill: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 18)
             .frame(height: 40)
-            .glassEffect()
+            .themedGlass()
             .transition(.opacity)
     }
 }

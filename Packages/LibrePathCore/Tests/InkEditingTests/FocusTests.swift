@@ -183,4 +183,26 @@ import Testing
         editor.undo()
         #expect(editor.elements[0].effects != nil)
     }
+
+    /// Where controls beside the selection keep clear of.
+    @Test func theOutlineTakesInTheTurningKnob() throws {
+        let editor = makeEditor()
+        #expect(editor.selectionOutline.isEmpty)
+        editor.drawing.append(box(100, 100))
+        editor.tap(Vec2(120, 120))
+        let ys = editor.selectionOutline.map(\.y)
+        #expect(try #require(ys.min()) <= 100)
+        #expect(try #require(ys.max()) > 140)
+    }
+
+    @Test func aTapIsNoMoveButADragIs() {
+        let editor = makeEditor()
+        editor.drawing.append(box(100, 100))
+        editor.pointer(.began, PointerEvent(Vec2(120, 120)))
+        #expect(!editor.isMoving)
+        editor.pointer(.moved, PointerEvent(Vec2(180, 120)))
+        #expect(editor.isMoving)
+        editor.pointer(.ended, PointerEvent(Vec2(180, 120)))
+        #expect(!editor.isMoving)
+    }
 }

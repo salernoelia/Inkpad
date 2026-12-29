@@ -41,7 +41,7 @@ struct TilePill: View {
             .font(.subheadline.weight(.semibold))
             .padding(.leading, 16)
             .padding(4)
-            .glassEffect()
+            .themedGlass()
         }
     }
 }
@@ -74,7 +74,7 @@ struct FocusPill: View {
             .font(.subheadline.weight(.semibold))
             .fixedSize()
             .padding(4)
-            .glassEffect()
+            .themedGlass()
         }
     }
 
@@ -138,7 +138,7 @@ private struct CanvasPill<Content: View>: View {
         .font(.subheadline.weight(.semibold))
         .padding(.leading, 14)
         .padding(6)
-        .glassEffect()
+        .themedGlass()
     }
 }
 

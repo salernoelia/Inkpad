@@ -12,8 +12,13 @@ struct PadEditorView: View {
 
     @AppStorage("toolRailTrailing") private var railTrailing = false
     @State private var showLayers = false
+    @State private var railWidth: CGFloat = 56
+    @State private var bottomHeight: CGFloat = 0
+    /// How far down the layers reach.
+    @State private var layersBottom: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dismiss) private var dismiss
     @State private var importing = false
     @State private var photo: PhotosPickerItem?
     @State private var pickingPhoto = false
@@ -27,11 +32,19 @@ struct PadEditorView: View {
         let ruler = model.showsRulers ? Rulers.thickness : 0
         let hasPill = model.isFocused || model.observe { $0.tileEdit != nil }
         CanvasArea(model: model)
-            .overlay(alignment: railTrailing ? .trailing : .leading) {
+            .overlay {
                 if !compact {
-                    ToolRail(model: model, trailing: $railTrailing)
-                        .padding(12)
-                        .padding(railTrailing ? .top : [.top, .leading], ruler)
+                    GeometryReader { space in
+                        ToolRail(model: model, trailing: $railTrailing, room: space.size.height)
+                            .onGeometryChange(for: CGFloat.self, of: \.size.width) { railWidth = $0 }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                                   alignment: railTrailing ? .trailing : .leading)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .padding(railTrailing ? .top : [.top, .leading], ruler)
+                    // The keyboard goes over it, as squeezing it is no use.
+                    .ignoresSafeArea(.keyboard)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -52,24 +65,24 @@ struct PadEditorView: View {
                         ToolOptionsBar(model: model)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 6)
-                            .glassEffect()
+                            .themedGlass()
                     }
                     if compact { ToolStrip(model: model) }
                 }
                 .padding(.horizontal, 12)
                 .padding(.leading, ruler)
                 .padding(.bottom, compact ? 4 : 12)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { bottomHeight = $0 }
             }
-            .overlay(alignment: .top) {
-                ActionBar(model: model)
-                    // Beside the name of what is being edited, or under
-                    // it where there is no room.
-                    .padding(.horizontal, hasPill && !compact ? 180 : 12)
-                    .padding(.leading, compact ? ruler : 0)
-                    .padding(.top, 8 + ruler + (hasPill && compact ? 52 : 0))
-                    // Stays clear of the layers panel beside it.
-                    .padding(.trailing, showLayers && !compact ? 372 : 0)
-                    .animation(.snappy, value: showLayers)
+            .overlay {
+                // Clear of everything else that floats over the canvas.
+                let rail = compact ? 12 : railWidth + 24
+                ActionBar(model: model, margins: EdgeInsets(
+                    top: 8 + ruler + (hasPill ? 52 : 0),
+                    leading: ruler + (railTrailing ? 12 : rail),
+                    bottom: bottomHeight + 8,
+                    trailing: railTrailing ? rail : 12),
+                    panel: showLayers && !compact ? CGSize(width: 372, height: layersBottom) : .zero)
             }
             // A floating panel where there is room, a sheet where there is not.
             .overlay { if !compact { layersPanel } }
@@ -78,11 +91,10 @@ struct PadEditorView: View {
                 LayersView(model: model)
                     .presentationDetents([.medium, .large])
             }
-            .toolbar { toolbar }
-            .toolbarRole(.editor)
-            // The buttons bring their own glass. Only the ruler needs a bar to hang from.
-            .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
-            .toolbarBackgroundVisibility(model.showsRulers ? .visible : .hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { topBar }
+            // The system's bar has glass that turns light or dark by what is under it.
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .background { SystemBarHider() }
             .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
             .onChange(of: photo) { _, item in
                 guard let item else { return }
@@ -103,7 +115,7 @@ struct PadEditorView: View {
                 if showLayers {
                     let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
                     // Clear of the tool bar when that is on the same side.
-                    let margin: CGFloat = railTrailing ? 80 : 12
+                    let margin: CGFloat = railTrailing ? railWidth + 24 : 12
                     // As tall as its layers need, within reason.
                     let layers = CGFloat(model.observe { $0.drawing.workingLayers.count })
                     let height = min(max(layers * 56 + 200, 340), space.size.height * 0.7)
@@ -117,6 +129,7 @@ struct PadEditorView: View {
                         .padding(.trailing, margin)
                         .padding(.top, 12 + (model.showsRulers ? Rulers.thickness : 0)
                             + (model.isFocused || model.observe { $0.tileEdit != nil } ? 48 : 0))
+                        .onGeometryChange(for: CGFloat.self, of: \.size.height) { layersBottom = $0 }
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
@@ -125,46 +138,49 @@ struct PadEditorView: View {
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if compact { compactToolbar } else { fullToolbar }
+    /// Rulers hang from a solid bar. Otherwise only the buttons are there, each group on its glass.
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            BarGroup { Button("Back", systemImage: "chevron.backward") { dismiss() } }
+            if compact { compactButtons } else { buttons }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        // Clear of the window's own buttons.
+        .containerCornerOffset(.leading, sizeToFit: true)
+        .background {
+            if model.showsRulers { Color(uiColor: .systemBackground).ignoresSafeArea(edges: [.top, .horizontal]) }
+        }
     }
 
     /// The rest is on the tool strip.
-    @ToolbarContentBuilder private var compactToolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) { GlassTitle(name: name, maximumWidth: 110) }
-        // A single item: iOS folds several into a menu, or drops some, when
-        // it finds the bar too narrow.
-        ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 18) {
-                CommandButtons(commands: CommandRegistry.history, model: model)
-                Menu("Document", systemImage: "ellipsis") {
-                    Button("Layers", systemImage: "square.3.layers.3d.down.right") { showLayers.toggle() }
-                    Button("Export", systemImage: "square.and.arrow.up") { model.sheet = .export }
-                    Menu("Add", systemImage: "plus") { addMenu }
-                    Divider()
-                    documentMenu
-                }
-                .menuOrder(.fixed)
+    @ViewBuilder private var compactButtons: some View {
+        TitleMenu(model: model, name: name)
+        Spacer(minLength: 0)
+        BarGroup {
+            CommandButtons(commands: CommandRegistry.history, model: model)
+            Menu("Document", systemImage: "ellipsis") {
+                Button("Layers", systemImage: "square.3.layers.3d.down.right") { showLayers.toggle() }
+                Button("Export", systemImage: "square.and.arrow.up") { model.sheet = .export }
+                Menu("Add", systemImage: "plus") { addMenu }
+                Divider()
+                documentMenu
             }
-            .labelStyle(.iconOnly)
-            .padding(.horizontal, 6)
+            .menuOrder(.fixed)
         }
     }
 
-    @ToolbarContentBuilder private var fullToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarLeading) {
-            CommandButtons(commands: CommandRegistry.history, model: model)
-        }
-        // In the title's own place, which the bar keeps free either way.
-        ToolbarItem(placement: .principal) { GlassTitle(name: name, maximumWidth: 180) }
-        // Few enough buttons to stay visible on an 11-inch iPad in portrait.
-        ToolbarItemGroup(placement: .topBarTrailing) {
+    @ViewBuilder private var buttons: some View {
+        BarGroup { CommandButtons(commands: CommandRegistry.history, model: model) }
+        // Gives way to the buttons where there is little room.
+        TitleMenu(model: model, name: name).frame(maxWidth: 260, alignment: .leading)
+        Spacer(minLength: 0)
+        BarGroup {
             // What acts on a selection is in the bar that appears with one.
             Menu("Document", systemImage: "ellipsis") { documentMenu }
                 .menuOrder(.fixed)
         }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        BarGroup {
             InspectorButton(title: "Fill", model: model) {
                 SwatchChip(fill: model.style.fill,
                            tile: model.style.fill?.pattern.flatMap { model.editor.drawing.patterns[$0.pattern] })
@@ -194,8 +210,7 @@ struct PadEditorView: View {
                 TextInspector(model: model)
             }
         }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        BarGroup {
             Button("Layers", systemImage: "square.3.layers.3d.down.right") { showLayers.toggle() }
             Menu("Add", systemImage: "plus") { addMenu }
             Button("Export", systemImage: "square.and.arrow.up") { model.sheet = .export }
@@ -208,14 +223,14 @@ struct PadEditorView: View {
         ActionMenuContent(menu: .add, model: model)
     }
 
-    /// What concerns the drawing as a whole. Outline View has its own button
-    /// on the tool bar, and zooming is a pinch away.
+    /// What concerns the drawing as a whole. Zooming is a pinch away.
     @ViewBuilder private var documentMenu: some View {
         ActionMenuContent(menu: .overflow, model: model)
         Divider()
         CommandButtons(commands: CommandRegistry.view.filter { ["zoomFit", "zoomActual"].contains($0.id) },
                        model: model)
         Divider()
+        options(["outline"])
         submenu("Show", "eye", ["grid", "rulers", "showGuides", "isolate"])
         submenu("Snap", "dot.squareshape.split.2x2", ["snapGrid", "snapPoints", "snapEdges", "guides"])
         CommandButtons(commands: CommandRegistry.guides.filter { $0.isEnabled(model) }, model: model)
@@ -225,10 +240,17 @@ struct PadEditorView: View {
 
     /// View settings, ticked while they are on.
     private func submenu(_ title: LocalizedStringKey, _ symbol: String, _ ids: [String]) -> some View {
-        Menu(title, systemImage: symbol) {
-            ForEach(CommandRegistry.viewOptions.filter { ids.contains($0.id) }) { command in
-                Toggle(isOn: Binding(get: { model.observe { isOn(command.id, $0.drawing.settings) } },
-                                     set: { _ in command.perform(model) })) {
+        Menu(title, systemImage: symbol) { options(ids) }
+    }
+
+    private func options(_ ids: [String]) -> some View {
+        ForEach(CommandRegistry.viewOptions.filter { ids.contains($0.id) }) { command in
+            Toggle(isOn: Binding(get: { model.observe { isOn(command.id, $0.drawing.settings) } },
+                                 set: { _ in command.perform(model) })) {
+                // Icons are for the entries beside submenus, which have one too.
+                if ids.count == 1 {
+                    Label(String(localized: command.title), systemImage: command.symbol)
+                } else {
                     Text(command.title)
                 }
             }
@@ -237,6 +259,7 @@ struct PadEditorView: View {
 
     private func isOn(_ id: String, _ settings: DrawingSettings) -> Bool {
         switch id {
+        case "outline": settings.outlineMode
         case "grid": settings.showGrid
         case "rulers": settings.rulersVisible
         case "showGuides": settings.showsGuides
@@ -250,16 +273,22 @@ struct PadEditorView: View {
     }
 }
 
-/// A compact bar of actions under the navigation bar, there while something
-/// is selected.
+/// A compact bar of actions under what is selected.
 ///
 /// With a selection tool it starts with Select Multiple: holding it makes taps
 /// add to the selection or take away from it, and a short press locks that on.
 private struct ActionBar: View {
     let model: EditorModel
+    /// What is taken up along the edges.
+    let margins: EdgeInsets
+    /// What the layers cover in the top right corner.
+    let panel: CGSize
 
     @State private var locked = false
     @State private var pressedAt: Date?
+    /// Where the selection was when Select Multiple was pressed: the bar must not run away from
+    /// the finger holding it.
+    @State private var held: CGRect?
     @GestureState private var pressed = false
 
     var body: some View {
@@ -269,28 +298,31 @@ private struct ActionBar: View {
         let drawing = model.observe { $0.isDrawingWithPen }
         let selecting = model.tool.selectsObjects
         // Stays while multiple selection is on, even with nothing selected.
-        let shown = !busy && (pressed || locked || (selected && !drawing))
-        ZStack {
-            if shown {
-                HStack(spacing: 0) {
-                    // Outside the part that scrolls, so it is never out of reach.
-                    if selecting {
-                        multiSelect.padding(.leading, 4)
-                        if selected { separator }
-                    }
-                    // Scrolls only where the window is too narrow for every button.
-                    if selected {
-                        ViewThatFits(in: .horizontal) {
-                            row
-                            ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+        let shown = !busy && (pressed || ((locked || (selected && !drawing)) && !model.canvas.isMoving))
+        GeometryReader { space in
+            BesideSelection(target: held ?? target(in: space), margins: margins, panel: panel) {
+                if shown {
+                    HStack(spacing: 0) {
+                        // Outside the part that scrolls, so it is never out of reach.
+                        if selecting {
+                            multiSelect.padding(.leading, 4)
+                            if selected { separator }
+                        }
+                        // Scrolls only where the window is too narrow for every button.
+                        if selected {
+                            ViewThatFits(in: .horizontal) {
+                                row
+                                ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+                            }
                         }
                     }
+                    .padding(.trailing, selected ? 0 : 4)
+                    .frame(height: 44)
+                    .clipShape(Capsule())
+                    .themedGlass()
+                    .transition(.opacity)
+                    .onChange(of: pressed) { _, down in held = down ? target(in: space) : nil }
                 }
-                .padding(.trailing, selected ? 0 : 4)
-                .frame(height: 44)
-                .clipShape(Capsule())
-                .glassEffect()
-                .transition(.opacity)
             }
         }
         .animation(.snappy, value: shown)
@@ -298,6 +330,17 @@ private struct ActionBar: View {
         .onChange(of: selecting) { _, selecting in
             if !selecting { set(locked: false) }
         }
+    }
+
+    /// The selection as it lies in `space`, which begins below the toolbar while the canvas runs
+    /// on under it.
+    private func target(in space: GeometryProxy) -> CGRect? {
+        let viewport = model.canvas.viewport
+        let points = model.observe { $0.selectionOutline }.map(viewport.toView)
+        guard let first = points.first else { return nil }
+        let start = CGRect(x: first.x, y: first.y, width: 0, height: 0)
+        return points.reduce(start) { $0.union(CGRect(x: $1.x, y: $1.y, width: 0, height: 0)) }
+            .offsetBy(dx: -space.safeAreaInsets.leading, dy: -space.safeAreaInsets.top)
     }
 
     private var multiSelect: some View {
@@ -430,6 +473,73 @@ private struct ActionBar: View {
     }
 }
 
+/// Puts its content under `target`, or over it where there is no room, and at the top without one.
+/// What fills the screen has it on top near the bottom edge.
+private struct BesideSelection: Layout {
+    let target: CGRect?
+    let margins: EdgeInsets
+    let panel: CGSize
+
+    private static let gap = 16.0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let left = bounds.minX + margins.leading
+        let top = bounds.minY + margins.top, bottom = bounds.maxY - margins.bottom
+        let target = target?.offsetBy(dx: bounds.minX, dy: bounds.minY)
+        for view in subviews {
+            func measure(upTo right: CGFloat) -> CGSize {
+                view.sizeThatFits(ProposedViewSize(width: max(0, right - left), height: max(0, bottom - top)))
+            }
+            var right = bounds.maxX - margins.trailing
+            var size = measure(upTo: right)
+            let lowest = max(top, bottom - size.height)
+            var y = top
+            if let target {
+                let below = target.maxY + Self.gap, above = target.minY - Self.gap - size.height
+                y = min(lowest, max(top, below > lowest && above >= top ? above : below))
+            }
+            // Only beside the panel does it have to make do with less width.
+            if y < bounds.minY + panel.height {
+                right -= panel.width
+                size = measure(upTo: right)
+            }
+            let x = min(max(left, right - size.width), max(left, (target?.midX ?? bounds.midX) - size.width / 2))
+            view.place(at: CGPoint(x: x.rounded(), y: y.rounded()), proposal: ProposedViewSize(size))
+        }
+    }
+}
+
+/// Buttons at the top that share a piece of glass.
+private struct BarGroup<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 0) { content }
+            // Menus made here bring back the usual labels for what is in them.
+            .labelStyle(BarIconStyle())
+            .buttonStyle(.plain)
+            .padding(.horizontal, 2)
+            .frame(height: 44)
+            .themedGlass()
+            .fixedSize()
+    }
+}
+
+private struct BarIconStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        // Keeps the title for VoiceOver.
+        Label(configuration)
+            .labelStyle(.iconOnly)
+            .font(.system(size: 18, weight: .medium))
+            .frame(width: 40, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 /// A toolbar button that opens an inspector in a popover (a sheet when narrow).
 private struct InspectorButton<Icon: View, Content: View>: View {
     let title: LocalizedStringKey
@@ -444,9 +554,8 @@ private struct InspectorButton<Icon: View, Content: View>: View {
         Button {
             shown.toggle()
         } label: {
-            icon
+            Label { Text(title) } icon: { icon }
         }
-        .accessibilityLabel(Text(title))
         .popover(isPresented: $shown) {
             NavigationStack {
                 ScrollView {
@@ -474,14 +583,26 @@ private struct InspectorButton<Icon: View, Content: View>: View {
 private struct ToolRail: View {
     let model: EditorModel
     @Binding var trailing: Bool
+    /// How tall it can be.
+    let room: CGFloat
     @GestureState private var offset = CGSize.zero
 
+    private static let padding = 6.0
+    private static let grip = 20.0
+    private static let spacing = 4.0
+
     var body: some View {
-        VStack(spacing: 4) {
+        // On a low screen the tools first move closer together, then shrink, and only then scroll.
+        let count = Double(ToolKind.groups.count)
+        let height = room - Self.padding * 2 - Self.grip
+        let side = min(40, max(34, (height / count).rounded(.down)))
+        let gap = min(Self.spacing, max(0, (height - side * count) / count))
+        let needed = (side + gap) * count
+        VStack(spacing: 0) {
             Capsule()
                 .fill(.tertiary)
                 .frame(width: 24, height: 5)
-                .frame(width: 44, height: 20)
+                .frame(width: side, height: Self.grip)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 8, coordinateSpace: .global)
                     .updating($offset) { value, state, _ in state = value.translation }
@@ -492,12 +613,15 @@ private struct ToolRail: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { trailing.toggle() }
 
-            ToolButtons(model: model)
-            Divider().frame(width: 28).padding(.vertical, 2)
-            OutlineButton(model: model)
+            ScrollView {
+                VStack(spacing: gap) { ToolButtons(model: model, side: side) }.padding(.top, gap)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDisabled(needed <= height)
+            .frame(width: side, height: max(0, min(needed, height)))
         }
-        .padding(6)
-        .glassEffect(in: .rect(cornerRadius: 24))
+        .padding(Self.padding)
+        .themedGlass(cornerRadius: 24)
         .offset(offset)
     }
 }
@@ -515,8 +639,6 @@ private struct ToolStrip: View {
                     // which says that there are more.
                     HStack(spacing: 6) {
                         ToolButtons(model: model)
-                        Divider().frame(height: 28).padding(.horizontal, 2)
-                        OutlineButton(model: model)
                     }
                     .padding(4)
                 }
@@ -532,7 +654,7 @@ private struct ToolStrip: View {
         .frame(height: 52)
         .frame(maxWidth: 720)
         .clipShape(Capsule())
-        .glassEffect()
+        .themedGlass()
     }
 }
 
@@ -611,31 +733,10 @@ private struct StyleButton: View {
     }
 }
 
-private struct OutlineButton: View {
-    let model: EditorModel
-
-    /// Switches between the finished drawing and its bare outlines.
-    var body: some View {
-        let outline = model.observe { $0.drawing.settings.outlineMode }
-        return Button {
-            model.editor.updateSettings { $0.outlineMode.toggle() }
-        } label: {
-            Image(systemName: "square.dashed")
-                .font(.title3)
-                .frame(width: 44, height: 44)
-                .foregroundStyle(outline ? Color.accentColor : Color.primary)
-                .background(outline ? Color.accentColor.opacity(0.18) : .clear, in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Outline View")
-        .accessibilityAddTraits(outline ? .isSelected : [])
-    }
-}
-
 /// One button per group of tools, for its container to lay out.
 private struct ToolButtons: View {
     let model: EditorModel
+    var side: CGFloat = 44
     /// The variant last used in each group.
     @State private var chosen: [Int: ToolKind] = [:]
 
@@ -652,8 +753,8 @@ private struct ToolButtons: View {
         let shown = group.contains(model.tool) ? model.tool : chosen[index] ?? group[0]
         let selected = group.contains(model.tool)
         let label = shown.icon
-            .font(.title3)
-            .frame(width: 44, height: 44)
+            .font(.system(size: (side * 0.45).rounded()))
+            .frame(width: side, height: side)
             .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
             .background(selected ? Color.accentColor : .clear, in: Circle())
             .contentShape(Circle())
