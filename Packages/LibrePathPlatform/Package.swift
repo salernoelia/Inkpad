@@ -19,6 +19,7 @@ let package = Package(
             .product(name: "InkGeometry", package: "LibrePathCore"),
             .product(name: "InkModel", package: "LibrePathCore"),
             .product(name: "InkFormats", package: "LibrePathCore"),
+            .product(name: "InkTrace", package: "LibrePathCore"),
         ]),
         .target(name: "InkLegacyImport", dependencies: [
             .product(name: "InkGeometry", package: "LibrePathCore"),

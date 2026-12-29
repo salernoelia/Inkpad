@@ -99,6 +99,8 @@ targets:
       - package: LibrePathCore
         product: InkModel
       - package: LibrePathCore
+        product: InkTrace
+      - package: LibrePathCore
         product: InkEditing
       - package: LibrePathCore
         product: InkFormats

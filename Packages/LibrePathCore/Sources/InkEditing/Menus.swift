@@ -12,6 +12,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
     case distributeH, distributeV, flipH, flipV
     case smoothAnchors, cornerAnchors, connectAnchors, mergeAnchors, splitAtAnchor, insertAnchor, deleteAnchors
     case selectAllAnchors, addAnchors, simplify, join, reverse, outlineStroke
+    case traceImage
     case unite, subtract, intersect, exclude, cutShapes
     case textOnPath, editText, outlines, resetText
     case expandEffects, copyEffects, pasteEffects, clearEffects
@@ -68,6 +69,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
         case .join: .joinPaths
         case .reverse: .reversePathDirection
         case .outlineStroke: .outlineStroke
+        case .traceImage: .traceImage
         case .unite: .combine(.union)
         case .subtract: .combine(.subtract)
         case .intersect: .combine(.intersection)
@@ -112,7 +114,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         let effects: [MenuAction] = [.copyEffects, .pasteEffects, .expandEffects, .clearEffects]
         return switch self {
         case .objectBar:
-            [[.unite, .subtract, .intersect, .exclude, .cutShapes], [.textOnPath],
+            [[.traceImage], [.unite, .subtract, .intersect, .exclude, .cutShapes], [.textOnPath],
              [.copy, .paste, .duplicate, .delete], [.group, .ungroup]]
         case .pathBar:
             [[.selectAllAnchors], paths, [.delete]]
@@ -163,7 +165,7 @@ extension Editor {
     /// The bar that belongs to what is selected, if anything is.
     public var actionBar: ActionMenu? {
         // What is being set up in the bar comes first.
-        if simplifySession != nil || shapeBuilder != nil { return nil }
+        if simplifySession != nil || shapeBuilder != nil || traceSession != nil { return nil }
         if !selection.nodes.isEmpty { return .pointBar }
         if displayedSelection.isEmpty { return nil }
         let hasPaths = selectedElements.contains { !$0.contours.isEmpty }

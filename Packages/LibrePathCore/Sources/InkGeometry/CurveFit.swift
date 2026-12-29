@@ -19,7 +19,7 @@ public enum CurveFit {
     }
 
     /// The same with given directions at the ends, both pointing into the curve.
-    static func segments(for points: [Vec2], error: Double, startTangent: Vec2, endTangent: Vec2) -> [BezierSegment] {
+    public static func segments(for points: [Vec2], error: Double, startTangent: Vec2, endTangent: Vec2) -> [BezierSegment] {
         guard points.count > 1 else { return [] }
         var result: [BezierSegment] = []
         fit(points[...], startTangent, endTangent, max(error, 1e-4), &result, depth: 0)

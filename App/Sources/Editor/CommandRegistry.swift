@@ -53,7 +53,7 @@ enum CommandRegistry {
     static let duplication = make([.duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform])
     static let selection = make([.selectAll, .selectLayer, .selectNone])
     static let object = make([.group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
-                              .expand, .releaseCopies])
+                              .expand, .releaseCopies, .traceImage])
     static let effects = make([.copyEffects, .pasteEffects, .expandEffects, .clearEffects])
     static let stacking = make([.forward, .front, .backward, .back])
     static let alignment = make([.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom])
@@ -125,6 +125,7 @@ enum CommandRegistry {
         case .deleteAnchors: AppCommand(action, "Delete Points", "minus.circle")
         case .selectAllAnchors: AppCommand(action, "Select All Points", "circle.grid.2x2")
         case .simplify: AppCommand(action, "Simplify Path", "scribble.variable")
+        case .traceImage: AppCommand(action, "Trace Image", "photo.on.rectangle.angled")
         case .addAnchors: AppCommand(action, "Subdivide", "plus.circle")
         case .join: AppCommand(action, "Join Paths", "link", shortcut: keys("j"))
         case .reverse: AppCommand(action, "Reverse Path", "arrow.left.arrow.right")

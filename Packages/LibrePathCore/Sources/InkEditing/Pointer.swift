@@ -103,6 +103,7 @@ extension Editor {
             refreshEffectPreview()
         }
         refreshSimplifyPreview()
+        refreshTracePreview()
         refreshBuilderPreview()
         // The pen edits the drawing as soon as it touches down.
         if case .pen = current.kind {
@@ -140,7 +141,7 @@ extension Editor {
         g.penTarget = penTarget
         g.touch = event.device == .touch
         g.stylus = event.device == .pencil
-        if simplifySession != nil {
+        if simplifySession != nil || traceSession != nil {
             g.kind = .closeSession
             gesture = g
             return
@@ -730,6 +731,7 @@ extension Editor {
         guard let g = gesture else { return }
         if case .closeSession = g.kind {
             gesture = nil
+            finishTraceSession()
             return finishSimplifySession()
         }
         if case .build(let picked, let removes) = g.kind {

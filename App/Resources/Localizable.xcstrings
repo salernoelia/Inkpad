@@ -17,6 +17,16 @@
         }
       }
     },
+    "%lld anchors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Ankerpunkte"
+          }
+        }
+      }
+    },
     "%lld anchors become %lld" : {
       "localizations" : {
         "de" : {
@@ -725,6 +735,26 @@
         }
       }
     },
+    "Auto" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        }
+      }
+    },
     "Back to the previous color" : {
       "localizations" : {
         "de" : {
@@ -751,6 +781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abgeschrägt"
+          }
+        }
+      }
+    },
+    "Black and White" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzweiß"
           }
         }
       }
@@ -1589,6 +1629,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Farbrad"
+          }
+        }
+      }
+    },
+    "Colors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben"
           }
         }
       }
@@ -2742,6 +2792,16 @@
         }
       }
     },
+    "Edges meet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanten stoßen aneinander"
+          }
+        }
+      }
+    },
     "Edit" : {},
     "Edit Text" : {
       "localizations" : {
@@ -3685,6 +3745,16 @@
         }
       }
     },
+    "Hold to compare" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Vergleichen halten"
+          }
+        }
+      }
+    },
     "Hold while tapping objects, or tap to keep on" : {
       "localizations" : {
         "de" : {
@@ -3850,6 +3920,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "色相饱和度"
+          }
+        }
+      }
+    },
+    "Ignore specks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flecken ignorieren"
           }
         }
       }
@@ -4216,6 +4296,16 @@
         }
       }
     },
+    "Keep the image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild behalten"
+          }
+        }
+      }
+    },
     "Landscape" : {
       "localizations" : {
         "de" : {
@@ -4392,6 +4482,16 @@
         }
       }
     },
+    "Leave out white" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiß weglassen"
+          }
+        }
+      }
+    },
     "Left" : {
       "localizations" : {
         "de" : {
@@ -4510,6 +4610,16 @@
         }
       }
     },
+    "Logo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo"
+          }
+        }
+      }
+    },
     "Long Dash" : {
       "localizations" : {
         "de" : {
@@ -4624,6 +4734,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muster aus Auswahl erstellen"
+          }
+        }
+      }
+    },
+    "Many anchors; editing may be slow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viele Ankerpunkte; das Bearbeiten kann langsam sein"
           }
         }
       }
@@ -4936,6 +5056,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
+          }
+        }
+      }
+    },
+    "Nothing to trace" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zum Nachzeichnen"
           }
         }
       }
@@ -5499,6 +5629,16 @@
         }
       }
     },
+    "Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto"
+          }
+        }
+      }
+    },
     "Photo…" : {
       "localizations" : {
         "de" : {
@@ -5727,6 +5867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        }
+      }
+    },
+    "Preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgabe"
           }
         }
       }
@@ -6983,6 +7133,16 @@
         }
       }
     },
+    "Sketch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skizze"
+          }
+        }
+      }
+    },
     "Smooth" : {
       "localizations" : {
         "de" : {
@@ -6999,6 +7159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glättung"
+          }
+        }
+      }
+    },
+    "Smoothness" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glätte"
           }
         }
       }
@@ -7723,6 +7893,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zu viele Formen auf einmal"
+          }
+        }
+      }
+    },
+    "Trace Image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild nachzeichnen"
           }
         }
       }

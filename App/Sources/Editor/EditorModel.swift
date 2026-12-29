@@ -38,6 +38,7 @@ final class EditorModel {
         canvas = CanvasController(editor: editor)
         editor.options = .stored
         canvas.onChange = { [weak self] in self?.editorDidChange($0) }
+        canvas.onTraceEnd = { [weak self] in self?.finishTrace() }
         canvas.onCharacter = { [weak self] in self?.handleCharacter($0) ?? false }
         editor.onRequest = { [weak self] request in
             guard let self else { return }
@@ -56,6 +57,14 @@ final class EditorModel {
             }
         }
     }
+
+    /// Whether the shapes of a traced image are being made for good.
+    private(set) var isFinishingTrace = false
+    @ObservationIgnored private lazy var traceRunner = TraceRunner(editor: editor) { [weak self] in
+        self?.isFinishingTrace = $0
+    }
+
+    func finishTrace() { traceRunner.finish() }
 
     /// A tick under the finger, where the device can make one.
     private func tick() {
@@ -88,7 +97,10 @@ final class EditorModel {
             documentRevision += 1
         }
         if editor.effectSession == nil { effectAnimation?.cancel() }
-        if change.toolStateChanged { toolRevision += 1 }
+        if change.toolStateChanged {
+            toolRevision += 1
+            traceRunner.update()
+        }
         // What is shown as selected can lag the selection while a finger rests.
         let selection = [editor.selection, editor.displayedSelection]
         if selection != lastSelection {

@@ -130,6 +130,7 @@ extension Editor {
         finishReplicaSession()
         finishEffectSession()
         finishSimplifySession()
+        finishTraceSession()
         finishShapeBuilder()
         guard let id = penTarget else { return }
         penTarget = nil

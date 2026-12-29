@@ -33,7 +33,7 @@ import Testing
     private func state(_ editor: Editor) -> String {
         "\(editor.drawing) \(editor.selection) \(String(describing: editor.textAwaitingPath))"
             + " \(String(describing: editor.editingText)) \(String(describing: editor.copiedEffects))"
-            + " \(String(describing: editor.simplifySession))"
+            + " \(String(describing: editor.simplifySession)) \(String(describing: editor.traceSession))"
     }
 
     // MARK: The catalogue

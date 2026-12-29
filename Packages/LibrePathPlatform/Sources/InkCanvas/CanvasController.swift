@@ -400,6 +400,9 @@ public final class CanvasController {
 
     // MARK: Input
 
+    /// Return was pressed while an image is being traced; the final shapes may still have to be made.
+    public var onTraceEnd: (() -> Void)?
+
     public func pointer(_ phase: PointerPhase, at point: Vec2, tapCount: Int = 1, modifiers: PointerModifiers = [],
                         pressure: Double = 1, device: PointerDevice = .mouse, time: Double = 0, estimate: Int? = nil) {
         editor.pointer(phase, PointerEvent(viewport.toDocument(point), tapCount: tapCount, modifiers: modifiers,
@@ -426,7 +429,9 @@ public final class CanvasController {
         case .down: editor.perform(.nudge(Vec2(0, step)))
         case .delete: editor.perform(.delete)
         case .enter:
-            if editor.simplifySession != nil {
+            if editor.traceSession != nil {
+                onTraceEnd?()
+            } else if editor.simplifySession != nil {
                 editor.finishSimplifySession()
             } else if editor.shapeBuilder != nil {
                 editor.closeShapeBuilder(apply: true)
@@ -444,6 +449,8 @@ public final class CanvasController {
                 editor.endTextEditing()
             } else if editor.isDragging {
                 editor.pointer(.cancelled, PointerEvent(.zero))
+            } else if editor.traceSession != nil {
+                editor.finishTraceSession(apply: false)
             } else if editor.simplifySession != nil {
                 editor.finishSimplifySession(apply: false)
             } else if editor.shapeBuilder != nil {

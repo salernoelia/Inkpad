@@ -6,7 +6,8 @@ import SwiftUI
 extension EditorModel {
     var showsToolOptions: Bool {
         !tool.settings.isEmpty || observe { $0.replicaSession != nil || $0.keyTile != nil
-            || $0.effectSession != nil || $0.sourceEdit != nil || $0.simplifySession != nil }
+            || $0.effectSession != nil || $0.sourceEdit != nil || $0.simplifySession != nil || $0.traceSession != nil
+            || $0.tool == .shapeBuilder }
     }
 
     /// Applies or throws away the mirror being set up and leaves its tool.
@@ -108,7 +109,12 @@ struct ToolOptionsBar: View {
     let model: EditorModel
 
     var body: some View {
-        if let session = model.observe({ $0.simplifySession }) {
+        if let session = model.observe({ $0.traceSession }) {
+            fitted { TraceOptionsBar(model: model, session: session) } pinned: {
+                closing { $0 ? model.finishTrace() : model.editor.finishTraceSession(apply: false) }
+                    .disabled(model.isFinishingTrace)
+            }
+        } else if let session = model.observe({ $0.simplifySession }) {
             fitted { SimplifyOptions(model: model, session: session) } pinned: {
                 closing { model.editor.finishSimplifySession(apply: $0) }
             }

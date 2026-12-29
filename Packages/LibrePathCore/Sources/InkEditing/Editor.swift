@@ -45,6 +45,8 @@ public final class Editor {
     public internal(set) var shapeBuilder: ShapeBuilderSession?
     /// Outlines being redrawn with fewer anchors.
     public internal(set) var simplifySession: SimplifySession?
+    /// An image being turned into shapes.
+    public internal(set) var traceSession: TraceSession?
     /// An object with effects whose own outlines are being edited.
     public internal(set) var sourceEdit: ElementID?
     public internal(set) var copiedEffects: EffectStack?
@@ -131,6 +133,7 @@ public final class Editor {
         guideDrag = nil
         effectSession = nil
         simplifySession = nil
+        traceSession = nil
         shapeBuilder = nil
         sourceEdit = nil
         textSession = nil
@@ -160,6 +163,7 @@ public final class Editor {
         endTextEditing()
         // What is still being set up goes before anything in the drawing does.
         if simplifySession != nil { return finishSimplifySession(apply: false) }
+        if traceSession != nil { return finishTraceSession(apply: false) }
         if shapeBuilder?.touched == true {
             finishShapeBuilder(apply: false)
             return beginShapeBuilder()
@@ -180,6 +184,7 @@ public final class Editor {
         endTextEditing()
         finishEffectSession()
         finishSimplifySession()
+        finishTraceSession()
         finishShapeBuilder()
         if undoManager.canRedo { undoManager.redo() }
         beginShapeBuilder()
@@ -207,6 +212,7 @@ public final class Editor {
         sanitizeEffectState()
         refreshEffectPreview()
         sanitizeSimplifyState()
+        sanitizeTraceSession()
         sanitizeShapeBuilder()
     }
 
@@ -411,6 +417,7 @@ public final class Editor {
 
     public func select(_ ids: Set<ElementID>, extending: Bool = false) {
         finishSimplifySession()
+        finishTraceSession()
         finishShapeBuilder()
         defer { beginShapeBuilder() }
         let before = selection
@@ -426,6 +433,7 @@ public final class Editor {
 
     public func selectNodes(_ nodes: Set<NodeRef>) {
         finishSimplifySession()
+        finishTraceSession()
         selection.nodes = nodes
         selection.elements.formUnion(nodes.map(\.element))
         var change = ChangeSet()

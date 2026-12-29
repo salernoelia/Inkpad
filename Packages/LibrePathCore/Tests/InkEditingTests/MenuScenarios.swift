@@ -184,7 +184,8 @@ extension MenuScenario {
             Fixture.selected([Fixture.text(), Fixture.box(50, 220)])
         },
         MenuScenario("a picture", .objectBar,
-                     Set<MenuAction>.anyObject.subtracting([.desaturate, .invert, .hueSaturation, .colorBalance])) {
+                     Set<MenuAction>.anyObject.subtracting([.desaturate, .invert, .hueSaturation, .colorBalance])
+                         .union([.traceImage])) {
             Fixture.selectedPicture()
         },
     ]
