@@ -1,0 +1,25 @@
+{
+  "elementCount" : 2,
+  "height" : 400,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "40.0000 40.0000 320.0000 240.0000",
+          "class" : "WDImage"
+        },
+        {
+          "bounds" : "173.9751 250.0000 158.3554 145.6144",
+          "class" : "WDImage"
+        }
+      ],
+      "locked" : false,
+      "name" : "Layer 1",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 1.4760494232177734,
+  "scale" : 2,
+  "width" : 400
+}

@@ -1,0 +1,157 @@
+{
+  "elementCount" : 24,
+  "height" : 792,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "-73.2919 -40.8336 1380.0905 869.8753",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Background",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "88.5750 392.1235 1066.3533 118.3067",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Soft Shadow",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "69.2890 379.6234 1032.2955 117.0414",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Cast Shadow",
+      "opacity" : 0.68181818723678589,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "72.8856 378.0000 67.5000 36.0000",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "121.8366 371.7690 50.7327 48.4582",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "127.0485 371.7219 30.9476 47.9466",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "153.9955 336.7192 579.2029 118.5615",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "121.8366 371.7690 1.4760 48.4582",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Pen",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "711.1453 288.0002 371.4642 105.3254",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "682.4515 326.4931 455.9395 137.0666",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "682.4515 326.4931 2.6791 137.0666",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "651.4939 336.7192 30.9476 118.5616",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "1135.2715 359.8227 3.1195 70.4023",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Cap",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "67.7767 377.9507 1066.3533 118.3067",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Shadow",
+      "opacity" : 0.71022725105285645,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "350.4228 357.4270 251.2298 88.7755",
+          "class" : "WDCompoundPath"
+        },
+        {
+          "bounds" : "608.3460 377.6920 69.5155 36.0000",
+          "class" : "WDText"
+        }
+      ],
+      "locked" : true,
+      "name" : "Inkpad Text",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "236.7300 339.1092 912.6212 35.7538",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Highlight",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "786.7280 717.8130 420.5882 27.0999",
+          "class" : "WDText"
+        },
+        {
+          "bounds" : "785.9440 743.3300 420.5882 36.7785",
+          "class" : "WDText"
+        }
+      ],
+      "locked" : true,
+      "name" : "Signature",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 9.7359418869018555,
+  "scale" : 0.98039215686274506,
+  "width" : 1224
+}

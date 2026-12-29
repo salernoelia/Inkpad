@@ -1,0 +1,33 @@
+{
+  "elementCount" : 4,
+  "height" : 400,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "50.0000 30.0000 300.0000 68.0000",
+          "class" : "WDText"
+        },
+        {
+          "bounds" : "50.0000 130.0000 300.0000 68.0000",
+          "class" : "WDText"
+        },
+        {
+          "bounds" : "50.0000 230.0000 300.0000 68.0000",
+          "class" : "WDText"
+        },
+        {
+          "bounds" : "20.0000 320.0000 360.0000 78.0000",
+          "class" : "WDText"
+        }
+      ],
+      "locked" : false,
+      "name" : "Layer 1",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 3.4750699996948242,
+  "scale" : 2,
+  "width" : 400
+}

@@ -1,0 +1,61 @@
+{
+  "elementCount" : 5,
+  "height" : 400,
+  "layers" : [
+    {
+      "elements" : [
+        {
+          "bounds" : "40.0000 40.0000 200.0000 200.0000",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : false,
+      "name" : "Layer 1",
+      "opacity" : 1,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "140.0000 140.0000 200.0000 200.0000",
+          "class" : "WDPath"
+        },
+        {
+          "bounds" : "100.0000 100.0000 120.0000 120.0000",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : false,
+      "name" : "Faded",
+      "opacity" : 0.5,
+      "visible" : true
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "0.0000 0.0000 400.0000 400.0000",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : false,
+      "name" : "Hidden",
+      "opacity" : 1,
+      "visible" : false
+    },
+    {
+      "elements" : [
+        {
+          "bounds" : "300.0000 20.0000 70.0000 70.0000",
+          "class" : "WDPath"
+        }
+      ],
+      "locked" : true,
+      "name" : "Locked",
+      "opacity" : 1,
+      "visible" : true
+    }
+  ],
+  "renderMilliseconds" : 2.8150081634521484,
+  "scale" : 2,
+  "width" : 400
+}
