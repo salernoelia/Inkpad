@@ -31,7 +31,7 @@ extension Editor {
                 if last.anchor.distance(to: event.location) <= reach {
                     penTarget = element.id
                 } else if first.anchor.distance(to: event.location) <= reach {
-                    drawing.modify(element.id) { $0.path = path.reversed() }
+                    drawing.modify(element.id) { $0.reverseContours() }
                     penTarget = element.id
                 } else {
                     continue
@@ -198,27 +198,9 @@ extension Editor {
     func cut(_ id: ElementID, contour c: Int, into pieces: [PathData]) -> Bool {
         guard let element = drawing.find(id) else { return false }
         switch element.content {
-        case .path(_, let style):
-            guard let position = drawing.locate(id)?.position else { return false }
-            var first = element
-            first.content = .path(pieces[0], style)
-            var results: Set<ElementID> = [id]
-            // The rest go straight after the first, last one first.
-            for piece in pieces.dropFirst().reversed() {
-                var rest = first
-                var restStyle = style.appearance
-                restStyle.masked = nil
-                rest.content = .path(piece, restStyle)
-                rest = drawing.assigningNewIDs(to: rest)
-                if drawing[position].id == id {
-                    drawing.layers[position.layer].elements.insert(rest, at: position.index + 1)
-                } else {
-                    drawing.insert(rest, after: id)
-                }
-                results.insert(rest.id)
-            }
-            drawing.modify(id) { $0 = first }
-            selection = Selection(elements: results)
+        case .path:
+            guard let results = divide(element, into: pieces) else { return false }
+            selection = Selection(elements: Set(results))
         case .compoundPath:
             var contours = element.contours
             contours.replaceSubrange(c...c, with: pieces)
@@ -228,6 +210,49 @@ extension Editor {
             return false
         }
         return true
+    }
+
+    /// Puts the parts of a path in its place, each with the widths it had there.
+    private func divide(_ element: Element, into pieces: [PathData]) -> [ElementID]? {
+        guard case .path(let whole, let style) = element.content, !pieces.isEmpty,
+              let position = drawing.locate(element.id)?.position else { return nil }
+        let widths = Self.widths(of: pieces, from: whole, style.stroke?.profile)
+        var first = element
+        first.content = .path(pieces[0], style)
+        first.style?.stroke?.profile = widths[0]
+        var results = [element.id]
+        // The rest go straight after the first, last one first.
+        for (piece, profile) in zip(pieces, widths).dropFirst().reversed() {
+            var rest = first
+            var restStyle = style.appearance
+            restStyle.masked = nil
+            restStyle.stroke?.profile = profile
+            rest.content = .path(piece, restStyle)
+            rest = drawing.assigningNewIDs(to: rest)
+            if drawing[position].id == element.id {
+                drawing.layers[position.layer].elements.insert(rest, at: position.index + 1)
+            } else {
+                drawing.insert(rest, after: element.id)
+            }
+            results.append(rest.id)
+        }
+        drawing.modify(element.id) { $0 = first }
+        return results
+    }
+
+    /// The share of a path's changing width that belongs to each of its parts.
+    private static func widths(of pieces: [PathData], from whole: PathData, _ profile: WidthProfile?) -> [WidthProfile?] {
+        guard let profile, whole.length > 0 else { return pieces.map { _ in nil } }
+        let measure = PathMeasure(whole)
+        return pieces.map { piece in
+            guard let start = piece.nodes.first?.anchor, let location = whole.nearest(to: start) else { return profile }
+            let from = measure.share(segment: location.segment, t: location.t)
+            let to = from + piece.length / measure.length
+            if to <= 1 + 1e-6 { return profile.part(from: from, to: min(1, to)) }
+            // A closed path opened somewhere else runs over its old start.
+            let before = profile.part(from: from, to: 1)
+            return before.followed(by: profile.part(from: 0, to: to - 1), share: (1 - from) / (to - from))
+        }
     }
 
     // MARK: Eraser
@@ -267,7 +292,12 @@ extension Editor {
             }
             if pieces == contours { continue }
             let selected = selection.contains(element.id)
-            let ids = replace(element, with: pieces, filled: isArea)
+            let ids: [ElementID]
+            if !isArea, element.effects == nil, style.stroke?.profile != nil, let parts = divide(element, into: pieces) {
+                ids = parts
+            } else {
+                ids = replace(element, with: pieces, filled: isArea)
+            }
             if selected { results.formUnion(ids) }
         }
         if !selection.isEmpty { selection = Selection(elements: results) }

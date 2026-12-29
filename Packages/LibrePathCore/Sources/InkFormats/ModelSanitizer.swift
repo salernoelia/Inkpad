@@ -58,10 +58,17 @@ enum ModelSanitizer {
             stroke.width = size(stroke.width)
             stroke.color = color(stroke.color)
             stroke.dash = stroke.dash.map { size($0) }
+            stroke.profile = stroke.profile.flatMap(profile)
             result.stroke = stroke
         }
         result.masked = nil
         return result
+    }
+
+    /// A profile limits itself as it is made; one that changes nothing is not worth its cost.
+    static func profile(_ p: WidthProfile) -> WidthProfile? {
+        guard let limited = WidthProfile(p.stops), !limited.isUniform else { return nil }
+        return limited
     }
 
     static func pattern(_ p: PatternFill) -> PatternFill {

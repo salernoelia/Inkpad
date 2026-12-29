@@ -178,7 +178,7 @@ import Testing
                 case .starInnerRatio: options.starInnerRatio = 0.3
                 case .spiralDecay: options.spiralDecay = 40
                 // Not shapes: see the tests of those tools.
-                case .eraserSize, .smoothing: break
+                case .eraserSize, .smoothing, .widthSource, .thinEnd, .widthProfile: break
                 }
             }
             #expect(changed != plain, "\(setting.rawValue)")

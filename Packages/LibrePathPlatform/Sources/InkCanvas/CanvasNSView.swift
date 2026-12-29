@@ -74,8 +74,11 @@ public final class CanvasNSView: NSView, NSTextViewDelegate {
 
     private func send(_ phase: PointerPhase, _ event: NSEvent) {
         lastPointer = location(event)
+        // The pressure of a trackpad is that of a click; only a pen on a tablet means the line.
+        let isPen = event.subtype == .tabletPoint
         controller.pointer(phase, at: lastPointer, tapCount: max(1, event.clickCount),
-                           modifiers: modifiers(event.modifierFlags), pressure: Double(event.pressure))
+                           modifiers: modifiers(event.modifierFlags), pressure: isPen ? Double(event.pressure) : 1,
+                           device: isPen ? .pencil : .mouse, time: event.timestamp)
     }
 
     public override func mouseMoved(with event: NSEvent) {

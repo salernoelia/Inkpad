@@ -184,6 +184,8 @@ extension ToolOptions {
         options.spiralDecay = values["spiralDecay"] ?? options.spiralDecay
         options.eraserSize = values["eraserSize"] ?? options.eraserSize
         options.smoothing = values["smoothing"] ?? options.smoothing
+        options.widthSource = values["widthSource"].flatMap { StrokeWidthSource(rawValue: Int($0)) } ?? options.widthSource
+        options.thinEnd = values["thinEnd"] ?? options.thinEnd
         return options
     }
 
@@ -191,7 +193,7 @@ extension ToolOptions {
         UserDefaults.standard.set([
             "cornerRadius": cornerRadius, "polygonSides": Double(polygonSides), "starPoints": Double(starPoints),
             "starInnerRatio": starInnerRatio, "spiralDecay": spiralDecay, "eraserSize": eraserSize,
-            "smoothing": smoothing,
+            "smoothing": smoothing, "widthSource": Double(widthSource.rawValue), "thinEnd": thinEnd,
         ], forKey: Self.defaultsKey)
     }
 }

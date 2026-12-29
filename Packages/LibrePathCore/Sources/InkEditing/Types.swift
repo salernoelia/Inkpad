@@ -9,6 +9,8 @@ public enum ToolKind: String, CaseIterable, Sendable, Identifiable {
     case directSelect
     case pen, addAnchor, scissors
     case freehand, closedFreehand, eraser
+    /// Makes a stroke wider or narrower at any place along it.
+    case width
     case rectangle, oval, star, polygon, line, spiral
     case text, eyedropper
     /// Colours the area enclosed where it is tapped.
@@ -51,6 +53,10 @@ public struct ToolOptions: Hashable, Sendable {
     public var eraserSize = 20.0
     /// Screen points of deviation allowed when smoothing freehand strokes.
     public var smoothing = 5.0
+    /// What the width of freehand lines follows.
+    public var widthSource = StrokeWidthSource.pressure
+    /// The share of the full width where a line is thinnest.
+    public var thinEnd = 0.2
 
     public init() {}
 }
@@ -109,14 +115,20 @@ public struct PointerEvent: Sendable, Hashable {
     public var modifiers: PointerModifiers
     public var pressure: Double
     public var device: PointerDevice
+    /// Seconds on any clock.
+    public var time: Double
+    /// Names a pressure that is only a guess until `Editor.refinePressure` brings the real one.
+    public var estimate: Int?
 
     public init(_ location: Vec2, tapCount: Int = 1, modifiers: PointerModifiers = [], pressure: Double = 1,
-                device: PointerDevice = .mouse) {
+                device: PointerDevice = .mouse, time: Double = 0, estimate: Int? = nil) {
         self.location = location
         self.tapCount = tapCount
         self.modifiers = modifiers
         self.pressure = pressure
         self.device = device
+        self.time = time
+        self.estimate = estimate
     }
 }
 

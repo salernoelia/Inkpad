@@ -176,6 +176,21 @@ struct ToolOptionsBar: View {
         case .spiralDecay: slider("Decay", \.spiralDecay, 10...99)
         case .eraserSize: slider("Size", \.eraserSize, 2...100)
         case .smoothing: slider("Smoothing", \.smoothing, 0.5...20)
+        case .widthSource:
+            SegmentedCapsule(selection: model.options.widthSource, options: [
+                (.fixed, "Even width", "line.diagonal"),
+                (.pressure, "Width follows pressure", "applepencil.tip"),
+                (.speed, "Width follows speed", "hare"),
+            ]) { model.options.widthSource = $0 }
+        case .thinEnd:
+            if model.options.widthSource != .fixed {
+                ValueChip(model: model, title: "Thinnest", symbol: "arrow.down.right.and.arrow.up.left",
+                          value: model.options.thinEnd * 100, range: 0...100, unit: "%", interaction: nil) {
+                    model.options.thinEnd = $0 / 100
+                }
+            }
+        case .widthProfile:
+            WidthProfileRow(model: model, profile: model.style.stroke.profile).frame(width: 330)
         }
     }
 

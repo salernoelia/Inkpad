@@ -85,9 +85,11 @@ public struct LineStyle: Hashable, Sendable, Codable {
     public var dash: [Double]
     public var startArrow: ArrowheadKind?
     public var endArrow: ArrowheadKind?
+    /// How the width changes along the path. Such a stroke has round joins and neither dashes nor arrows.
+    public var profile: WidthProfile?
 
     public init(width: Double = 1, cap: LineCap = .butt, join: LineJoin = .round, color: InkColor = .black,
-                dash: [Double] = [], startArrow: ArrowheadKind? = nil, endArrow: ArrowheadKind? = nil) {
+                dash: [Double] = [], startArrow: ArrowheadKind? = nil, endArrow: ArrowheadKind? = nil, profile: WidthProfile? = nil) {
         self.width = width
         self.cap = cap
         self.join = join
@@ -95,6 +97,7 @@ public struct LineStyle: Hashable, Sendable, Codable {
         self.dash = dash
         self.startArrow = startArrow
         self.endArrow = endArrow
+        self.profile = profile
     }
 
     public static let miterLimit = 10.0
@@ -106,6 +109,32 @@ public struct LineStyle: Hashable, Sendable, Codable {
         var copy = self
         copy.startArrow = nil
         copy.endArrow = nil
+        return copy
+    }
+
+    /// For outlines that are not lines someone drew, such as those of letters.
+    public var plain: LineStyle {
+        var copy = withoutArrows
+        copy.profile = nil
+        return copy
+    }
+
+    /// What is painted: a changing width leaves no room for dashes and arrows, which are only remembered.
+    public var painted: LineStyle {
+        guard profile != nil else { return self }
+        var copy = withoutArrows
+        copy.dash = []
+        copy.join = .round
+        return copy
+    }
+
+    /// How far the stroke extends to either side at its widest.
+    public var reach: Double { width / 2 * (profile?.widest ?? 1) }
+
+    /// The stroke for a path that runs the other way.
+    public var reversed: LineStyle {
+        var copy = self
+        copy.profile = profile?.reversed
         return copy
     }
 
@@ -206,7 +235,7 @@ public struct Style: Hashable, Sendable, Codable {
     /// The stroke, only if it would paint something.
     public var visibleStroke: LineStyle? {
         guard let stroke, stroke.willRender else { return nil }
-        return stroke
+        return stroke.painted
     }
 
     public var paintsAnything: Bool { fill != nil || visibleStroke != nil || masked != nil }

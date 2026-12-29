@@ -398,11 +398,19 @@ struct StrokeInspector: View {
     }
 
     @ViewBuilder private func line(_ stroke: LineStyle) -> some View {
+        WidthProfileRow(model: model, profile: stroke.profile)
         InspectorRow("Cap") {
             ChoiceRow(choices: LineCap.allCases, selection: stroke.cap, name: capName,
                       onPick: { model.apply(.strokeCap($0)) }) { CapSample(cap: $0) }
                 .frame(width: 210)
         }
+        Group { plain(stroke) }
+            .disabled(stroke.profile != nil)
+            .opacity(stroke.profile != nil ? 0.35 : 1)
+    }
+
+    /// What a line of changing width has no room for.
+    @ViewBuilder private func plain(_ stroke: LineStyle) -> some View {
         InspectorRow("Corner") {
             ChoiceRow(choices: LineJoin.allCases, selection: stroke.join, name: joinName,
                       onPick: { model.apply(.strokeJoin($0)) }) { JoinSample(join: $0) }

@@ -136,7 +136,12 @@ extension Editor {
             drawing.modify(a.ref.element) { element in
                 var contours = element.contours
                 contours[a.ref.contour] = contours[a.ref.contour].closing()
-                element.setContours(contours)
+                if contours.count == 1 {
+                    let source = element
+                    element.takePath(contours[0], from: [source])
+                } else {
+                    element.setContours(contours)
+                }
             }
             return a.ref.element
         }
@@ -165,10 +170,15 @@ extension Editor {
         let (front, back) = aInFront ? (a, b) : (b, a)
         var others = drawing.find(back.ref.element)?.contours ?? []
         others.remove(at: back.ref.contour)
+        let sources = [a, b].compactMap { drawing.find($0.ref.element) }
         drawing.modify(front.ref.element) { element in
             var contours = element.contours
             contours[front.ref.contour] = merged
-            setContours(contours + others, of: &element)
+            if contours.count == 1, others.isEmpty {
+                element.takePath(merged, from: sources)
+            } else {
+                setContours(contours + others, of: &element)
+            }
         }
         drawing.removeAnywhere([back.ref.element])
         return front.ref.element
@@ -184,7 +194,7 @@ extension Editor {
     private func bridge(_ a: PickedNode, _ b: PickedNode) {
         guard let owner = drawing.find(a.ref.element) else { return }
         var line = styled(.line(from: a.node.anchor, to: b.node.anchor), fill: false)
-        if let stroke = owner.style?.visibleStroke { line.style?.stroke = stroke.withoutArrows }
+        if let stroke = owner.style?.visibleStroke { line.style?.stroke = stroke.plain }
         let front = [a, b].compactMap { drawing.topLevelID(of: $0.ref.element) }
             .compactMap { id in drawing.position(of: id).map { (id, $0) } }
             .max { ($0.1.layer, $0.1.index) < ($1.1.layer, $1.1.index) }

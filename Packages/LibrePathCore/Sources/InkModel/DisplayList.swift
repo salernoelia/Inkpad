@@ -135,7 +135,10 @@ public struct DisplayListBuilder: Sendable {
             list.ops.append(.popClip)
         }
         if let line = style.visibleStroke, !stroke.isEmpty {
-            if line.hasArrow, !glyphs {
+            if line.profile != nil, !glyphs {
+                let pieces = StrokeCache.shared.pieces(of: stroke, line, tolerance: geometry.tolerance)
+                if !pieces.isEmpty { list.ops.append(.fill(pieces, .color(line.color), nil, .nonZero)) }
+            } else if line.hasArrow, !glyphs {
                 var shortened: [PathData] = []
                 var arrows: [PathData] = []
                 for path in stroke {

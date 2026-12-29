@@ -1,0 +1,139 @@
+import Foundation
+import InkGeometry
+import InkModel
+
+/// One place a freehand stroke passed, and how it did.
+struct StrokeSample: Hashable, Sendable {
+    var point: Vec2
+    /// From 0 to 1.
+    var pressure: Double
+    /// Seconds on any clock.
+    var time: Double
+    /// Names a pressure the system has only guessed so far.
+    var estimate: Int?
+
+    init(_ event: PointerEvent) { self.init(event.location, pressure: event.pressure, time: event.time, estimate: event.estimate) }
+
+    init(_ point: Vec2, pressure: Double = 1, time: Double = 0, estimate: Int? = nil) {
+        self.point = point
+        self.pressure = pressure
+        self.time = time
+        self.estimate = estimate
+    }
+}
+
+/// What a freehand stroke's width follows.
+public enum StrokeWidthSource: Int, CaseIterable, Hashable, Sendable {
+    case fixed, pressure, speed
+}
+
+/// Turns pressure or speed into widths along a freehand stroke.
+struct StrokeWidths {
+    var source: StrokeWidthSource
+    /// The share of the full width left at no pressure, or at full speed.
+    var thin: Double
+    /// Screen points per document point.
+    var scale: Double
+
+    /// Pressure is averaged over this many screen points, since a hand is never quite steady.
+    private static let window = 8.0
+    /// Screen points per second at which a line is halfway to its thinnest.
+    private static let briskSpeed = 900.0
+
+    /// Nil when the stroke is as wide as it can be all along.
+    func profile(of samples: [StrokeSample]) -> WidthProfile? {
+        guard source != .fixed, samples.count > 1 else { return nil }
+        var distances = [0.0]
+        for (a, b) in zip(samples, samples.dropFirst()) {
+            distances.append(distances[distances.count - 1] + a.point.distance(to: b.point))
+        }
+        let length = distances[distances.count - 1]
+        guard length > 0 else { return nil }
+        let raw = source == .pressure ? samples.map(\.pressure) : slowness(samples, distances)
+        let smooth = averaged(raw, distances, reach: Self.window / scale)
+        let thin = min(1, max(0, thin))
+        let stops = zip(distances, smooth).map { distance, value in
+            WidthProfile.Stop(distance / length, thin + (1 - thin) * pow(min(1, max(0, value)), 0.7))
+        }
+        guard stops.contains(where: { $0.left < 0.98 }) else { return nil }
+        return WidthProfile(Self.reduced(stops))
+    }
+
+    /// 1 for a pen at rest, towards 0 the faster it goes.
+    private func slowness(_ samples: [StrokeSample], _ distances: [Double]) -> [Double] {
+        samples.indices.map { i in
+            // Single events come at uneven times, so the speed is taken over a few.
+            let a = max(0, i - 3), b = min(samples.count - 1, i + 3)
+            let time = samples[b].time - samples[a].time
+            guard time > 0 else { return 1 }
+            let share = (distances[b] - distances[a]) * scale / time / Self.briskSpeed
+            return 1 / (1 + share * share)
+        }
+    }
+
+    private func averaged(_ values: [Double], _ distances: [Double], reach: Double) -> [Double] {
+        var sum = 0.0
+        var low = 0
+        var high = 0
+        return values.indices.map { i in
+            while high < values.count, distances[high] <= distances[i] + reach {
+                sum += values[high]
+                high += 1
+            }
+            while distances[low] < distances[i] - reach {
+                sum -= values[low]
+                low += 1
+            }
+            return sum / Double(high - low)
+        }
+    }
+
+    /// As few stops as tell the widths to within two percent, after Douglas and Peucker.
+    private static func reduced(_ stops: [WidthProfile.Stop]) -> [WidthProfile.Stop] {
+        var tolerance = 0.02
+        while true {
+            var kept = [0, stops.count - 1]
+            var open = [(0, stops.count - 1)]
+            while let (a, b) = open.popLast() {
+                guard b - a > 1 else { continue }
+                let first = stops[a], last = stops[b]
+                let span = last.position - first.position
+                var worst = (index: a, error: tolerance)
+                for i in (a + 1)..<b {
+                    let t = span > 0 ? (stops[i].position - first.position) / span : 0.5
+                    let error = abs(stops[i].left - first.left - (last.left - first.left) * t)
+                    if error > worst.error { worst = (i, error) }
+                }
+                guard worst.index != a else { continue }
+                kept.append(worst.index)
+                open += [(a, worst.index), (worst.index, b)]
+            }
+            if kept.count <= WidthProfile.maximumStops { return kept.sorted().map { stops[$0] } }
+            tolerance *= 1.5
+        }
+    }
+}
+
+extension Editor {
+    /// A freehand line with the widths that belong to its samples. Only a stylus knows pressure; a
+    /// finger or mouse always says the same.
+    func freehand(_ path: PathData, _ samples: [StrokeSample], stylus: Bool, fill: Bool) -> Element {
+        var element = styled(path, fill: fill)
+        let widths = StrokeWidths(source: options.widthSource, thin: options.thinEnd, scale: viewScale)
+        if options.widthSource != .pressure || stylus, let profile = widths.profile(of: samples) {
+            element.style?.stroke?.profile = profile
+            element.style?.stroke?.cap = .round
+        }
+        return element
+    }
+
+    /// Takes over a pressure that was only guessed when it was sent.
+    public func refinePressure(_ estimate: Int, to pressure: Double) {
+        guard var current = gesture, case .stroke(var samples) = current.kind,
+              let index = samples.lastIndex(where: { $0.estimate == estimate }) else { return }
+        samples[index].pressure = pressure
+        samples[index].estimate = nil
+        current.kind = .stroke(samples)
+        gesture = current
+    }
+}

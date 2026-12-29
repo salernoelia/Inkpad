@@ -47,7 +47,7 @@ extension Editor {
             }
         }
 
-        let showAnchors = showsAnchors(shown) && !tool.replicates && tool != .warp
+        let showAnchors = showsAnchors(shown) && !tool.replicates && tool != .warp && tool != .width
         // The cage stands for the objects inside it.
         if effectSession != nil || simplifySession != nil { shown = [] }
         for element in shown {
@@ -88,6 +88,7 @@ extension Editor {
         appendReplica(to: &result)
         appendEffectCage(to: &result)
         appendSimplified(color: activeColor, to: &result)
+        appendWidths(shown, colors: colors, to: &result)
         appendKeyTile(color: activeColor, to: &result)
 
         if let frame = transformFrame() {
@@ -117,8 +118,8 @@ extension Editor {
                 result.append(.lasso(points + [gesture.current], closed: tool == .lassoSelect))
             case .textBox where gesture.moved:
                 result.append(.marquee(Rect(gesture.start, gesture.current)))
-            case .stroke(let points) where tool == .eraser:
-                result.append(.brush(points, width: options.eraserSize / viewScale))
+            case .stroke(let samples) where tool == .eraser:
+                result.append(.brush(samples.map(\.point), width: options.eraserSize / viewScale))
             default:
                 break
             }

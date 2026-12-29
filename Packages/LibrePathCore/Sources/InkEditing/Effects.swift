@@ -16,6 +16,8 @@ enum NodePlacement {
     /// Its outline has been replaced, so its anchors have no place on it.
     case hidden
 
+    var isPlain: Bool { if case .plain = self { true } else { false } }
+
     func place(_ node: BezierNode) -> BezierNode? {
         switch self {
         case .plain: return node

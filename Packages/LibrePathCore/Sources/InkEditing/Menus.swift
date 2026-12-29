@@ -215,7 +215,7 @@ extension Editor {
 
 /// A setting a tool shows next to the canvas.
 public enum ToolSetting: String, Hashable, Sendable, CaseIterable {
-    case cornerRadius, polygonSides, starPoints, starInnerRatio, spiralDecay, eraserSize, smoothing
+    case cornerRadius, polygonSides, starPoints, starInnerRatio, spiralDecay, eraserSize, smoothing, widthSource, thinEnd, widthProfile
 }
 
 extension ToolKind {
@@ -225,6 +225,7 @@ extension ToolKind {
         [.directSelect],
         [.pen, .addAnchor],
         [.freehand, .closedFreehand],
+        [.width],
         [.scissors],
         [.eraser],
         [.rectangle, .oval, .line, .polygon, .star, .spiral],
@@ -242,7 +243,8 @@ extension ToolKind {
         case .star: [.starPoints, .starInnerRatio]
         case .spiral: [.spiralDecay]
         case .eraser: [.eraserSize]
-        case .freehand, .closedFreehand: [.smoothing]
+        case .freehand, .closedFreehand: [.smoothing, .widthSource, .thinEnd]
+        case .width: [.widthProfile]
         default: []
         }
     }

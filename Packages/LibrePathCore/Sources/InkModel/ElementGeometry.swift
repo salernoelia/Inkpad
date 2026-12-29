@@ -102,6 +102,8 @@ public struct ElementGeometry: Sendable {
     private func strokeBounds(_ paths: [PathData], _ stroke: LineStyle?) -> Rect? {
         var result = Rect.union(paths.map(\.bounds))
         guard let stroke, var box = result else { return result }
+        // Square caps reach out diagonally.
+        if stroke.profile != nil { return box.expanded(by: stroke.reach * 2.0.squareRoot() + tolerance) }
         box = box.expanded(by: (stroke.width / 2) * 2.0.squareRoot())
         for path in paths {
             if stroke.join == .miter, path.nodes.count > 2 {

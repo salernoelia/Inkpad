@@ -50,6 +50,7 @@
 		E08A822060D69BE84791E0E0 /* MacEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02B9D9337A857C925C6F663 /* MacEditorView.swift */; };
 		E400F6BEB2B7E13C4C9A34EE /* InkFiles in Frameworks */ = {isa = PBXBuildFile; productRef = C1A7669D25F62F27AA602459 /* InkFiles */; };
 		E42C1BF4118C79595BAAA40C /* InkModel in Frameworks */ = {isa = PBXBuildFile; productRef = 3A4A179CE72F1983E8E2D67E /* InkModel */; };
+		E4A0816B7DA5904CC3AE6167 /* WidthProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74449D11204FABE7A3532E80 /* WidthProfiles.swift */; };
 		EDA98B2E6F5C3492C686B917 /* ToolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDB45773F43BB1F91330D4F /* ToolCatalog.swift */; };
 		EE512FA758933A74F8286F5C /* LibrePathThumbnails.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F5F513D39F24FF8B8D072CE9 /* LayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEC9A65275E164E31D01906 /* LayersView.swift */; };
@@ -121,6 +122,7 @@
 		63B8AA11FE31B9FEA46E90C6 /* Rulers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rulers.swift; sourceTree = "<group>"; };
 		718AF89C7B20E10430356CAF /* Devilish.inkpad */ = {isa = PBXFileReference; path = Devilish.inkpad; sourceTree = "<group>"; };
 		71BD750B6D705621F6B09736 /* Mushroom Breakdown.inkpad */ = {isa = PBXFileReference; path = "Mushroom Breakdown.inkpad"; sourceTree = "<group>"; };
+		74449D11204FABE7A3532E80 /* WidthProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidthProfiles.swift; sourceTree = "<group>"; };
 		74C9A6E47B7CFDC69CE7047C /* CommandRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRegistry.swift; sourceTree = "<group>"; };
 		7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LibrePathThumbnails.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E40818FD5E863AB018CC33F /* LibrePathTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LibrePathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -225,6 +227,7 @@
 				2366AED7E413E4CBBAECE699 /* Each.swift */,
 				63B8AA11FE31B9FEA46E90C6 /* Rulers.swift */,
 				C6A920DE199D67794AF857B1 /* Sliders.swift */,
+				74449D11204FABE7A3532E80 /* WidthProfiles.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -580,6 +583,7 @@
 				EDA98B2E6F5C3492C686B917 /* ToolCatalog.swift in Sources */,
 				770155F059E225DD8FF5768A /* ToolOptionsBar.swift in Sources */,
 				572E8EF2B9CDCD2CC9B50C19 /* Transfer.swift in Sources */,
+				E4A0816B7DA5904CC3AE6167 /* WidthProfiles.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

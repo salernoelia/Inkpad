@@ -12,6 +12,7 @@ public enum StyleChange: Hashable, Sendable {
     case dash([Double])
     case startArrow(ArrowheadKind?)
     case endArrow(ArrowheadKind?)
+    case strokeProfile(WidthProfile?)
     case opacity(Double)
     case blendMode(InkBlendMode)
     case shadowVisible(Bool)
@@ -26,7 +27,8 @@ public enum StyleChange: Hashable, Sendable {
     var name: String {
         switch self {
         case .fill: "Change Fill"
-        case .strokeVisible, .strokeColor, .strokeWidth, .strokeCap, .strokeJoin, .dash, .startArrow, .endArrow:
+        case .strokeVisible, .strokeColor, .strokeWidth, .strokeCap, .strokeJoin, .dash, .startArrow, .endArrow,
+             .strokeProfile:
             "Change Stroke"
         case .opacity: "Change Opacity"
         case .blendMode: "Change Blend Mode"
@@ -148,6 +150,7 @@ extension Editor {
         case .dash(let d): defaults.stroke.dash = d
         case .startArrow(let a): defaults.stroke.startArrow = a
         case .endArrow(let a): defaults.stroke.endArrow = a
+        case .strokeProfile(let p): defaults.stroke.profile = p
         case .opacity(let o): defaults.opacity = o
         case .blendMode(let b): defaults.blendMode = b
         case .shadowVisible(let v): defaults.shadowVisible = v
@@ -243,6 +246,9 @@ extension Editor {
             style.stroke = stroke
         case .endArrow(let a):
             stroke.endArrow = a
+            style.stroke = stroke
+        case .strokeProfile(let profile):
+            stroke.profile = profile
             style.stroke = stroke
         default:
             return

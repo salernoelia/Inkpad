@@ -635,17 +635,23 @@ extension Editor {
         guard let top = open.last, var joined = top.path else { return }
         if open.count == 1 {
             edit("Close Path") {
-                drawing.modify(top.id) { $0.path = joined.closing() }
+                drawing.modify(top.id) { $0.takePath(joined.closing(), from: [top]) }
                 selection.nodes = []
             }
             return
         }
+        var sources = [top]
         for element in open.dropLast() {
-            if let path = element.path { joined = joined.joined(with: path) }
+            guard let path = element.path else { continue }
+            let result = joined.joining(path)
+            joined = result.path
+            var moved = element
+            moved.path = result.moved
+            sources.append(moved)
         }
         edit("Join Paths") {
             drawing.removeAnywhere(Set(open.dropLast().map(\.id)))
-            drawing.modify(top.id) { $0.path = joined }
+            drawing.modify(top.id) { $0.takePath(joined, from: sources) }
             selection = Selection(elements: [top.id])
         }
     }
@@ -653,7 +659,7 @@ extension Editor {
     private func reverseDirection() {
         edit("Reverse Path Direction") {
             for element in selectedElements where !element.contours.isEmpty {
-                drawing.modify(element.id) { $0.setContours($0.contours.map { $0.reversed() }) }
+                drawing.modify(element.id) { $0.reverseContours() }
             }
             selection.nodes = []
         }
@@ -665,7 +671,7 @@ extension Editor {
             var results: Set<ElementID> = []
             for element in members {
                 guard let style = element.style, let stroke = style.visibleStroke else { continue }
-                let outline = booleanEngine.outlineStroke(element.contours, stroke)
+                let outline = booleanEngine.strokeArea(element.contours, stroke)
                 guard !outline.isEmpty else { continue }
                 var result = element
                 let outlineStyle = Style(fill: .color(stroke.color), fillRule: .evenOdd)

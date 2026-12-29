@@ -27,7 +27,7 @@ extension Editor {
 
     private var hoverShowsTarget: Bool {
         switch tool {
-        case .warp, .select, .lassoSelect, .lineSelect, .directSelect, .scale, .rotate, .scissors, .addAnchor, .eyedropper: true
+        case .warp, .width, .select, .lassoSelect, .lineSelect, .directSelect, .scale, .rotate, .scissors, .addAnchor, .eyedropper: true
         default: false
         }
     }
@@ -37,8 +37,14 @@ extension Editor {
     public func predict(_ points: [Vec2]) {
         guard !points.isEmpty, tool != .eraser, let gesture, case .stroke(let recorded) = gesture.kind else { return }
         let stale = previewBounds()
-        preview.additions = mirrored([styled(PathData(points: recorded + points, closed: false),
-                                             fill: tool == .closedFreehand)])
+        var samples = recorded
+        for point in points {
+            // The hand is expected to go on as it did.
+            let last = samples.last
+            samples.append(StrokeSample(point, pressure: last?.pressure ?? 1, time: (last?.time ?? 0) + 1 / 120))
+        }
+        preview.additions = mirrored([freehand(PathData(points: samples.map(\.point), closed: false), samples,
+                                               stylus: gesture.stylus, fill: tool == .closedFreehand)])
         var change = ChangeSet()
         change.dirty = Rect.union(stale, previewBounds())
         change.selectionChanged = true

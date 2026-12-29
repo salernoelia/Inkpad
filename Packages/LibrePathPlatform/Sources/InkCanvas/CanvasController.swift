@@ -401,9 +401,9 @@ public final class CanvasController {
     // MARK: Input
 
     public func pointer(_ phase: PointerPhase, at point: Vec2, tapCount: Int = 1, modifiers: PointerModifiers = [],
-                        pressure: Double = 1, device: PointerDevice = .mouse) {
+                        pressure: Double = 1, device: PointerDevice = .mouse, time: Double = 0, estimate: Int? = nil) {
         editor.pointer(phase, PointerEvent(viewport.toDocument(point), tapCount: tapCount, modifiers: modifiers,
-                                           pressure: pressure, device: device))
+                                           pressure: pressure, device: device, time: time, estimate: estimate))
     }
 
     /// A pointer over the canvas that is not pressed. Nil when it leaves.

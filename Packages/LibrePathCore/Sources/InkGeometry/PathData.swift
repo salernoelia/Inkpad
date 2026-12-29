@@ -225,10 +225,13 @@ public struct PathData: Hashable, Sendable, Codable {
     }
 
     /// Joins two open paths at their closest ends, translating `other` to meet.
-    public func joined(with other: PathData) -> PathData {
+    public func joined(with other: PathData) -> PathData { joining(other).path }
+
+    /// The same, with `other` as it was moved.
+    public func joining(_ other: PathData) -> (path: PathData, moved: PathData) {
         guard let myFirst = nodes.first, let myLast = nodes.last,
               let theirFirst = other.nodes.first, let theirLast = other.nodes.last else {
-            return nodes.isEmpty ? other : self
+            return (nodes.isEmpty ? other : self, other)
         }
         var reverseMine = true
         var reverseTheirs = false
@@ -262,7 +265,7 @@ public struct PathData: Hashable, Sendable, Codable {
             result[0] = BezierNode(inPoint: last.inPoint, anchor: result[0].anchor, outPoint: result[0].outPoint)
             closed = true
         }
-        return PathData(nodes: result, closed: closed)
+        return (PathData(nodes: result, closed: closed), other.transformed(delta))
     }
 
     /// Toggles a node between corner and smooth, or retracts one handle.

@@ -887,6 +887,17 @@ struct SVGConverter {
     /// The stroke of an arrowed path, whose opacity lives on the group.
     private mutating func groupStroke(_ group: SVGNode, in context: SVGContext) throws -> LineStyle? {
         guard let inner = self.context(for: group, in: context) else { return nil }
+        if let json = group["inkpad:stroke"] {
+            guard let saved = try? ArchiveJSON.decoder().decode(LineStyle.self, from: Data(json.utf8)),
+                  var stroke = ModelSanitizer.style(Style(stroke: saved)).stroke else {
+                warn("Unreadable stroke")
+                return nil
+            }
+            stroke.width *= inner.scale
+            stroke.dash = stroke.dash.map { $0 * inner.scale }
+            if inner.transform.determinant < 0 { stroke.profile = stroke.profile?.mirrored }
+            return stroke
+        }
         guard let line = group.children.first(where: { $0.name == "path" && $0["stroke"] != nil }),
               let lineContext = self.context(for: line, in: inner) else { return nil }
         var stroke = paint(line, in: lineContext, bounds: nil, strokeScale: lineContext.scale).stroke

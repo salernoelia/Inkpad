@@ -130,10 +130,24 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         case .indirectPointer: .mouse
         default: .touch
         }
-        let pressure = touch.maximumPossibleForce > 0 && touch.type == .pencil
-            ? Double(touch.force / touch.maximumPossibleForce) : 1
+        // A Pencil sends its force a little later than its place.
+        let estimate = touch.estimatedPropertiesExpectingUpdates.contains(.force) ? touch.estimationUpdateIndex?.intValue : nil
         controller.pointer(phase, at: Vec2(touch.preciseLocation(in: self)), tapCount: touch.tapCount,
-                           modifiers: modifiers(event), pressure: pressure, device: device)
+                           modifiers: modifiers(event), pressure: pressure(touch), device: device,
+                           time: touch.timestamp, estimate: estimate)
+    }
+
+    private func pressure(_ touch: UITouch) -> Double {
+        guard touch.type == .pencil, touch.maximumPossibleForce > 0 else { return 1 }
+        // Nobody writes with all the force a Pencil can measure.
+        return min(1, Double(touch.force / touch.maximumPossibleForce) / 0.6)
+    }
+
+    public override func touchesEstimatedPropertiesUpdated(_ touches: Set<UITouch>) {
+        for touch in touches {
+            guard let estimate = touch.estimationUpdateIndex?.intValue else { continue }
+            controller.editor.refinePressure(estimate, to: pressure(touch))
+        }
     }
 
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

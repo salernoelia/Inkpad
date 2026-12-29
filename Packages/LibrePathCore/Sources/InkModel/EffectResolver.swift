@@ -235,7 +235,7 @@ struct EffectResolver {
     private func glyphStyle(_ style: Style) -> Style {
         var result = style
         result.fillRule = .nonZero
-        result.stroke = style.stroke?.withoutArrows
+        result.stroke = style.stroke?.plain
         return result
     }
 
@@ -264,7 +264,7 @@ struct EffectResolver {
         style.masked = style.masked?.map(outliningStrokes)
         result.style = style
         guard let line = style.visibleStroke else { return result }
-        let outline = geometry.areaEngine.outlineStroke(element.contours, line)
+        let outline = geometry.areaEngine.strokeArea(element.contours, line, tolerance: geometry.tolerance)
         guard !outline.isEmpty else { return result }
         let stroke = Element.Content.compoundPath(outline, Style(fill: .color(line.color), fillRule: .evenOdd))
         style.stroke = nil

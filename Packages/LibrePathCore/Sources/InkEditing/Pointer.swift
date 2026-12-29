@@ -21,7 +21,9 @@ struct Gesture {
         case frameStretch(anchor: Vec2, reach: Vec2)
         case frameRotate(center: Vec2)
         case shape
-        case stroke([Vec2])
+        case stroke([StrokeSample])
+        /// Widening a stroke at one of its stops.
+        case width(WidthDrag)
         /// Picking areas to fill, along the way the finger goes.
         case area(last: Vec2)
         case pen(node: Int)
@@ -46,6 +48,8 @@ struct Gesture {
     var starRadius: Double?
     /// True for a finger, as opposed to a mouse or Pencil.
     var touch = false
+    /// True for a stylus, which knows how hard it is pressed.
+    var stylus = false
     /// The path the pen was extending before this touch.
     var penTarget: ElementID?
 }
@@ -130,6 +134,7 @@ extension Editor {
         var g = Gesture(kind: .none, start: event.location, current: event.location, before: snapshot)
         g.penTarget = penTarget
         g.touch = event.device == .touch
+        g.stylus = event.device == .pencil
         if simplifySession != nil {
             g.kind = .closeSession
             gesture = g
@@ -156,7 +161,9 @@ extension Editor {
         case .addAnchor, .scissors, .eyedropper:
             g.kind = .tap
         case .freehand, .closedFreehand, .eraser:
-            g.kind = .stroke([event.location])
+            g.kind = .stroke([StrokeSample(event)])
+        case .width:
+            g.kind = beganWidth(event)
         case .areaFill:
             areaSearch = areaSearchOfDrawing()
             areaSearch?.take(at: event.location)
@@ -372,11 +379,11 @@ extension Editor {
         g.current = event.location
         if !g.moved, g.current.distance(to: g.start) * viewScale >= Self.tapSlop { g.moved = true }
         // Strokes record every sample, including those within the slop.
-        if case .stroke(var points) = g.kind {
+        if case .stroke(var samples) = g.kind {
             let spacing = tool == .eraser ? 3 / viewScale : 0.5 / viewScale
-            if let last = points.last, last.distance(to: event.location) >= spacing {
-                points.append(event.location)
-                g.kind = .stroke(points)
+            if let last = samples.last, last.point.distance(to: event.location) >= spacing {
+                samples.append(StrokeSample(event))
+                g.kind = .stroke(samples)
                 gesture = g
                 updatePreview(g, event)
             }
@@ -511,10 +518,12 @@ extension Editor {
             if let element = shape(from: g.start, to: snap(g.current), event: event) {
                 next.additions = mirrored([element])
             }
-        case .stroke(let points):
-            if tool != .eraser, points.count > 1 {
-                next.additions = mirrored([styled(PathData(points: points, closed: false),
-                                                  fill: tool == .closedFreehand)])
+        case .width(let drag):
+            next = widthPreview(drag, g, event)
+        case .stroke(let samples):
+            if tool != .eraser, samples.count > 1 {
+                next.additions = mirrored([freehand(PathData(points: samples.map(\.point), closed: false), samples,
+                                                    stylus: g.stylus, fill: tool == .closedFreehand)])
             }
         case .replica(let handle, let original):
             guard var session = replicaSession else { break }
@@ -676,7 +685,7 @@ extension Editor {
     }
 
     /// A preview that changes one element at any depth.
-    private func replacing(_ id: ElementID, _ body: (inout Element) -> Void) -> Preview {
+    func replacing(_ id: ElementID, _ body: (inout Element) -> Void) -> Preview {
         var result = Preview()
         guard let topID = drawing.topLevelID(of: id), var top = drawing.element(topID) else { return result }
         top.modify(id, body)
@@ -813,13 +822,15 @@ extension Editor {
             preview = Preview()
             if let search = areaSearch { fillAreas(search) }
             areaSearch = nil
-        case .stroke(let points):
+        case .stroke(let samples):
             preview = Preview()
             if tool == .eraser {
-                erase(along: points, from: g.before)
+                erase(along: samples.map(\.point), from: g.before)
             } else {
-                finishFreehand(points, from: g.before)
+                finishFreehand(samples, stylus: g.stylus, from: g.before)
             }
+        case .width(let drag):
+            endWidth(drag, g)
         case .pen:
             endPen(before: g.before)
         case .transform(let pivot):
@@ -849,6 +860,7 @@ extension Editor {
         case .addAnchor: tapAddAnchor(event)
         case .mirror, .repeating: tapReplica(event)
         case .warp: tapEffect(event)
+        case .width: select(pickElement(at: event.location).map { [$0.element] } ?? [])
         case .scissors: tapScissors(event)
         case .eyedropper: tapEyedropper(event)
         case .text:
@@ -933,8 +945,8 @@ extension Editor {
 
     // MARK: Freehand
 
-    private func finishFreehand(_ points: [Vec2], from before: Snapshot) {
-        var points = points
+    private func finishFreehand(_ samples: [StrokeSample], stylus: Bool, from before: Snapshot) {
+        var points = samples.map(\.point)
         let closing = tool == .closedFreehand
         let error = options.smoothing / viewScale
         guard points.count > 1, let bounds = Rect.bounding(points),
@@ -944,7 +956,7 @@ extension Editor {
         }
         guard var path = CurveFit.smoothPath(for: points, error: error, attemptToClose: true) else { return }
         if closing { path = path.closing() }
-        let id = add(styled(path, fill: closing || path.closed))
+        let id = add(freehand(path, samples, stylus: stylus, fill: closing || path.closed))
         selection = Selection(elements: [id])
         commit("Draw", from: before)
     }

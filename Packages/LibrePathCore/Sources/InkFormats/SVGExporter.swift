@@ -409,7 +409,9 @@ private struct Session {
 
         var shortened: [PathData] = []
         var arrows: [PathData] = []
-        if let stroke = style.stroke, stroke.hasArrow {
+        // Other programs get the finished outline of a stroke that SVG has no word for.
+        let pieces = style.visibleStroke?.variablePieces(of: contours, tolerance: ElementGeometry.fineTolerance)
+        if pieces == nil, let stroke = style.stroke, stroke.hasArrow {
             for contour in contours {
                 let result = contour.arrowedStroke(stroke)
                 shortened.append(result.path)
@@ -419,7 +421,7 @@ private struct Session {
         // Arrows that do not fit are not drawn; the style still remembers them.
         let drawsArrows = !arrows.isEmpty
 
-        if style.masked == nil, !drawsArrows {
+        if style.masked == nil, !drawsArrows, pieces == nil {
             addEffects(element, to: geometry)
             addFill(style, bounds: bounds, toLocal: .identity, to: geometry)
             addStroke(style.stroke, scale: 1, to: geometry)
@@ -458,7 +460,13 @@ private struct Session {
             }
         }
 
-        if drawsArrows, let stroke = style.stroke {
+        if let pieces, let stroke = style.stroke {
+            let strokeGroup = XMLNode("g", ["inkpad:role": "stroke", "inkpad:stroke": F.json(stroke)])
+            let area = XMLNode("path", ["d": F.pathData(pieces), "fill": stroke.color.hexString])
+            if stroke.color.alpha != 1 { area["fill-opacity"] = F.number(stroke.color.alpha) }
+            strokeGroup.add(area)
+            group.add(strokeGroup)
+        } else if drawsArrows, let stroke = style.stroke {
             // Opacity goes on the group so that line and heads do not overlap darker.
             let strokeGroup = XMLNode("g", ["inkpad:role": "stroke"])
             if stroke.color.alpha != 1 { strokeGroup["opacity"] = F.number(stroke.color.alpha) }

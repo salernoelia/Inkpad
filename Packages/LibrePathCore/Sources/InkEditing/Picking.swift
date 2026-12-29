@@ -254,7 +254,7 @@ extension Editor {
         case .path, .compoundPath:
             guard let style = element.style else { return nil }
             let contours = element.contours
-            let edgeReach = reach + (style.visibleStroke?.width ?? 0) / 2
+            let edgeReach = reach + (style.visibleStroke?.reach ?? 0)
             var closest: (distance: Double, part: PickPart)?
             for (c, contour) in contours.enumerated() {
                 if let location = contour.nearest(to: point), location.distance <= edgeReach,

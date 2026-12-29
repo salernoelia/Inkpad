@@ -1289,6 +1289,16 @@
         }
       }
     },
+    "Brush stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinselstrich"
+          }
+        }
+      }
+    },
     "Bulge" : {
       "localizations" : {
         "de" : {
@@ -2789,6 +2799,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Radierer"
+          }
+        }
+      }
+    },
+    "Even" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleichmäßig"
+          }
+        }
+      }
+    },
+    "Even width" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleiche Breite"
           }
         }
       }
@@ -4328,6 +4358,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Links"
+          }
+        }
+      }
+    },
+    "Lens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linse"
           }
         }
       }
@@ -7567,6 +7607,46 @@
         }
       }
     },
+    "Thin end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dünnes Ende"
+          }
+        }
+      }
+    },
+    "Thin ends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dünne Enden"
+          }
+        }
+      }
+    },
+    "Thin start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dünner Anfang"
+          }
+        }
+      }
+    },
+    "Thinnest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dünnste Stelle"
+          }
+        }
+      }
+    },
     "Transform Again" : {
       "localizations" : {
         "de" : {
@@ -7631,6 +7711,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf Zeichenfläche zuschneiden"
+          }
+        }
+      }
+    },
+    "Turn around" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umdrehen"
           }
         }
       }
@@ -7994,6 +8084,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宽度"
+          }
+        }
+      }
+    },
+    "Width follows pressure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breite folgt dem Druck"
+          }
+        }
+      }
+    },
+    "Width follows speed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breite folgt dem Tempo"
           }
         }
       }

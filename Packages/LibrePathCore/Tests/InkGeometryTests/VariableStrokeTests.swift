@@ -145,4 +145,13 @@ import Testing
         #expect(VariableStroke(width: 10, profile: Self.bulge).outline(of: PathData()).isEmpty)
         #expect(VariableStroke(width: 10, profile: Self.bulge).outline(of: PathData(points: [.zero, .zero])).count == 1)
     }
+
+    /// A stroke being drawn is outlined anew with every event.
+    @Test func aLongFreehandLineIsQuick() {
+        let path = PathData(points: (0..<2000).map { Vec2(Double($0) / 2, 40 * sin(Double($0) / 30)) })
+        let start = ContinuousClock.now
+        let outline = VariableStroke(width: 12, profile: Self.bulge, tolerance: 0.25).outline(of: path)
+        #expect(ContinuousClock.now - start < .milliseconds(500))
+        #expect(!outline.isEmpty)
+    }
 }
