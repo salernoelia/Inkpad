@@ -28,6 +28,39 @@ import Testing
         #expect(viewport.scale == Viewport.maximumScale)
     }
 
+    @Test func zoomKeepsTheAnchorFixedOnATurnedCanvas() {
+        var viewport = Viewport(scale: 1, offset: Vec2(10, 10), size: Size2(800, 600))
+        viewport.rotate(to: 0.7, around: Vec2(400, 300))
+        let anchor = Vec2(200, 300)
+        let before = viewport.toDocument(anchor)
+        viewport.zoom(by: 1.01, around: anchor)
+        #expect(viewport.toView(before).distance(to: anchor) < 1e-9)
+    }
+
+    /// Pinching, turning and moving at once, as the gestures report it.
+    @Test func theDrawingStaysUnderBothFingers() {
+        var viewport = Viewport(scale: 1.5, offset: Vec2(30, -20), size: Size2(800, 600))
+        func fingers(_ t: Double) -> (Vec2, Vec2) {
+            let middle = Vec2(400 + 60 * t, 300 - 40 * t)
+            let reach = Vec2(cos(1.2 * t), sin(1.2 * t)) * (100 + 80 * t)
+            return (middle - reach, middle + reach)
+        }
+        let start = fingers(0)
+        let held = (viewport.toDocument(start.0), viewport.toDocument(start.1))
+        var last = start
+        for step in 1...60 {
+            let t = Double(step) / 60
+            let now = fingers(t)
+            let middle = (now.0 + now.1) / 2
+            viewport.offset += middle - (last.0 + last.1) / 2
+            viewport.zoom(by: now.0.distance(to: now.1) / last.0.distance(to: last.1), around: middle)
+            viewport.rotate(to: 1.2 * t, around: middle)
+            #expect(viewport.toView(held.0).distance(to: now.0) < 1e-6)
+            #expect(viewport.toView(held.1).distance(to: now.1) < 1e-6)
+            last = now
+        }
+    }
+
     @Test func fitCentresTheContent() {
         var viewport = Viewport(size: Size2(1000, 500))
         viewport.fit(Rect(x: 0, y: 0, width: 400, height: 400), margin: 50)

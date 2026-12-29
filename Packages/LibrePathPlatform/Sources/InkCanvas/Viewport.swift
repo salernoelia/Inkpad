@@ -68,7 +68,7 @@ public struct Viewport: Equatable, Sendable {
         guard factor.isFinite, factor > 0 else { return }
         let fixed = toDocument(anchor)
         scale = min(Self.maximumScale, max(Self.minimumScale, scale * factor))
-        offset = anchor - fixed * scale
+        offset += anchor - toView(fixed)
     }
 
     /// Centres `rect` upright with a margin, without magnifying past `maximum`.
