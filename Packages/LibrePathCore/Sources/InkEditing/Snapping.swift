@@ -28,12 +28,10 @@ extension Editor {
                     }
                 }
             }
-            for layer in drawing.workingLayers where layer.visible {
-                for element in layer.elements where !excluding.contains(element.id) {
-                    guard let b = boundsCache.bounds(of: element, geometry: geometry).geometric,
-                          b.expanded(by: reach).contains(point) else { continue }
-                    visit(element)
-                }
+            for element in surroundings where !excluding.contains(element.id) {
+                guard let b = boundsCache.bounds(of: element, geometry: geometry).geometric,
+                      b.expanded(by: reach).contains(point) else { continue }
+                visit(element)
             }
             if let anchor { return anchor.0 }
             if let edge { return edge.0 }
@@ -53,10 +51,8 @@ extension Editor {
         let reach = Self.tolerance / 2 / viewScale
         let geometry = self.geometry
         var targets = [canvasBounds]
-        for layer in drawing.workingLayers where layer.visible {
-            for element in layer.elements where !excluding.contains(element.id) {
-                if let b = boundsCache.bounds(of: element, geometry: geometry).geometric { targets.append(b) }
-            }
+        for element in surroundings where !excluding.contains(element.id) {
+            if let b = boundsCache.bounds(of: element, geometry: geometry).geometric { targets.append(b) }
         }
 
         func best(_ values: (Rect) -> [Double]) -> (offset: Double, line: Double, target: Rect)? {

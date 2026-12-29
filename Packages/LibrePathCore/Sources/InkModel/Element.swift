@@ -257,6 +257,30 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         return result
     }
 
+    /// The element grown evenly by `t` with its lines and shadows, which `transformed` leaves as they are.
+    public func scaled(_ t: Transform) -> Element {
+        transformed(t).withLines(scaledBy: abs(t.determinant).squareRoot())
+    }
+
+    private func withLines(scaledBy factor: Double) -> Element {
+        var result = self
+        if let shadow {
+            result.shadow?.offset = shadow.offset * factor
+            result.shadow?.radius = shadow.radius * factor
+        }
+        if let children {
+            result.setChildren(children.map { $0.withLines(scaledBy: factor) })
+        } else if var style {
+            if let stroke = style.stroke {
+                style.stroke?.width = stroke.width * factor
+                style.stroke?.dash = stroke.dash.map { $0 * factor }
+            }
+            style.masked = style.masked?.map { $0.withLines(scaledBy: factor) }
+            result.style = style
+        }
+        return result
+    }
+
     // MARK: Colour
 
     /// Which parts of an element a colour adjustment touches.

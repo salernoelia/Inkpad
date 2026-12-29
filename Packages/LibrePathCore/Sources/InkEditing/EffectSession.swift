@@ -284,7 +284,7 @@ extension Editor {
         // The front object stands in for all of them.
         for id in session.members { result.replacements[id] = Element(id: id, content: .group([])) }
         result.replacements[element.id] = element
-        return result
+        return grounded(result)
     }
 
     /// Keeps the canvas in step with the session.

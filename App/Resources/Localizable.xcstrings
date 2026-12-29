@@ -627,6 +627,16 @@
         }
       }
     },
+    "Apply Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte anwenden"
+          }
+        }
+      }
+    },
     "Apply To" : {
       "localizations" : {
         "de" : {
@@ -761,6 +771,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisch"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
           }
         }
       }
@@ -1473,6 +1493,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zentrieren"
+          }
+        }
+      }
+    },
+    "Center Lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittellinien"
           }
         }
       }
@@ -2823,6 +2853,16 @@
       }
     },
     "Edit" : {},
+    "Edit Parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile bearbeiten"
+          }
+        }
+      }
+    },
     "Edit Text" : {
       "localizations" : {
         "de" : {
@@ -2849,6 +2889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Original bearbeiten"
+          }
+        }
+      }
+    },
+    "Editing parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile werden bearbeitet"
           }
         }
       }
@@ -3039,16 +3089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erweitern"
-          }
-        }
-      }
-    },
-    "Expand Effects" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effekte umwandeln"
           }
         }
       }
@@ -3673,6 +3713,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "成组"
+          }
+        }
+      }
+    },
+    "Guide Layout…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinien-Layout …"
+          }
+        }
+      }
+    },
+    "Gutter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenraum"
           }
         }
       }
@@ -4346,6 +4406,16 @@
         }
       }
     },
+    "Keeps the proportions and resizes everything with the page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält die Proportionen bei und passt alles mit der Seite an"
+          }
+        }
+      }
+    },
     "Landscape" : {
       "localizations" : {
         "de" : {
@@ -4784,6 +4854,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viele Ankerpunkte; das Bearbeiten kann langsam sein"
+          }
+        }
+      }
+    },
+    "Margins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ränder"
           }
         }
       }
@@ -6183,16 +6263,6 @@
         }
       }
     },
-    "Rename" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Umbenennen"
-          }
-        }
-      }
-    },
     "Rename Layer" : {
       "localizations" : {
         "de" : {
@@ -6209,6 +6279,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiederholen"
+          }
+        }
+      }
+    },
+    "Replace Guides" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinien ersetzen"
           }
         }
       }
@@ -6584,6 +6664,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skalieren"
+          }
+        }
+      }
+    },
+    "Scale Artwork" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt skalieren"
           }
         }
       }
@@ -8051,6 +8141,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mit Pfad drehen"
+          }
+        }
+      }
+    },
+    "Turns the effects into ordinary outlines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht aus den Effekten gewöhnliche Umrisse"
           }
         }
       }

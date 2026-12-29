@@ -7,7 +7,7 @@ extension EditorModel {
     var showsToolOptions: Bool {
         !tool.settings.isEmpty || observe { $0.replicaSession != nil || $0.keyTile != nil || $0.showsBrushOptions
             || $0.effectSession != nil || $0.sourceEdit != nil || $0.simplifySession != nil || $0.traceSession != nil
-            || $0.tool == .shapeBuilder }
+            || $0.tool == .shapeBuilder || $0.guideLayout != nil }
     }
 
     /// Applies or throws away the mirror being set up and leaves its tool.
@@ -43,6 +43,44 @@ struct TilePill: View {
             .padding(4)
             .glassEffect()
         }
+    }
+}
+
+/// Says what is being worked in, with the ways out: one group at a time, or all of them at once.
+struct FocusPill: View {
+    let model: EditorModel
+
+    var body: some View {
+        let path = model.observe { $0.focusPath }
+        if let group = path.last {
+            HStack(spacing: 6) {
+                if path.count > 1 {
+                    Button("Back", systemImage: "chevron.left") { model.editor.leaveFocus() }
+                        .buttonStyle(BarButtonStyle(.plain))
+                }
+                Label {
+                    Text(title(group)).lineLimit(1)
+                } icon: {
+                    Image(systemName: "viewfinder").foregroundStyle(Color.accentColor)
+                }
+                .padding(.leading, path.count > 1 ? 0 : 10)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Editing parts"))
+                .accessibilityValue(Text(title(group)))
+                Button("Done", systemImage: "checkmark") { model.editor.leaveFocus(completely: true) }
+                    .buttonStyle(BarButtonStyle(.confirm))
+                    .padding(.leading, 4)
+            }
+            .font(.subheadline.weight(.semibold))
+            .fixedSize()
+            .padding(4)
+            .glassEffect()
+        }
+    }
+
+    private func title(_ group: Element) -> LocalizedStringResource {
+        guard let replicator = group.replicator else { return "Group" }
+        return replicator.isSymmetry ? "Mirror" : "Repeat"
     }
 }
 
@@ -109,7 +147,11 @@ struct ToolOptionsBar: View {
     let model: EditorModel
 
     var body: some View {
-        if let session = model.observe({ $0.traceSession }) {
+        if let layout = model.observe({ $0.guideLayout }) {
+            fitted { GuideLayoutOptions(model: model, layout: layout) } pinned: {
+                closing { model.editor.finishGuideLayout(apply: $0) }
+            }
+        } else if let session = model.observe({ $0.traceSession }) {
             fitted { TraceOptionsBar(model: model, session: session) } pinned: {
                 closing { $0 ? model.finishTrace() : model.editor.finishTraceSession(apply: false) }
                     .disabled(model.isFinishingTrace)

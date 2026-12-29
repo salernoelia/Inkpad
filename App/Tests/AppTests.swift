@@ -80,7 +80,7 @@ import Testing
 
     @Test func commandsFollowTheSelection() {
         let model = makeModel()
-        let group = CommandRegistry.object[0]
+        let group = CommandRegistry.command(.group)
         #expect(!group.isEnabled(model))
         model.tool = .rectangle
         drag(model, from: Vec2(100, 100), to: Vec2(200, 200))

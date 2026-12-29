@@ -137,7 +137,8 @@ extension Editor {
     // MARK: Overlay
 
     func appendRulerGuides(to result: inout [OverlayPrimitive]) {
-        for (index, guide) in rulerGuides.enumerated() where index != guideDrag?.index || guideDrag == nil {
+        for guide in guideLayout?.guides(on: drawing.size) ?? [] { result.append(.rulerGuide(guide, active: true)) }
+        for (index, guide) in (guideLayout?.replaces == true ? [] : rulerGuides).enumerated() where index != guideDrag?.index || guideDrag == nil {
             result.append(.rulerGuide(guide, active: false))
         }
         guard let drag = guideDrag, !drag.discarding else { return }

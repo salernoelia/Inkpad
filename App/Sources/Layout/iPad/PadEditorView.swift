@@ -25,7 +25,7 @@ struct PadEditorView: View {
     var body: some View {
         // Controls keep clear of the rulers too.
         let ruler = model.showsRulers ? Rulers.thickness : 0
-        let editingTile = model.observe { $0.tileEdit != nil }
+        let hasPill = model.isFocused || model.observe { $0.tileEdit != nil }
         CanvasArea(model: model)
             .overlay(alignment: railTrailing ? .trailing : .leading) {
                 if !compact {
@@ -62,11 +62,11 @@ struct PadEditorView: View {
             }
             .overlay(alignment: .top) {
                 ActionBar(model: model)
-                    // Beside the name of the pattern being edited, or under
+                    // Beside the name of what is being edited, or under
                     // it where there is no room.
-                    .padding(.horizontal, editingTile && !compact ? 180 : 12)
+                    .padding(.horizontal, hasPill && !compact ? 180 : 12)
                     .padding(.leading, compact ? ruler : 0)
-                    .padding(.top, 8 + ruler + (editingTile && compact ? 52 : 0))
+                    .padding(.top, 8 + ruler + (hasPill && compact ? 52 : 0))
                     // Stays clear of the layers panel beside it.
                     .padding(.trailing, showLayers && !compact ? 372 : 0)
                     .animation(.snappy, value: showLayers)
@@ -80,10 +80,9 @@ struct PadEditorView: View {
             }
             .toolbar { toolbar }
             .toolbarRole(.editor)
-            // Without a backing the bar takes its colours from the artwork
-            // under it, and no longer matches the tool bar or stays legible.
+            // The buttons bring their own glass. Only the ruler needs a bar to hang from.
             .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbarBackgroundVisibility(model.showsRulers ? .visible : .hidden, for: .navigationBar)
             .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
             .onChange(of: photo) { _, item in
                 guard let item else { return }
@@ -117,7 +116,7 @@ struct PadEditorView: View {
                         .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
                         .padding(.trailing, margin)
                         .padding(.top, 12 + (model.showsRulers ? Rulers.thickness : 0)
-                            + (model.observe { $0.tileEdit != nil } ? 48 : 0))
+                            + (model.isFocused || model.observe { $0.tileEdit != nil } ? 48 : 0))
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
@@ -132,6 +131,7 @@ struct PadEditorView: View {
 
     /// The rest is on the tool strip.
     @ToolbarContentBuilder private var compactToolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) { GlassTitle(name: name, maximumWidth: 110) }
         // A single item: iOS folds several into a menu, or drops some, when
         // it finds the bar too narrow.
         ToolbarItem(placement: .topBarTrailing) {
@@ -155,6 +155,8 @@ struct PadEditorView: View {
         ToolbarItemGroup(placement: .topBarLeading) {
             CommandButtons(commands: CommandRegistry.history, model: model)
         }
+        // In the title's own place, which the bar keeps free either way.
+        ToolbarItem(placement: .principal) { GlassTitle(name: name, maximumWidth: 180) }
         // Few enough buttons to stay visible on an 11-inch iPad in portrait.
         ToolbarItemGroup(placement: .topBarTrailing) {
             // What acts on a selection is in the bar that appears with one.
@@ -216,9 +218,7 @@ struct PadEditorView: View {
         Divider()
         submenu("Show", "eye", ["grid", "rulers", "showGuides", "isolate"])
         submenu("Snap", "dot.squareshape.split.2x2", ["snapGrid", "snapPoints", "snapEdges", "guides"])
-        if model.observe({ $0.canRemoveGuides }) {
-            CommandButtons(commands: CommandRegistry.guides, model: model)
-        }
+        CommandButtons(commands: CommandRegistry.guides.filter { $0.isEnabled(model) }, model: model)
         Divider()
         Button("Document Settings…", systemImage: "gearshape") { model.sheet = .documentSettings }
     }
@@ -289,14 +289,7 @@ private struct ActionBar: View {
                 .padding(.trailing, selected ? 0 : 4)
                 .frame(height: 44)
                 .clipShape(Capsule())
-                // Solid and edged like the toolbar's buttons: glass alone
-                // disappears over a white page.
-                .background {
-                    Capsule()
-                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                        .shadow(color: .black.opacity(0.14), radius: 12, y: 3)
-                }
-                .overlay { Capsule().strokeBorder(Color(uiColor: .separator).opacity(0.6), lineWidth: 0.5) }
+                .glassEffect()
                 .transition(.opacity)
             }
         }

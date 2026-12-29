@@ -121,6 +121,52 @@ private struct Stretch: Sendable {
     }
 }
 
+/// How tiles follow one another along a stretch. Unbent tiles grow and shrink with the line, so
+/// the way from one to the next does too: the pace counts in distance as it is for a line of
+/// its plain width.
+struct Pace: Sendable {
+    private let length: Double
+    /// What has been counted up to places evenly spread over the length.
+    private let counted: [Double]
+
+    var total: Double { counted[counted.count - 1] }
+
+    init(length: Double) {
+        self.length = length
+        counted = [0, length]
+    }
+
+    /// `size` is how large a tile is at a distance, 1 being as drawn.
+    init(length: Double, size: (Double) -> Double) {
+        let count = 200
+        self.length = length
+        var counted = [0.0]
+        for i in 0..<count {
+            // Where a line thins out to nothing, tiles would follow without end.
+            let size = max(0.1, size((Double(i) + 0.5) / Double(count) * length))
+            counted.append(counted[i] + length / Double(count) / size)
+        }
+        self.counted = counted
+    }
+
+    func distance(at count: Double) -> Double {
+        guard count > 0, count < total else { return total > 0 ? count / total * length : 0 }
+        var low = 0, high = counted.count - 1
+        while high - low > 1 {
+            let middle = (low + high) / 2
+            if counted[middle] <= count { low = middle } else { high = middle }
+        }
+        return (Double(low) + (count - counted[low]) / (counted[high] - counted[low])) * length / Double(counted.count - 1)
+    }
+
+    func count(at distance: Double) -> Double {
+        guard distance > 0, distance < length else { return length > 0 ? distance / length * total : 0 }
+        let place = distance / length * Double(counted.count - 1)
+        let low = min(counted.count - 2, Int(place))
+        return counted[low] + (place - Double(low)) * (counted[low + 1] - counted[low])
+    }
+}
+
 /// Bends the space of one tile along a path.
 private struct RibbonField: PointField {
     let stretch: Stretch
@@ -153,12 +199,24 @@ public struct BrushedStroke: Sendable {
     /// How many tiles there are, and how many there would be without a limit.
     public var shown: Int
     public var total: Int
-    /// How many tiles the first stretch of the path has, where it begins and how far it is
-    /// from one of them to the next.
+    /// How many tiles the first stretch of the path has, and where it begins.
     public var first: Int
     public var start: Double
-    public var step: Double
+    var pace: Pace?
     var bounds: Rect?
+
+    /// How far along the path a place on its first stretch is, counted in tiles.
+    public func distance(ofTile tile: Double) -> Double {
+        guard let pace, first > 0 else { return start }
+        let tile = tile > Double(first) ? tile - Double(first) : tile
+        return start + pace.distance(at: tile / Double(first) * pace.total)
+    }
+
+    /// The other way round.
+    public func tile(at distance: Double) -> Double? {
+        guard let pace, first > 0, pace.total > 0 else { return nil }
+        return pace.count(at: distance - start) / pace.total * Double(first)
+    }
 }
 
 final class BrushCache: Sendable {
@@ -247,18 +305,25 @@ extension ElementGeometry {
         // Whole tiles only: the space between them, or the tiles themselves, give a little.
         let ideal = max(0.01, tile.size.width * scale * (1 + brush.spacing))
         let stretches = paths.flatMap { Stretch.of($0, splitting: brush.stopsAtCorners) }
-        let counts = stretches.map { Int(max(1, min(1e6, ($0.length / ideal).rounded()))) }
+        func size(_ stretch: Stretch, _ distance: Double) -> Double {
+            widths.map { $0.factors(at: stretch.share(distance)) }.map { ($0.left + $0.right) / 2 } ?? 1
+        }
+        let paces = stretches.map { stretch in
+            brush.bends || widths == nil ? Pace(length: stretch.length) : Pace(length: stretch.length) { size(stretch, $0) }
+        }
+        let counts = paces.map { Int(max(1, min(1e6, ($0.total / ideal).rounded()))) }
         let total = counts.reduce(0, +)
 
         var elements: [Element] = []
         var shown = 0
         var resampler = PathResampler(tolerance: tolerance / 2, maximumDepth: 5, budget: 60_000)
-        for (stretch, count) in zip(stretches, counts) {
-            let step = stretch.length / Double(count)
+        for ((stretch, pace), count) in zip(zip(stretches, paces), counts) {
+            let step = pace.total / Double(count)
             for i in 0..<count where shown < PathBrush.limit {
                 shown += 1
                 var middle = (Double(i) + 0.5 + brush.offset) * step
-                if middle > stretch.length { middle -= stretch.length }
+                if middle > pace.total { middle -= pace.total }
+                middle = pace.distance(at: middle)
                 if brush.bends {
                     if resampler.isExhausted { resampler = PathResampler(tolerance: tolerance * 2, maximumDepth: 1) }
                     let field = RibbonField(stretch: stretch, middle: middle, along: scale * step / ideal, across: scale,
@@ -266,8 +331,7 @@ extension ElementGeometry {
                     elements += prototypes.map { Self.bent($0, by: field, &resampler) }
                 } else {
                     let place = stretch.place(middle)
-                    var size = scale
-                    if let factors = widths?.factors(at: stretch.share(middle)) { size *= (factors.left + factors.right) / 2 }
+                    let size = scale * size(stretch, middle)
                     guard size > 1e-6 else { continue }
                     let transform = Transform.translation(-tile.size.width / 2, -tile.size.height / 2)
                         .concatenating(.scale(size, brush.flips ? -size : size))
@@ -277,9 +341,8 @@ extension ElementGeometry {
                 }
             }
         }
-        let first = stretches.first
-        return BrushedStroke(elements: elements, shown: shown, total: total, first: counts.first ?? 0, start: first?.start ?? 0,
-                             step: first.map { $0.length / Double(counts[0]) } ?? 0,
+        return BrushedStroke(elements: elements, shown: shown, total: total, first: counts.first ?? 0,
+                             start: stretches.first?.start ?? 0, pace: paces.first,
                              bounds: Rect.union(elements.map { inner.styleBounds(of: $0) }))
     }
 

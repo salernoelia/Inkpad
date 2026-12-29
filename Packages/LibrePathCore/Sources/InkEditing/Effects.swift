@@ -147,6 +147,8 @@ extension Editor {
         let element = drawing.find(id)
         let stale = element.flatMap { geometry.styleBounds(of: $0) }
         sourceEdit = nil
+        // With the effects back its parts are no longer where they look to be.
+        if focusPath.contains(where: { $0.id == id }) { leaveFocus(completely: true) }
         publishSourceChange(element, stale: stale)
     }
 
@@ -239,6 +241,15 @@ extension Editor {
 
     // MARK: Commands
 
+    /// Turns the effects into the object's own outlines, those being set up included, so that
+    /// there is nothing left to adjust.
+    public func applyEffects() {
+        finishEffectSession()
+        // The tool would start on another effect right away.
+        if tool == .warp { tool = .select }
+        perform(.expandEffects)
+    }
+
     func copyEffects() {
         copiedEffects = selectedElements.lazy.compactMap(\.effects).first
         publishToolState()
@@ -265,7 +276,7 @@ extension Editor {
     /// Writes what the effects make of an object into the drawing.
     func expandEffects() {
         let targets = selectedElements.filter { $0.effects != nil }
-        edit("Expand Effects") {
+        edit("Apply Effects") {
             var selected = selection.elements
             for element in targets {
                 let written = written(element)

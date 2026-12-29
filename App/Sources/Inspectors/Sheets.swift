@@ -83,6 +83,8 @@ struct ColorAdjustSheet: View {
 struct DocumentSettingsSheet: View {
     let model: EditorModel
     @Environment(\.dismiss) private var dismiss
+    /// Whether what is on the page grows with it, which keeps the page in proportion.
+    @AppStorage("scalesArtwork") private var scalesArtwork = false
 
     fileprivate static let presets: [(String, Size2)] = [
         ("Letter", Size2(612, 792)), ("Legal", Size2(612, 1008)), ("Tabloid", Size2(792, 1224)),
@@ -97,14 +99,18 @@ struct DocumentSettingsSheet: View {
             Form {
                 Section("Size") {
                     dimension("Width", points: drawing.size.width, unit: unit) {
-                        model.editor.setSize(Size2($0, drawing.size.height))
+                        resize(Size2($0, scalesArtwork ? drawing.size.height * $0 / drawing.size.width : drawing.size.height))
                     }
                     dimension("Height", points: drawing.size.height, unit: unit) {
-                        model.editor.setSize(Size2(drawing.size.width, $0))
+                        resize(Size2(scalesArtwork ? drawing.size.width * $0 / drawing.size.height : drawing.size.width, $0))
+                    }
+                    Toggle(isOn: $scalesArtwork) {
+                        Text("Scale Artwork")
+                        Text("Keeps the proportions and resizes everything with the page")
                     }
                     Menu("Presets") {
                         ForEach(Self.presets, id: \.0) { name, size in
-                            Button(name) { model.editor.setSize(size) }
+                            Button(name) { resize(size) }
                         }
                     }
                     Button("Swap Width and Height") {
@@ -141,6 +147,11 @@ struct DocumentSettingsSheet: View {
         .frame(minWidth: 360, minHeight: 480)
     }
 
+    private func resize(_ size: Size2) {
+        model.editor.setSize(size, scalingArtwork: scalesArtwork)
+        if scalesArtwork { model.canvas.zoomToFit() }
+    }
+
     private func setting<T>(_ path: WritableKeyPath<DrawingSettings, T> & Sendable) -> Binding<T> {
         Binding(get: { model.observe { $0.drawing.settings[keyPath: path] } },
                 set: { value in model.editor.updateSettings { $0[keyPath: path] = value } })
@@ -148,18 +159,52 @@ struct DocumentSettingsSheet: View {
 
     private func dimension(_ title: LocalizedStringKey, points: Double, unit: DocumentUnit,
                            set: @escaping (Double) -> Void) -> some View {
+        DimensionField(title: title, value: points / unit.pointsPerUnit, unit: unit) { set($0 * unit.pointsPerUnit) }
+    }
+}
+
+/// A length that takes effect once it has been typed in full. A text field hands over every
+/// digit on the way, and each would resize the page.
+private struct DimensionField: View {
+    let title: LocalizedStringKey
+    let value: Double
+    let unit: DocumentUnit
+    let set: (Double) -> Void
+    @State private var typed: Double?
+    @FocusState private var isFocused: Bool
+
+    private static let digits = 3
+
+    var body: some View {
         LabeledContent(title) {
             HStack {
-                TextField(title, value: Binding(get: { points / unit.pointsPerUnit }, set: { set($0 * unit.pointsPerUnit) }),
-                          format: .number.precision(.fractionLength(0...3)))
+                TextField(title, value: Binding(get: { typed ?? value }, set: { take($0) }),
+                          format: .number.precision(.fractionLength(0...Self.digits)))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
+                    .focused($isFocused)
+                    .onSubmit { commit() }
                     #if os(iOS)
                     .keyboardType(.decimalPad)
                     #endif
                 Text(verbatim: unit.abbreviation).foregroundStyle(.secondary)
             }
         }
+        .onChange(of: isFocused) { if !isFocused { commit() } }
+        // Done closes the sheet with the field still being typed in.
+        .onDisappear { commit() }
+    }
+
+    private func take(_ next: Double) {
+        typed = next
+        if !isFocused { commit() }
+    }
+
+    private func commit() {
+        guard let typed else { return }
+        self.typed = nil
+        // The field rounds what it shows, and handing that back is no change.
+        if abs(typed - value) > 0.5 * pow(10, -Double(Self.digits)) { set(typed) }
     }
 }
 

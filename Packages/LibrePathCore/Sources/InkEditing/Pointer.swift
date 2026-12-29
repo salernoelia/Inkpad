@@ -257,6 +257,7 @@ extension Editor {
             }
         }
 
+        if event.tapCount >= 2 { changeFocus(at: event.location) }
         if let pick = pickElement(at: event.location) {
             // Inside the guide's replica, its objects are picked one by one.
             let entered = guide?.element == pick.element
@@ -274,6 +275,7 @@ extension Editor {
                 editSource(owner)
                 return .none
             }
+            if event.tapCount >= 2, tool == .select, pickContour(pick, at: event.location) { return .none }
             if selection.contains(target) {
                 if toggling {
                     selection.elements.remove(target)
@@ -308,6 +310,36 @@ extension Editor {
         return .marquee(initial: kept)
     }
 
+    /// A double tap goes into the group under it, one level at a time, and beside the focused
+    /// group back out.
+    private func changeFocus(at point: Vec2) {
+        guard let pick = pickElement(at: point) else { return leaveFocus(towards: point) }
+        // The guide's own mirror is always open.
+        guard pick.leaf != pick.element, guide?.element != pick.element else { return }
+        // Effects come off first, by the double tap on what has them.
+        guard pick.element == sourceEdit || drawing.find(pick.element)?.effects?.isActive != true else { return }
+        enter(pick.element)
+    }
+
+    /// The outlines of a compound path are not objects, so one is taken by all of its points.
+    private func pickContour(_ pick: Pick, at point: Vec2) -> Bool {
+        guard case .compoundPath(let contours, _)? = drawing.find(pick.leaf)?.content, contours.count > 1 else { return false }
+        let index: Int
+        if case .edge(let contour, _, _) = pick.part {
+            index = contour
+        } else {
+            let around = contours.indices.filter { contours[$0].contains(point) }
+            func area(_ i: Int) -> Double { contours[i].bounds.map { $0.width * $0.height } ?? 0 }
+            guard let nearest = around.min(by: { area($0) < area($1) }) else { return false }
+            index = nearest
+        }
+        tool = .directSelect
+        selection = Selection(elements: [pick.leaf])
+        selection.nodes = Set(contours[index].nodes.indices.map { NodeRef(element: pick.leaf, contour: index, node: $0) })
+        notifySelection()
+        return true
+    }
+
     /// The outlined pointer: anchors and their handles. Nothing is let go of
     /// on touching down, so that points can be gathered one tap after another.
     private func beganPointSelection(_ event: PointerEvent) -> Gesture.Kind {
@@ -332,6 +364,7 @@ extension Editor {
             editSource(owner)
             return .none
         }
+        if event.tapCount >= 2, focus != nil, pickElement(at: event.location) == nil { leaveFocus(towards: event.location) }
         // A point of a path that is not selected yet is taken straight away.
         if let pick = pickElement(at: event.location), let ref = anchor(of: pick.leaf, near: event.location) {
             selection.elements.insert(pick.element)
@@ -676,7 +709,7 @@ extension Editor {
         var result = Preview()
         var nodes: [ElementID: Set<NodeRef>] = [:]
         for ref in selection.nodes { nodes[ref.element, default: []].insert(ref) }
-        for var top in selectedTopLevel {
+        for var top in selectedRoots {
             var targets = top.allIDs.intersection(selection.elements)
             // Selected anchors may belong to members of a selected group.
             if nodesOnly { targets = top.allIDs.filter { nodes[$0] != nil } }
@@ -715,7 +748,11 @@ extension Editor {
     /// Writes the preview into the model.
     func applyPreview() {
         for (id, element) in preview.replacements {
-            if let position = drawing.position(of: id) { drawing[position] = element }
+            if let position = drawing.position(of: id) {
+                drawing[position] = element
+            } else if isUnfolded, let focus, let parts = element.find(focus)?.children {
+                drawing.layers[drawing.activeLayerIndex].elements = parts
+            }
         }
         preview.replacements = [:]
         // The model has moved now, so chrome must not move it again.
@@ -786,7 +823,7 @@ extension Editor {
                     let copies = preview.additions
                     preview = Preview()
                     var added: Set<ElementID> = []
-                    for copy in copies { added.insert(drawing.append(copy)) }
+                    insideFocus { for copy in copies { added.insert(drawing.append(copy)) } }
                     selection = Selection(elements: added)
                     commit("Duplicate", from: g.before)
                 } else {

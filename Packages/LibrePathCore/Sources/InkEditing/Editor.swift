@@ -38,6 +38,8 @@ public final class Editor {
     public internal(set) var guide: SymmetryGuide?
     public internal(set) var tileEdit: TileEdit?
     public internal(set) var guideDrag: GuideDrag?
+    /// Guide lines being set out over the page.
+    public internal(set) var guideLayout: GuideLayout?
     /// Whether a guide line let go of at a point goes back into its ruler.
     public var discardsGuide: ((RulerGuide.Axis, Vec2) -> Bool)?
     public internal(set) var effectSession: EffectSession?
@@ -49,6 +51,10 @@ public final class Editor {
     public internal(set) var traceSession: TraceSession?
     /// An object with effects whose own outlines are being edited.
     public internal(set) var sourceEdit: ElementID?
+    /// The group whose parts are being worked on; everything around it is out of reach.
+    public internal(set) var focus: ElementID?
+    /// Whether the focused group's parts stand in the drawing as if they were on the layer itself.
+    var isUnfolded = false
     public internal(set) var copiedEffects: EffectStack?
     var textSession: TextSession?
     /// A text box waiting to be told which path to run along.
@@ -131,11 +137,13 @@ public final class Editor {
         guide = nil
         tileEdit = nil
         guideDrag = nil
+        guideLayout = nil
         effectSession = nil
         simplifySession = nil
         traceSession = nil
         shapeBuilder = nil
         sourceEdit = nil
+        focus = nil
         textSession = nil
         textAwaitingPath = nil
         preview = Preview()
@@ -162,6 +170,7 @@ public final class Editor {
         cancelGesture()
         endTextEditing()
         // What is still being set up goes before anything in the drawing does.
+        if guideLayout != nil { return finishGuideLayout(apply: false) }
         if simplifySession != nil { return finishSimplifySession(apply: false) }
         if traceSession != nil { return finishTraceSession(apply: false) }
         if shapeBuilder?.touched == true {
@@ -190,11 +199,12 @@ public final class Editor {
         beginShapeBuilder()
     }
 
-    /// Runs `body` as one undoable step.
-    func edit(_ name: String, _ body: () -> Void) {
+    /// Runs `body` as one undoable step. In a focused group it finds the group's parts in place
+    /// of the layer's objects, unless it is about the drawing `everywhere`.
+    func edit(_ name: String, everywhere: Bool = false, _ body: () -> Void) {
         flushTextSession()
         let before = snapshot
-        body()
+        if everywhere { body() } else { insideFocus(body) }
         commit(name, from: before)
         textSession?.before = snapshot
     }
@@ -202,8 +212,10 @@ public final class Editor {
     func commit(_ name: String, from before: Snapshot) {
         syncTile()
         if let id = textSession?.element, drawing.find(id) == nil { textSession = nil }
+        let left = sanitizeFocus()
         sanitizeSelection()
-        let change = changes(from: before)
+        var change = changes(from: before)
+        change.formUnion(left)
         if before.selection.elements != selection.elements { transformPivot = nil }
         if change.documentChanged, interactionStart == nil {
             register(before, name: name)
@@ -236,6 +248,7 @@ public final class Editor {
         sanitizeTileState()
         // Undoing a point does not end the path that is being drawn.
         if let id = penTarget, drawing.find(id)?.path?.closed != false { penTarget = nil }
+        let left = sanitizeFocus()
         preview = Preview()
         gesture = nil
         register(current, name: name)
@@ -243,6 +256,7 @@ public final class Editor {
         sanitizeEffectState()
         textSession = nil
         var change = changes(from: current)
+        change.formUnion(left)
         change.selectionChanged = true
         change.toolStateChanged = true
         notify(change)
@@ -391,10 +405,18 @@ public final class Editor {
         return result
     }
 
-    /// The top-level elements that are selected or contain the selection.
+    /// The top-level elements that are selected or contain the selection. In a focused group its
+    /// parts take their place.
     var selectedTopLevel: [Element] {
+        holdingSelection(reachableLayers.flatMap(\.elements))
+    }
+
+    /// The same by the drawing's own top level, whatever is focused.
+    var selectedRoots: [Element] { holdingSelection(drawing.layers.flatMap(\.elements)) }
+
+    private func holdingSelection(_ elements: [Element]) -> [Element] {
         guard !selection.isEmpty else { return [] }
-        return drawing.layers.flatMap(\.elements).filter {
+        return elements.filter {
             selection.contains($0.id) || ($0.children != nil && !$0.allIDs.isDisjoint(with: selection.elements))
         }
     }
@@ -410,7 +432,7 @@ public final class Editor {
 
     /// Layers whose contents can be touched.
     var editableLayers: [InkLayer] {
-        drawing.workingLayers.filter {
+        reachableLayers.filter {
             $0.isEditable && (!drawing.settings.isolateActiveLayer || $0.id == drawing.activeLayerID)
         }
     }
@@ -423,9 +445,9 @@ public final class Editor {
         let before = selection
         selection.elements = extending ? selection.elements.union(ids) : ids
         selection.nodes = extending ? selection.nodes : []
+        var change = sanitizeFocus()
         sanitizeSelection()
-        if selection != before {
-            var change = ChangeSet()
+        if selection != before || !change.isEmpty {
             change.selectionChanged = true
             notify(change)
         }

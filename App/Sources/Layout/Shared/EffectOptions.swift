@@ -114,24 +114,35 @@ struct WarpIcon: View {
     }
 
     var body: some View {
-        Canvas { context, size in
-            let lines = Self.lines(style, axis)
-            guard let bounds = Rect.union(lines.map(\.bounds)), bounds.width > 0, bounds.height > 0 else { return }
-            let scale = min((size.width - 2) / bounds.width, (size.height - 2) / bounds.height)
-            for (i, line) in lines.enumerated() {
-                var path = Path()
-                func point(_ p: Vec2) -> CGPoint {
-                    CGPoint(x: size.width / 2 + (p.x - bounds.midX) * scale, y: size.height / 2 + (p.y - bounds.midY) * scale)
-                }
+        let lines = Self.lines(style, axis)
+        // Shapes, as a canvas stays blank in the rows of a list.
+        ZStack {
+            Mesh(lines: Array(lines.prefix(1)), bounds: Rect.union(lines.map(\.bounds))).stroke(lineWidth: 1.5)
+            Mesh(lines: Array(lines.dropFirst()), bounds: Rect.union(lines.map(\.bounds))).stroke(lineWidth: 0.75)
+        }
+        .frame(width: 30, height: 24)
+        .accessibilityHidden(true)
+    }
+
+    private struct Mesh: Shape {
+        let lines: [PathData]
+        let bounds: Rect?
+
+        func path(in frame: CGRect) -> Path {
+            var path = Path()
+            guard let bounds, bounds.width > 0, bounds.height > 0 else { return path }
+            let scale = min((frame.width - 2) / bounds.width, (frame.height - 2) / bounds.height)
+            func point(_ p: Vec2) -> CGPoint {
+                CGPoint(x: frame.midX + (p.x - bounds.midX) * scale, y: frame.midY + (p.y - bounds.midY) * scale)
+            }
+            for line in lines {
                 for (n, segment) in line.segments.enumerated() {
                     if n == 0 { path.move(to: point(segment.point(at: 0))) }
                     for step in 1...6 { path.addLine(to: point(segment.point(at: Double(step) / 6))) }
                 }
-                context.stroke(path, with: .foreground, lineWidth: i == 0 ? 1.5 : 0.75)
             }
+            return path
         }
-        .frame(width: 30, height: 24)
-        .accessibilityHidden(true)
     }
 }
 

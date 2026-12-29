@@ -152,7 +152,7 @@ extension MenuScenario {
             editor.edit("Other Effects") { for id in id { editor.drawing.modify(id) { $0.effects?.effects = [other] } } }
             return editor
         },
-        MenuScenario("a group", .objectBar, .anyObject.union([.ungroup, .simplify])) {
+        MenuScenario("a group", .objectBar, .anyObject.union([.focus, .ungroup, .simplify])) {
             let editor = Fixture.selected([Fixture.box(50, 50), Fixture.box(150, 150)])
             editor.perform(.group)
             return editor
@@ -167,7 +167,7 @@ extension MenuScenario {
             editor.perform(.makeMask)
             return editor
         },
-        MenuScenario("a live mirror", .objectBar, .anyObject.union([.expand, .releaseCopies])) {
+        MenuScenario("a live mirror", .objectBar, .anyObject.union([.focus, .expand, .releaseCopies])) {
             let editor = Fixture.selected([Fixture.box(50, 50)])
             editor.tool = .mirror
             editor.setReplicaLive(true)

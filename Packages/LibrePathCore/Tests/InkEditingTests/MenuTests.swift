@@ -12,7 +12,7 @@ import Testing
         /// About whole objects, which the point pointer is not.
         let objectsOnly: Set<MenuAction> = [
             .cut, .copy, .duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform,
-            .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask, .expand, .releaseCopies,
+            .focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask, .expand, .releaseCopies,
             .forward, .front, .backward, .back, .textOnPath, .editText, .outlines, .resetText,
             .desaturate, .invert, .hueSaturation, .colorBalance,
         ]
@@ -33,7 +33,7 @@ import Testing
     private func state(_ editor: Editor) -> String {
         "\(editor.drawing) \(editor.selection) \(String(describing: editor.textAwaitingPath))"
             + " \(String(describing: editor.editingText)) \(String(describing: editor.copiedEffects))"
-            + " \(String(describing: editor.simplifySession)) \(String(describing: editor.traceSession))"
+            + " \(String(describing: editor.simplifySession)) \(String(describing: editor.traceSession)) \(String(describing: editor.focus))"
     }
 
     // MARK: The catalogue
@@ -53,7 +53,7 @@ import Testing
     @Test(arguments: MenuAction.allCases)
     func everyActionIsCarriedOutSomewhere(action: MenuAction) {
         // By a command, by the app, or by the editor's own text handling.
-        #expect(action.command != nil || action.isHandledByApp || [.textOnPath, .editText].contains(action))
+        #expect(action.command != nil || action.isHandledByApp || [.focus, .textOnPath, .editText].contains(action))
     }
 
     @Test func noTwoActionsRunTheSameCommand() {

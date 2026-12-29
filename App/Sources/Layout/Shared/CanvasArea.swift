@@ -34,7 +34,10 @@ struct CanvasArea: View {
         }
         .coordinateSpace(.named(Self.space))
         .overlay(alignment: .topTrailing) {
-            TilePill(model: model)
+            // Going out of a group comes before going out of the tile it is in.
+            Group {
+                if model.isFocused { FocusPill(model: model) } else { TilePill(model: model) }
+            }
                 .padding(.top, 8 + (rulers ? Rulers.thickness : 0))
                 .padding(.trailing, 12)
         }
@@ -101,8 +104,8 @@ struct StraightenButton: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background { Capsule().fill(.background).shadow(color: .black.opacity(0.14), radius: 12, y: 3) }
                 .contentShape(Capsule())
+                .glassEffect(.regular.interactive())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Straighten canvas")
@@ -112,6 +115,9 @@ struct StraightenButton: View {
 #endif
 
 extension EditorModel {
+    /// Whether the parts of a group are being worked on.
+    var isFocused: Bool { observe { $0.focus != nil } }
+
     /// Straight rulers cannot measure a turned page.
     var showsRulers: Bool {
         observe { $0.drawing.settings.rulersVisible } && canvas.viewport.rotation == 0

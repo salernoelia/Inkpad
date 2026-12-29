@@ -187,7 +187,8 @@ extension Editor {
         case .transformAgain: transformSelection(lastTransform, name: "Transform Again")
         case .duplicateAndTransformAgain: duplicate(by: lastTransform, name: "Duplicate and Transform")
         case .selectAll: select(Set(editableLayers.flatMap(\.elements).map(\.id)))
-        case .selectAllOnActiveLayer: select(Set(drawing.activeLayer.elements.map(\.id)))
+        case .selectAllOnActiveLayer: leaveFocus(completely: true)
+            select(Set(drawing.activeLayer.elements.map(\.id)))
         case .selectNone: select([])
         case .group: group()
         case .ungroup: ungroup()
@@ -951,7 +952,7 @@ extension Editor {
 
     private func adjustmentPreview(scope: Element.ColorScope, _ transform: (InkColor) -> InkColor) -> Preview {
         var result = Preview()
-        for var top in selectedTopLevel {
+        for var top in selectedRoots {
             for id in top.allIDs.intersection(selection.elements) {
                 top.modify(id) { $0 = $0.adjustingColors(scope: scope, transform) }
             }

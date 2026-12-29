@@ -171,7 +171,7 @@ extension Editor {
             return
         }
         let ids = Set(session.sources)
-        let members = drawing.layers.flatMap(\.elements).filter { ids.contains($0.id) }
+        let members = reachableLayers.flatMap(\.elements).filter { ids.contains($0.id) }
         guard !members.isEmpty else {
             publishToolState()
             return
@@ -480,12 +480,10 @@ extension Editor {
             for contour in element.contours { candidates += contour.nodes.map(\.anchor) }
         }
         let geometry = self.geometry
-        for layer in drawing.workingLayers where layer.visible {
-            for element in layer.elements {
-                guard let bounds = boundsCache.bounds(of: element, geometry: geometry).geometric,
-                      bounds.expanded(by: reach).contains(point) else { continue }
-                visit(element)
-            }
+        for element in surroundings {
+            guard let bounds = boundsCache.bounds(of: element, geometry: geometry).geometric,
+                  bounds.expanded(by: reach).contains(point) else { continue }
+            visit(element)
         }
         if let id = replicaSession?.existing, let element = drawing.find(id) {
             if let bounds = geometry.bounds(of: element.children ?? []) { add(bounds) }
@@ -509,6 +507,7 @@ extension Editor {
     /// Adds a newly drawn object, inside the guide's replica while there is one.
     func add(_ element: Element) -> ElementID {
         adoptPatterns(of: element)
+        if !isUnfolded, focus != nil { return insideFocus { add(element) } }
         guard let guide else { return drawing.append(element) }
         let child = drawing.assigningNewIDs(to: element)
         if let id = guideTarget {
@@ -567,7 +566,7 @@ extension Editor {
     }
 
     private func isEditable(_ id: ElementID) -> Bool {
-        guard let position = drawing.position(of: id) else { return false }
+        guard let position = drawing.locate(id)?.position else { return false }
         return drawing.layers[position.layer].isEditable
     }
 }

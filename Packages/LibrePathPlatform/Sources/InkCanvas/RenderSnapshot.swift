@@ -16,12 +16,21 @@ public final class RenderSnapshot: Sendable {
     public let source: ElementID?
     private let boundsIndex = Mutex<[ElementID: Rect]?>(nil)
 
-    /// Opacity of layers other than the active one while it is isolated.
+    /// Opacity of layers other than the active one while it is isolated, and of what is around
+    /// a focused group.
     static let dimmedOpacity = 0.25
 
     public init(drawing: Drawing, hidden: Set<ElementID> = [], textEngine: any TextLayoutEngine,
-                areaEngine: any PathBooleanEngine = CGPathBooleanEngine(), source: ElementID? = nil, cache: ImageCache) {
-        self.drawing = drawing
+                areaEngine: any PathBooleanEngine = CGPathBooleanEngine(), source: ElementID? = nil, focus: ElementID? = nil, cache: ImageCache) {
+        if let focus {
+            var dimmed = drawing
+            for i in dimmed.layers.indices {
+                dimmed.layers[i].elements = dimmed.layers[i].elements.map { $0.dimmed(around: focus) }
+            }
+            self.drawing = dimmed
+        } else {
+            self.drawing = drawing
+        }
         self.hidden = hidden
         self.textEngine = textEngine
         self.areaEngine = areaEngine
@@ -89,5 +98,27 @@ public final class RenderSnapshot: Sendable {
         DisplayListRenderer(images: drawing.images, cache: cache)
             .render(list, in: ctx, environment: RenderEnvironment(scale: scale, fitsImagesToScale: true))
         return ctx.makeImage()
+    }
+}
+
+extension Element {
+    /// The element with everything faint that is not part of the focused group.
+    func dimmed(around focus: ElementID) -> Element {
+        if let result = lit(focus) { return result }
+        var result = self
+        result.opacity *= RenderSnapshot.dimmedOpacity
+        return result
+    }
+
+    /// Nil when the group is not in here.
+    private func lit(_ focus: ElementID) -> Element? {
+        if id == focus { return self }
+        guard var children, let index = children.indices.first(where: { children[$0].lit(focus) != nil }) else { return nil }
+        for i in children.indices {
+            if i == index { children[i] = children[i].lit(focus) ?? children[i] } else { children[i].opacity *= RenderSnapshot.dimmedOpacity }
+        }
+        var result = self
+        result.setChildren(children)
+        return result
     }
 }

@@ -52,7 +52,7 @@ enum CommandRegistry {
     static let pasteboard = make([.cut, .copy, .paste, .delete])
     static let duplication = make([.duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform])
     static let selection = make([.selectAll, .selectLayer, .selectNone])
-    static let object = make([.group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
+    static let object = make([.focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
                               .expand, .releaseCopies, .traceImage])
     static let effects = make([.copyEffects, .pasteEffects, .expandEffects, .clearEffects])
     static let stacking = make([.forward, .front, .backward, .back])
@@ -86,6 +86,7 @@ enum CommandRegistry {
         case .selectLayer: AppCommand(action, "Select All on Layer", "square.stack.3d.up",
                                       shortcut: keys("a", [.command, .option]))
         case .selectNone: AppCommand(action, "Select None", "circle.dashed", shortcut: keys("a", [.command, .shift]))
+        case .focus: AppCommand(action, "Edit Parts", "viewfinder")
         case .group: AppCommand(action, "Group", "square.on.square.squareshape.controlhandles", shortcut: keys("g"))
         case .ungroup: AppCommand(action, "Ungroup", "square.on.square.dashed", shortcut: keys("g", [.command, .shift]))
         case .compound: AppCommand(action, "Make Compound Path", "circle.circle", shortcut: keys("8"))
@@ -98,7 +99,7 @@ enum CommandRegistry {
         case .releaseCopies: AppCommand(action, "Release Copies", "xmark.square")
         case .copyEffects: AppCommand(action, "Copy Effects", "doc.on.doc")
         case .pasteEffects: AppCommand(action, "Paste Effects", "doc.on.clipboard")
-        case .expandEffects: AppCommand(action, "Expand Effects", "square.on.square.dashed")
+        case .expandEffects: AppCommand(action, "Apply Effects", "checkmark.circle")
         case .clearEffects: AppCommand(action, "Clear Effects", "xmark.square")
         case .forward: AppCommand(action, "Bring Forward", "square.2.layers.3d.top.filled", shortcut: keys("]"))
         case .front: AppCommand(action, "Bring to Front", "square.3.layers.3d.top.filled",
@@ -181,6 +182,8 @@ enum CommandRegistry {
     ]
 
     static let guides = [
+        AppCommand("guideLayout", "Guide Layout…", "squareshape.split.2x2.dotted",
+                   isEnabled: { model in model.observe { $0.canLayOutGuides } }, perform: { $0.editor.beginGuideLayout() }),
         AppCommand("removeGuides", "Remove All Guides", "trash",
                    isEnabled: { model in model.observe { $0.canRemoveGuides } }, perform: { $0.editor.removeGuides() }),
     ]

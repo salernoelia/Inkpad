@@ -140,7 +140,7 @@ extension Editor {
         }
         if defaults.fill?.pattern?.pattern == id { defaults.fill = grey }
         if defaults.stroke.brush?.pattern == id { defaults.stroke.brush = nil }
-        edit("Delete Pattern") {
+        edit("Delete Pattern", everywhere: true) {
             drawing.patterns[id] = nil
             for l in drawing.layers.indices { drawing.layers[l].elements = drawing.layers[l].elements.map(stripped) }
         }
@@ -303,17 +303,18 @@ extension Editor {
     func brushGrip() -> (element: ElementID, point: Vec2)? {
         guard tool.isSelection, actionBar != nil, let (element, brush, stroke) = brushedElement, let path = element.contours.first,
               case let measure = PathMeasure(path), measure.length > 0 else { return nil }
-        var distance = stroke.start + (Double(stroke.first / 3) + 0.5 + brush.offset) * stroke.step
+        var distance = stroke.distance(ofTile: Double(stroke.first / 3) + 0.5 + brush.offset)
         if distance > measure.length { distance -= measure.length }
         return measure.place(at: distance / measure.length).map { (element.id, $0.point) }
     }
 
     private func dragBrush(_ element: Element, to point: Vec2) -> Element {
-        guard let stroke = geometry.brushed(element), stroke.step > 0, var brush = element.style?.stroke?.brush,
+        guard let stroke = geometry.brushed(element), var brush = element.style?.stroke?.brush,
               let path = element.contours.first, let near = path.nearest(to: point) else { return element }
         let measure = PathMeasure(path)
         let distance = measure.share(segment: near.segment, t: near.t) * measure.length
-        let offset = (distance - stroke.start) / stroke.step - 0.5
+        guard let tile = stroke.tile(at: distance) else { return element }
+        let offset = tile - 0.5
         brush.offset = offset - offset.rounded(.down)
         var result = element
         result.style?.stroke?.brush = brush
@@ -425,6 +426,8 @@ extension Editor {
         tool = .select
         finishPenPath()
         cancelGesture()
+        focus = nil
+        guideLayout = nil
         let layerID = drawing.makeLayerID()
         var layer = InkLayer(id: layerID, name: tile.name, highlightColor: Drawing.highlightColor(at: 0))
         layer.editsPattern = id
@@ -451,6 +454,7 @@ extension Editor {
         tool = .select
         finishPenPath()
         cancelGesture()
+        focus = nil
         syncTile()
         restoreFill(after: edit)
         tileEdit = nil

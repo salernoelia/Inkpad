@@ -83,6 +83,24 @@ import Testing
         #expect(zip(heights, heights.dropFirst()).allSatisfy { $0 > $1 })
     }
 
+    @Test func unbentTilesFollowTheirSize() throws {
+        let profile = WidthProfile([.init(0, 1), .init(0.5, 3), .init(1, 1)])
+        let element = line(.line(from: .zero, to: Vec2(600, 0)), profile: profile) { $0.bends = false }
+        let stroke = try #require(geometry().brushed(element))
+        let boxes = stroke.elements.map { $0.contours[0].bounds! }
+        for (a, b) in zip(boxes, boxes.dropFirst()) {
+            // Side by side, with neither a gap nor an overlap to speak of.
+            #expect(abs(b.minX - a.maxX) < 0.12 * max(a.width, b.width))
+        }
+        for i in 0..<stroke.first {
+            let distance = stroke.distance(ofTile: Double(i) + 0.5)
+            #expect(abs(distance - boxes[i].midX) < 0.01)
+            #expect(abs(stroke.tile(at: distance)! - Double(i) - 0.5) < 1e-6)
+        }
+        // A line that thins out to nothing still has an end.
+        #expect(geometry().brushed(line(.line(from: .zero, to: Vec2(600, 0)), profile: WidthPreset.taperEnd.profile) { $0.bends = false })!.total < 200)
+    }
+
     @Test func thereIsALimit() throws {
         let stroke = try #require(geometry().brushed(line(.line(from: .zero, to: Vec2(20_000, 0)))))
         #expect(stroke.shown == PathBrush.limit && stroke.total == 1000)

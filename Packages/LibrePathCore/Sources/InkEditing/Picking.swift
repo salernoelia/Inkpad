@@ -19,7 +19,7 @@ public enum PickPart: Hashable, Sendable {
 }
 
 public struct Pick: Hashable, Sendable {
-    /// The top-level element.
+    /// The top-level element, or the part of the focused group.
     public var element: ElementID
     /// The innermost element under the point; equals `element` outside groups.
     public var leaf: ElementID
@@ -201,7 +201,8 @@ extension Editor {
     func pickElement(at point: Vec2, excluding: Set<ElementID> = [], tolerance override: Double? = nil) -> Pick? {
         let reach = (override ?? Self.tolerance) / viewScale
         let geometry = self.geometry
-        for layer in editableLayers.reversed() {
+        let layers = editableLayers
+        for layer in layers.reversed() {
             for element in layer.elements.reversed() where !excluding.contains(element.id) {
                 guard let bounds = boundsCache.bounds(of: element, geometry: geometry).painted,
                       bounds.expanded(by: reach).contains(point) else { continue }
@@ -209,6 +210,12 @@ extension Editor {
                     return Pick(element: element.id, leaf: hit.leaf, part: hit.part)
                 }
             }
+        }
+        // Inside a mirror or repeat its copies stand for what they are of.
+        if !isUnfolded, let group = focus.flatMap({ drawing.find($0) }), group.replicator != nil,
+           let hit = hit(group, at: point, reach: reach, geometry: geometry),
+           let part = layers.flatMap(\.elements).first(where: { $0.find(hit.leaf) != nil }), !excluding.contains(part.id) {
+            return Pick(element: part.id, leaf: hit.leaf, part: hit.part)
         }
         return nil
     }

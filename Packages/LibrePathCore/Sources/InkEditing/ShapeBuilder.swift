@@ -224,7 +224,7 @@ extension Editor {
     /// Starts over when the shapes are no longer what was taken apart.
     func sanitizeShapeBuilder() {
         guard let session = shapeBuilder else { return }
-        if session.sources.contains(where: { source in drawing.position(of: source.id).map { flat(drawing[$0]) } != source }) {
+        if session.sources.contains(where: { source in drawing.find(source.id).map(flat) != source }) {
             shapeBuilder = nil
             preview = Preview()
             beginShapeBuilder()
@@ -243,7 +243,7 @@ extension Editor {
             next.replacements[source.id] = rest.isEmpty ? Element(id: source.id, content: .group([])) : Self.shape(source, with: rest)
         }
         next.additions = session.built.map(\.element)
-        preview = next
+        preview = grounded(next)
         change.dirty = Rect.union(change.dirty, previewBounds())
         change.selectionChanged = true
         change.toolStateChanged = true

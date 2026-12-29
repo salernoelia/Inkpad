@@ -253,7 +253,7 @@ public final class CanvasController {
     private func rebuildSnapshot() {
         tiles.snapshot = RenderSnapshot(drawing: editor.drawing, hidden: hidden,
                                         textEngine: editor.textEngine, areaEngine: editor.booleanEngine,
-                                        source: editor.sourceEdit, cache: imageCache)
+                                        source: editor.sourceEdit, focus: editor.focus, cache: imageCache)
     }
 
     // MARK: Changes
@@ -340,12 +340,18 @@ public final class CanvasController {
 
         // Moving, resizing and turning reuse one cached picture of the
         // original objects.
-        let rigid: Transform? = replaced.isEmpty ? nil
+        // Parts of a group move within it, which is another picture every time.
+        let rigid: Transform? = replaced.isEmpty || !replaced.isSubset(of: editor.selection.elements) ? nil
             : preview.transform ?? preview.offset.map { .translation($0) }
         let offsetting = rigid != nil
-        let elements: [Element] = offsetting
+        var elements: [Element] = offsetting
             ? editor.drawing.elements(withIDs: replaced)
             : editor.drawing.allElements.compactMap { preview.replacements[$0.id] } + preview.additions
+        if let focus = editor.focus {
+            // What is added has no place in the group yet.
+            let added = Set(preview.additions.map(\.id))
+            elements = elements.map { added.contains($0.id) ? $0 : $0.dimmed(around: focus) }
+        }
         let scale = targetPixelScale
         let next = Lift(elements: elements, offsetting: offsetting, scale: scale)
 
@@ -429,7 +435,9 @@ public final class CanvasController {
         case .down: editor.perform(.nudge(Vec2(0, step)))
         case .delete: editor.perform(.delete)
         case .enter:
-            if editor.traceSession != nil {
+            if editor.guideLayout != nil {
+                editor.finishGuideLayout()
+            } else if editor.traceSession != nil {
                 onTraceEnd?()
             } else if editor.simplifySession != nil {
                 editor.finishSimplifySession()
@@ -439,6 +447,8 @@ public final class CanvasController {
                 editor.closeEffectSession(apply: true)
             } else if editor.sourceEdit != nil {
                 editor.finishSourceEdit()
+            } else if editor.focus != nil, !editor.isDrawingWithPen {
+                editor.leaveFocus()
             } else if editor.tileEdit != nil, !editor.isDrawingWithPen {
                 editor.finishTileEdit()
             } else {
@@ -449,6 +459,8 @@ public final class CanvasController {
                 editor.endTextEditing()
             } else if editor.isDragging {
                 editor.pointer(.cancelled, PointerEvent(.zero))
+            } else if editor.guideLayout != nil {
+                editor.finishGuideLayout(apply: false)
             } else if editor.traceSession != nil {
                 editor.finishTraceSession(apply: false)
             } else if editor.simplifySession != nil {
@@ -461,6 +473,8 @@ public final class CanvasController {
                 editor.finishSourceEdit()
             } else if editor.isDrawingWithPen {
                 editor.finishPenPath()
+            } else if editor.focus != nil {
+                editor.leaveFocus()
             } else if editor.tileEdit != nil, editor.selection.isEmpty {
                 editor.finishTileEdit()
             } else {

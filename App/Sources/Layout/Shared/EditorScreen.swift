@@ -75,7 +75,7 @@ struct EditorScreen: View {
     }
 }
 
-/// A short confirmation, solid and edged like the floating bars.
+/// A short confirmation, on glass like the floating bars.
 private struct NoticePill: View {
     let text: String
     let symbol: String
@@ -85,8 +85,7 @@ private struct NoticePill: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 18)
             .frame(height: 40)
-            .background { Capsule().fill(.background).shadow(color: .black.opacity(0.14), radius: 12, y: 3) }
-            .overlay { Capsule().strokeBorder(.separator, lineWidth: 0.5) }
+            .glassEffect()
             .transition(.opacity)
     }
 }

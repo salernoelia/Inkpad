@@ -16,6 +16,8 @@ struct EffectsInspector: View {
     #else
     private static let rowHeight = 34.0
     #endif
+    /// How far a row's capsule reaches past its icon, which lines up with the heading.
+    private static let overhang = 10.0
 
     var body: some View {
         let effects = model.observe { $0.effectStack?.effects ?? [] }
@@ -23,6 +25,14 @@ struct EffectsInspector: View {
             HStack {
                 Text("Effects").font(.headline)
                 Spacer()
+                if !effects.isEmpty {
+                    Button("Apply Effects", systemImage: "checkmark.circle") { model.editor.applyEffects() }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .frame(minWidth: 32, minHeight: 32)
+                        .accessibilityHint("Turns the effects into ordinary outlines")
+                        .help("Apply Effects")
+                }
                 Button("Add Effect", systemImage: "plus") { adding = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -49,6 +59,7 @@ struct EffectsInspector: View {
                 .scrollDisabled(true)
                 .environment(\.defaultMinListRowHeight, Self.rowHeight)
                 .frame(height: Double(effects.count) * Self.rowHeight + 4)
+                .padding(.horizontal, -Self.overhang)
             }
         }
     }
@@ -89,8 +100,8 @@ struct EffectsInspector: View {
             .accessibilityLabel(effect.enabled ? Text("Hide effect") : Text("Show effect"))
         }
         .foregroundStyle(effect.enabled ? .primary : .secondary)
-        .padding(.leading, 10)
-        .padding(.trailing, 4)
+        .padding(.leading, Self.overhang)
+        .padding(.trailing, Self.overhang + 4)
         .frame(height: Self.rowHeight - 4)
         .background { if active { Capsule().fill(Color.accentColor.opacity(0.14)) } }
         .contentShape(Capsule())

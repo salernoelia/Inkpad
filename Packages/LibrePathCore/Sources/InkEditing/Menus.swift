@@ -6,7 +6,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
     case cut, copy, paste, delete
     case duplicate, duplicateInPlace, transformAgain, duplicateTransform
     case selectAll, selectLayer, selectNone
-    case group, ungroup, compound, releaseCompound, mask, releaseMask, expand, releaseCopies
+    case focus, group, ungroup, compound, releaseCompound, mask, releaseMask, expand, releaseCopies
     case forward, front, backward, back
     case alignLeft, alignCenter, alignRight, alignTop, alignMiddle, alignBottom
     case distributeH, distributeV, flipH, flipV
@@ -22,6 +22,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
     public var command: Command? {
         switch self {
         case .cut, .copy, .paste, .textOnPath, .editText, .hueSaturation, .colorBalance: nil
+        case .focus: nil
         case .delete: .delete
         case .duplicate: .duplicate
         case .duplicateInPlace: .duplicateInPlace
@@ -108,14 +109,14 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
     public var sections: [[MenuAction]] {
         let stacking: [MenuAction] = [.forward, .front, .backward, .back]
         let alignment: [MenuAction] = [.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom]
-        let objects: [MenuAction] = [.group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
+        let objects: [MenuAction] = [.focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
                                      .expand, .releaseCopies]
         let paths: [MenuAction] = [.simplify, .addAnchors, .join, .reverse, .outlineStroke]
         let effects: [MenuAction] = [.copyEffects, .pasteEffects, .expandEffects, .clearEffects]
         return switch self {
         case .objectBar:
             [[.traceImage], [.unite, .subtract, .intersect, .exclude, .cutShapes], [.textOnPath],
-             [.copy, .paste, .duplicate, .delete], [.group, .ungroup]]
+             [.copy, .paste, .duplicate, .delete], [.focus, .group, .ungroup]]
         case .pathBar:
             [[.selectAllAnchors], paths, [.delete]]
         case .pointBar:
@@ -124,7 +125,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         case .arrange:
             [stacking, alignment, [.distributeH, .distributeV, .flipH, .flipV]]
         case .more:
-            [[.cut], [.duplicateInPlace, .transformAgain, .duplicateTransform], Array(objects.dropFirst(2))]
+            [[.cut], [.duplicateInPlace, .transformAgain, .duplicateTransform], Array(objects.dropFirst(3))]
         case .path:
             [paths]
         case .text:
@@ -177,6 +178,7 @@ extension Editor {
         if let command = action.command { return canPerform(command) }
         return switch action {
         case .paste: true
+        case .focus: canFocus
         case .textOnPath: canPlaceTextOnPath
         case .editText: selection.count == 1 && selectedElements.first?.hasEditableText == true
         case .hueSaturation, .colorBalance: selectionHasColor
@@ -209,6 +211,8 @@ extension Editor {
             perform(command)
         } else if action == .textOnPath {
             requestTextOnPath()
+        } else if action == .focus {
+            focusOnSelection()
         } else if action == .editText, isAvailable(.editText), let id = selection.elements.first {
             beginTextEditing(id)
         }

@@ -7,7 +7,7 @@ extension Editor {
     public func addLayer() {
         guard tileEdit == nil else { return }
         finishPenPath()
-        edit("Add Layer") {
+        edit("Add Layer", everywhere: true) {
             let id = drawing.makeLayerID()
             let layer = InkLayer(id: id, name: drawing.uniqueLayerName(),
                                  highlightColor: Drawing.highlightColor(at: drawing.layers.count))
@@ -21,7 +21,7 @@ extension Editor {
     public func deleteLayer(_ id: LayerID) {
         guard canDeleteLayer, let index = drawing.layerIndex(id) else { return }
         finishPenPath()
-        edit("Delete Layer") {
+        edit("Delete Layer", everywhere: true) {
             drawing.layers.remove(at: index)
             if drawing.activeLayerID == id {
                 drawing.activeLayerID = drawing.layers[min(index, drawing.layers.count - 1)].id
@@ -32,7 +32,7 @@ extension Editor {
     public func duplicateLayer(_ id: LayerID) {
         guard tileEdit == nil, let index = drawing.layerIndex(id) else { return }
         finishPenPath()
-        edit("Duplicate Layer") {
+        edit("Duplicate Layer", everywhere: true) {
             var copy = drawing.layers[index]
             copy.id = drawing.makeLayerID()
             copy.name = copy.name + " copy"
@@ -47,7 +47,7 @@ extension Editor {
     public func moveLayer(from source: Int, to destination: Int) {
         guard tileEdit == nil, drawing.layers.indices.contains(source), drawing.layers.indices.contains(destination),
               source != destination else { return }
-        edit("Reorder Layers") {
+        edit("Reorder Layers", everywhere: true) {
             let layer = drawing.layers.remove(at: source)
             drawing.layers.insert(layer, at: destination)
         }
@@ -55,7 +55,7 @@ extension Editor {
 
     private func modifyLayer(_ id: LayerID, _ name: String, _ body: (inout InkLayer) -> Void) {
         guard let index = drawing.layerIndex(id) else { return }
-        edit(name) { body(&drawing.layers[index]) }
+        edit(name, everywhere: true) { body(&drawing.layers[index]) }
     }
 
     public func renameLayer(_ id: LayerID, to name: String) {
@@ -88,8 +88,11 @@ extension Editor {
         let before = snapshot
         drawing.activeLayerID = id
         // Choosing a layer is navigation, not an edit worth undoing.
+        let left = sanitizeFocus()
         sanitizeSelection()
-        notify(changes(from: before))
+        var change = changes(from: before)
+        change.formUnion(left)
+        notify(change)
     }
 
     /// Moves the selected objects onto another layer, keeping their order.
@@ -105,12 +108,36 @@ extension Editor {
 
     // MARK: Document
 
-    public func setSize(_ size: Size2) {
+    /// With `scalingArtwork` everything on the page grows or shrinks along, lines, guides and
+    /// grid included. On a page of other proportions it is made to fit, in the middle.
+    public func setSize(_ size: Size2, scalingArtwork: Bool = false) {
         guard size.width.isFinite, size.height.isFinite else { return }
         let clamp = { min(Drawing.maximumDimension, max(Drawing.minimumDimension, $0)) }
-        edit("Resize Document") {
-            drawing.size = Size2(clamp(size.width), clamp(size.height))
+        let old = drawing.size, new = Size2(clamp(size.width), clamp(size.height))
+        let factor = min(new.width / old.width, new.height / old.height)
+        let scales = scalingArtwork && tileEdit == nil && factor != 1 && factor.isFinite && factor > 0
+        if scales {
+            finishPenPath()
+            cancelGesture()
+            finishSimplifySession()
+            finishTraceSession()
+            finishShapeBuilder()
+            finishEffectSession()
+            finishReplicaSession()
+            liveShape = nil
         }
+        edit("Resize Document", everywhere: true) {
+            drawing.size = new
+            guard scales else { return }
+            let t = Transform.scale(factor, factor).concatenating(.translation(
+                (new.width - old.width * factor) / 2, (new.height - old.height * factor) / 2))
+            for i in drawing.layers.indices { drawing.layers[i].elements = drawing.layers[i].elements.map { $0.scaled(t) } }
+            drawing.settings.guides = drawing.settings.guides?.map { guide in
+                RulerGuide(guide.axis, at: guide.axis.position(of: t.apply(Vec2(guide.position, guide.position))))
+            }
+            drawing.settings.gridSpacing = max(1, drawing.settings.gridSpacing * factor)
+        }
+        sanitizeReplicaState()
     }
 
     /// The page chosen for a new drawing. It changes the document, so that it

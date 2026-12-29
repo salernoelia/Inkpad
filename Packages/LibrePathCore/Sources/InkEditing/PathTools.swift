@@ -331,11 +331,11 @@ extension Drawing {
             guard var children = element.children else { return false }
             if let i = children.firstIndex(where: { $0.id == id }) {
                 children.insert(new, at: i + 1)
-                element.content = .group(children)
+                element.setChildren(children)
                 return true
             }
             for i in children.indices where visit(&children[i]) {
-                element.content = .group(children)
+                element.setChildren(children)
                 return true
             }
             return false

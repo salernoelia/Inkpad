@@ -61,7 +61,7 @@ extension Editor {
                 }
             }
         }
-        for layer in drawing.workingLayers where layer.visible {
+        for layer in reachableLayers where layer.visible {
             for element in layer.elements { visit(element, owner: element.id) }
         }
         return AreaSearch(finder: RegionFinder(lines: lines, flatness: min(0.1, 0.25 / viewScale)), owners: owners)
