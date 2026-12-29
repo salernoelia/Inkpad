@@ -1,19 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
-    "“%@” could not be imported." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ konnte nicht importiert werden."
-          }
-        }
-      }
-    },
+    "" : {},
     "%@ (%@)" : {
       "localizations" : {
         "de" : {
@@ -90,6 +78,7 @@
         }
       }
     },
+    "%lld×" : {},
     "0" : {
       "localizations" : {
         "de" : {
@@ -1536,6 +1525,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mittellinien"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen …"
           }
         }
       }
@@ -5247,6 +5246,16 @@
         }
       }
     },
+    "No Results" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Treffer"
+          }
+        }
+      }
+    },
     "Noise size" : {
       "localizations" : {
         "de" : {
@@ -6980,6 +6989,26 @@
         }
       }
     },
+    "Search tools and actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge und Aktionen suchen"
+          }
+        }
+      }
+    },
+    "Search Tools and Actions…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge und Aktionen suchen …"
+          }
+        }
+      }
+    },
     "Select" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8323,6 +8352,16 @@
         }
       }
     },
+    "Tool" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeug"
+          }
+        }
+      }
+    },
     "Trace Image" : {
       "localizations" : {
         "de" : {
@@ -8844,6 +8883,16 @@
         }
       }
     },
+    "Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        }
+      }
+    },
     "X" : {
       "localizations" : {
         "de" : {
@@ -8910,6 +8959,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An Fenster anpassen"
+          }
+        }
+      }
+    },
+    "“%@” could not be imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht importiert werden."
           }
         }
       }
