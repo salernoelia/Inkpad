@@ -7,9 +7,43 @@ import UniformTypeIdentifiers
 /// The canvas with its rulers and drop target, shared by both layouts.
 struct CanvasArea: View {
     let model: EditorModel
+    /// Where what is clear of the toolbar begins, in the canvas.
+    @State private var origin = Vec2.zero
+
+    private nonisolated static let space = "canvasArea"
 
     var body: some View {
         let settings = model.observe { $0.drawing.settings }
+        let rulers = model.showsRulers
+        ZStack {
+            canvas
+                .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named(Self.space)).origin } action: {
+                    origin = Vec2(-$0.x, -$0.y)
+                }
+                // On touch it runs on under the toolbar and to the edges.
+                #if os(iOS)
+                .ignoresSafeArea()
+                #endif
+            if rulers {
+                Rulers(canvas: model.canvas, unit: settings.units, guides: model.observe { $0.rulerGuides },
+                       origin: origin)
+                    #if os(iOS)
+                    .ignoresSafeArea(.container, edges: [.bottom, .trailing])
+                    #endif
+            }
+        }
+        .coordinateSpace(.named(Self.space))
+        .overlay(alignment: .topTrailing) {
+            TilePill(model: model)
+                .padding(.top, 8 + (rulers ? Rulers.thickness : 0))
+                .padding(.trailing, 12)
+        }
+        .onChange(of: origin + (rulers ? Vec2(Rulers.thickness, Rulers.thickness) : .zero), initial: true) {
+            model.canvas.rulerInset = $1
+        }
+    }
+
+    private var canvas: some View {
         ZStack {
             Color.canvasSurround
             #if os(iOS)
@@ -17,14 +51,8 @@ struct CanvasArea: View {
             #else
             CanvasView(controller: model.canvas, menuProvider: { ContextMenu.menu(for: model) })
             #endif
-            // Straight rulers cannot measure a turned page.
-            if settings.rulersVisible, model.canvas.viewport.rotation == 0 {
-                Rulers(canvas: model.canvas, unit: settings.units)
-            }
         }
-        #if os(iOS)
-        .overlay(alignment: .bottomTrailing) { StraightenButton(canvas: model.canvas) }
-        #endif
+        .overlay(alignment: .topLeading) { EffectGrips(model: model) }
         .onDrop(of: [.image, .svg, .fileURL, .plainText], isTargeted: nil) { providers, location in
             drop(providers, at: model.canvas.viewport.toDocument(Vec2(location.x, location.y)))
         }
@@ -56,7 +84,7 @@ struct CanvasArea: View {
 
 #if os(iOS)
 /// How far the canvas is turned, there while it is; a tap puts it upright.
-private struct StraightenButton: View {
+struct StraightenButton: View {
     let canvas: CanvasController
 
     var body: some View {
@@ -77,12 +105,18 @@ private struct StraightenButton: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .padding(20)
             .accessibilityLabel("Straighten canvas")
         }
     }
 }
 #endif
+
+extension EditorModel {
+    /// Straight rulers cannot measure a turned page.
+    var showsRulers: Bool {
+        observe { $0.drawing.settings.rulersVisible } && canvas.viewport.rotation == 0
+    }
+}
 
 extension Color {
     /// The area around the page.

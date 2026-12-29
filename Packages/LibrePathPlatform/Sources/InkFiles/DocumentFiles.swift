@@ -51,7 +51,7 @@ public enum DocumentFiles {
 
     public static func svg(_ drawing: Drawing, compressed: Bool = false,
                            textEngine: any TextLayoutEngine = CoreTextLayoutEngine()) throws -> Data {
-        let data = SVGExporter(textEngine: textEngine).export(drawing)
+        let data = SVGExporter(textEngine: textEngine, areaEngine: CGPathBooleanEngine()).export(drawing)
         return compressed ? try Zip.gzip(data) : data
     }
 

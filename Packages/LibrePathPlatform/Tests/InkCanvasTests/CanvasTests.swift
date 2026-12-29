@@ -110,6 +110,24 @@ import Testing
 }
 
 @MainActor @Suite struct CanvasControllerTests {
+    @Test func returnAndEscapeCloseAPattern() {
+        let editor = Editor(drawing: Drawing(size: Size2(400, 400)))
+        let controller = CanvasController(editor: editor)
+        controller.setViewSize(Size2(800, 600))
+        let before = controller.viewport
+        for key in [CanvasKey.enter, .escape] {
+            editor.editPattern(PatternID("preset.dots"))
+            #expect(controller.viewport != before)
+            controller.handle(key)
+            #expect(editor.tileEdit == nil && controller.viewport == before)
+        }
+        // Escape first lets go of what is selected.
+        editor.editPattern(PatternID("preset.dots"))
+        editor.perform(.selectAll)
+        controller.handle(.escape)
+        #expect(editor.tileEdit != nil && editor.selection.isEmpty)
+    }
+
     /// Windows pass through small sizes while they are first laid out.
     @Test func turningKeepsThePointUnderTheFingers() {
         var viewport = Viewport(scale: 2, offset: Vec2(40, 10), size: Size2(800, 600))
@@ -128,6 +146,23 @@ import Testing
 
         viewport.fit(Rect(x: 0, y: 0, width: 100, height: 100))
         #expect(viewport.rotation == 0)
+    }
+
+    @Test func aTurnFollowsTheFingersOnceItHasBegun() {
+        var twist = Twist()
+        #expect(twist.turn(to: 0.1, spread: 300) == nil)
+        let first = twist.turn(to: 0.3, spread: 300)!
+        #expect(abs(first - (0.3 - Twist.slack)) < 1e-9)
+        let next = twist.turn(to: 0.5, spread: 300)!
+        #expect(abs(next - first - 0.2) < 1e-9)
+    }
+
+    @Test func fingersPinchedTogetherDoNotSpinTheCanvas() {
+        var twist = Twist()
+        #expect(twist.turn(to: 2, spread: 40) == nil)
+        // Spreading again carries on from where the fingers are now.
+        let turned = twist.turn(to: 2.3, spread: 300)!
+        #expect(abs(turned - (0.3 - Twist.slack)) < 1e-9)
     }
 
     @Test func nearlySquareAnglesSnap() {
@@ -211,6 +246,33 @@ import Testing
         let after = color(controller, atDocument: Vec2(70, 260))
         #expect(after.r > 200 && after.g < 60)
         #expect(color(controller, atDocument: Vec2(70, 60)).g > 240)
+    }
+
+    @Test func theOriginalShowsOverItsGhost() {
+        let controller = setUp()
+        let editor = controller.editor
+        let id = editor.drawing.allElements[0].id
+        editor.select([id])
+        editor.tool = .warp
+        // Pulled down by a corner, so that the result reaches further.
+        editor.setEffect(.envelope(Envelope(columns: 1, rows: 1)))
+        var mesh = Envelope(columns: 1, rows: 1)
+        for i in mesh.points.indices { mesh.points[i] += Vec2(0, 2) }
+        editor.setEffect(.envelope(mesh))
+        editor.closeEffectSession(apply: true)
+        let height = editor.drawing.allElements[0].path!.bounds!.height
+        let old = Vec2(100, 80), moved = old + Vec2(0, 2 * height)
+        #expect(color(controller, atDocument: old).g > 240)
+        #expect(color(controller, atDocument: moved).g < 60)
+        editor.editSource(id)
+        #expect(color(controller, atDocument: old).g < 60)
+        // The result is only a faint picture now, which the reader above skips.
+        let ops = controller.tiles.snapshot?.displayList(covering: Rect(x: 0, y: 0, width: 400, height: 400)).ops ?? []
+        #expect(ops.contains { if case .pushGroup(let opacity, _, _, _) = $0 { opacity == 0.3 } else { false } })
+        #expect(color(controller, atDocument: moved).g > 240)
+        editor.finishSourceEdit()
+        #expect(color(controller, atDocument: old).g > 240)
+        #expect(color(controller, atDocument: moved).g < 60)
     }
 
     @Test func zoomingChangesResolutionWhenFarEnough() {

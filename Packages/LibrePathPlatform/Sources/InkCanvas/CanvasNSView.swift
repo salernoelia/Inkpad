@@ -243,7 +243,7 @@ public final class CanvasNSView: NSView, NSTextViewDelegate {
 
     private var cursor: NSCursor {
         switch controller.editor.tool {
-        case .select, .groupSelect: .arrow
+        case .select, .lassoSelect, .lineSelect, .directSelect: .arrow
         case .text: .iBeam
         default: .crosshair
         }

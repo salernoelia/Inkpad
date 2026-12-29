@@ -1,3 +1,4 @@
+import InkEditing
 import SwiftUI
 
 /// Buttons for a list of commands, for use in menus and toolbars.
@@ -33,6 +34,62 @@ struct CommandMenuContent: View {
         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
             if index > 0 { Divider() }
             CommandButtons(commands: group, model: model, withShortcuts: withShortcuts)
+        }
+    }
+}
+
+/// A menu as the editor lays it out: what applies now, and its own menus.
+struct ActionMenuContent: View {
+    let menu: ActionMenu
+    let model: EditorModel
+
+    var body: some View {
+        let groups = model.observe { $0.sections(of: menu) }.map(CommandRegistry.make)
+        CommandMenuContent(groups: groups, model: model)
+        let submenus = menu.submenus.filter { submenu in model.observe { $0.offers(submenu) } }
+        if !submenus.isEmpty {
+            Divider()
+            ForEach(submenus, id: \.self) { submenu in
+                Menu {
+                    // Erased, as a view cannot be typed in terms of itself.
+                    AnyView(ActionMenuContent(menu: submenu, model: model))
+                } label: {
+                    Label {
+                        Text(submenu.title)
+                    } icon: {
+                        Image(systemName: submenu.symbol)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension ActionMenu {
+    var title: LocalizedStringResource {
+        switch self {
+        case .objectBar, .pathBar, .pointBar, .context: "Actions"
+        case .arrange: "Arrange"
+        case .more, .pointMore, .overflow: "More"
+        case .path: "Path"
+        case .text: "Text"
+        case .color: "Color"
+        case .effects: "Effects"
+        case .pointArrange: "Align"
+        case .add: "Add"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .objectBar, .pathBar, .pointBar, .context, .more, .pointMore, .overflow: "ellipsis"
+        case .arrange: "square.3.layers.3d"
+        case .path: "point.topleft.down.to.point.bottomright.curvepath"
+        case .text: "textformat"
+        case .color: "paintpalette"
+        case .effects: "flag"
+        case .pointArrange: "align.horizontal.left"
+        case .add: "plus"
         }
     }
 }

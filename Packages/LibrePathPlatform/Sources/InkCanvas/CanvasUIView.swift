@@ -23,7 +23,7 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     /// The canvas angle when the fingers started turning, and how far they
     /// went before it was clear that they meant to.
     private var turnStart = 0.0
-    private var turnSlack: Double?
+    private var twist = Twist()
     private lazy var alignment = UICanvasFeedbackGenerator(view: self)
 
     public init(controller: CanvasController) {
@@ -41,6 +41,10 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         rotationRecognizer = UIRotationGestureRecognizer(target: self, action: #selector(rotate))
         for recognizer in [panRecognizer!, pinchRecognizer!, rotationRecognizer!] as [UIGestureRecognizer] {
             recognizer.delegate = self
+            // Only fingers and trackpads move the canvas. A Pencil beside a
+            // resting finger would otherwise swing it round.
+            recognizer.allowedTouchTypes = [UITouch.TouchType.direct, .indirect, .indirectPointer]
+                .map { NSNumber(value: $0.rawValue) }
             addGestureRecognizer(recognizer)
         }
         // Trackpad pointers and hovering Pencils.
@@ -265,6 +269,9 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
             if drawingTouch?.type == .pencil { return false }
         } else if !navigates(recognizer) {
             return true
+        } else if drawingTouch?.type == .pencil {
+            // The other hand resting on the screen is not a gesture.
+            return false
         }
         return drawingTouch == nil || travel < 24
     }
@@ -301,13 +308,17 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         switch recognizer.state {
         case .began:
             turnStart = controller.viewport.rotation
-            turnSlack = nil
+            twist = Twist()
         case .changed:
-            let turned = Double(recognizer.rotation)
-            // Fingers that only pinch or pan always wobble a little.
-            if turnSlack == nil, abs(turned) > .pi / 24 { turnSlack = turned }
-            guard let turnSlack else { return }
-            let angle = Viewport.snapped(turnStart + turned - turnSlack)
+            // A trackpad reports no touches to measure between.
+            let spread: Double = switch recognizer.numberOfTouches {
+            case 0: .infinity
+            case 1: 0
+            default: Vec2(recognizer.location(ofTouch: 0, in: self))
+                    .distance(to: Vec2(recognizer.location(ofTouch: 1, in: self)))
+            }
+            guard let turned = twist.turn(to: Double(recognizer.rotation), spread: spread) else { return }
+            let angle = Viewport.snapped(turnStart + turned)
             let location = recognizer.location(in: self)
             let square = angle.remainder(dividingBy: .pi / 2) == 0
             if square, controller.viewport.rotation.remainder(dividingBy: .pi / 2) != 0 {

@@ -17,18 +17,32 @@ public final class Editor {
             finishPenPath()
             cancelGesture()
             var change = ChangeSet()
+            swapAreaFill(leaving: oldValue)
+            // Object pointers have nothing to do with single points.
+            if tool.selectsObjects { selection.nodes = [] }
             change.selectionChanged = true
             notify(change)
             beginReplicaSession()
+            if tool == .warp { beginEffectSession() }
         }
     }
     public var options = ToolOptions() {
         didSet { if options != oldValue { reshapeLiveShape() } }
     }
     var liveShape: LiveShape?
+    var areaSearch: AreaSearch?
+    /// The fill to go back to after filling areas in a stand-in colour.
+    var fillBeforeArea: (saved: Fill?, standIn: Fill)?
     public internal(set) var replicaSession: ReplicaSession?
     public internal(set) var guide: SymmetryGuide?
     public internal(set) var tileEdit: TileEdit?
+    public internal(set) var guideDrag: GuideDrag?
+    /// Whether a guide line let go of at a point goes back into its ruler.
+    public var discardsGuide: ((RulerGuide.Axis, Vec2) -> Bool)?
+    public internal(set) var effectSession: EffectSession?
+    /// An object with effects whose own outlines are being edited.
+    public internal(set) var sourceEdit: ElementID?
+    public internal(set) var copiedEffects: EffectStack?
     var textSession: TextSession?
     /// A text box waiting to be told which path to run along.
     public internal(set) var textAwaitingPath: ElementID?
@@ -91,7 +105,16 @@ public final class Editor {
         }
     }
 
-    public var geometry: ElementGeometry { ElementGeometry(drawing: drawing, textEngine: textEngine) }
+    /// What is being worked on: the page, or the one tile of a pattern.
+    public var canvasBounds: Rect {
+        tileEdit.map { Rect(origin: .zero, size: $0.size) } ?? drawing.bounds
+    }
+
+    public var geometry: ElementGeometry {
+        var result = ElementGeometry(drawing: drawing, textEngine: textEngine, areaEngine: booleanEngine)
+        result.source = sourceEdit
+        return result
+    }
 
     /// Replaces the document, for instance after it was reverted on disk.
     public func load(_ drawing: Drawing) {
@@ -100,6 +123,9 @@ public final class Editor {
         replicaSession = nil
         guide = nil
         tileEdit = nil
+        guideDrag = nil
+        effectSession = nil
+        sourceEdit = nil
         textSession = nil
         textAwaitingPath = nil
         preview = Preview()
@@ -125,12 +151,20 @@ public final class Editor {
     public func undo() {
         cancelGesture()
         endTextEditing()
+        // What is still being set up goes before anything in the drawing does.
+        if effectSession?.touched == true {
+            cancelEffectSession()
+            resumeEffectSession()
+            return
+        }
+        cancelEffectSession()
         if undoManager.canUndo { undoManager.undo() }
     }
 
     public func redo() {
         cancelGesture()
         endTextEditing()
+        finishEffectSession()
         if undoManager.canRedo { undoManager.redo() }
     }
 
@@ -153,6 +187,8 @@ public final class Editor {
             register(before, name: name)
         }
         notify(change)
+        sanitizeEffectState()
+        refreshEffectPreview()
     }
 
     func register(_ before: Snapshot, name: String) {
@@ -179,12 +215,14 @@ public final class Editor {
         gesture = nil
         register(current, name: name)
         sanitizeReplicaState()
+        sanitizeEffectState()
         textSession = nil
         var change = changes(from: current)
         change.selectionChanged = true
         change.toolStateChanged = true
         notify(change)
         refreshReplicaPreview()
+        resumeEffectSession()
     }
 
     /// Groups continuous adjustments, such as dragging a slider, into one step.
@@ -271,7 +309,7 @@ public final class Editor {
     func sanitizeSelection() {
         guard !selection.isEmpty || !selection.nodes.isEmpty else { return }
         var valid: Set<ElementID> = []
-        for layer in drawing.layers where layer.isEditable
+        for layer in drawing.workingLayers where layer.isEditable
             && (!drawing.settings.isolateActiveLayer || layer.id == drawing.activeLayerID) {
             for element in layer.elements {
                 if selection.elements.contains(element.id) { valid.insert(element.id) }
@@ -297,7 +335,7 @@ public final class Editor {
 
     /// Whether anchors are drawn, and can be grabbed, for these elements.
     func showsAnchors(_ elements: [Element]) -> Bool {
-        elements.flatMap(leaves).reduce(0) { sum, leaf in
+        !tool.selectsObjects && elements.flatMap(leaves).reduce(0) { sum, leaf in
             sum + leaf.contours.reduce(0) { $0 + $1.nodes.count }
         } <= Self.anchorLimit
     }
@@ -346,7 +384,7 @@ public final class Editor {
 
     /// Layers whose contents can be touched.
     var editableLayers: [InkLayer] {
-        drawing.layers.filter {
+        drawing.workingLayers.filter {
             $0.isEditable && (!drawing.settings.isolateActiveLayer || $0.id == drawing.activeLayerID)
         }
     }

@@ -4,8 +4,10 @@ import SwiftUI
 extension ToolKind {
     var title: LocalizedStringResource {
         switch self {
-        case .select: "Select"
-        case .groupSelect: "Group Select"
+        case .select: "Rectangle Select"
+        case .lassoSelect: "Lasso Select"
+        case .lineSelect: "Line Select"
+        case .directSelect: "Point Select"
         case .pen: "Pen"
         case .addAnchor: "Add Anchor"
         case .scissors: "Scissors"
@@ -20,27 +22,31 @@ extension ToolKind {
         case .spiral: "Spiral"
         case .text: "Text"
         case .eyedropper: "Eyedropper"
+        case .areaFill: "Fill Area"
         case .scale: "Scale"
         case .rotate: "Rotate"
         case .mirror: "Mirror"
         case .repeating: "Repeat"
+        case .warp: "Warp"
         }
     }
 
-    /// SF Symbols has no pen nib, so the pen tool brings its own.
+    /// SF Symbols has no pen nib and no hollow pointer, so those two bring their own.
     var icon: Image {
-        self == .pen ? Image(symbol) : Image(systemName: symbol)
+        self == .pen || self == .directSelect ? Image(symbol) : Image(systemName: symbol)
     }
 
-    private var symbol: String {
+    var symbol: String {
         switch self {
         case .select: "cursorarrow"
-        case .groupSelect: "cursorarrow.and.square.on.square.dashed"
+        case .lassoSelect: "lasso"
+        case .lineSelect: "cursorarrow.motionlines"
+        case .directSelect: "pointer.outline"
         case .pen: "tool.nib"
         case .addAnchor: "plus.circle"
         case .scissors: "scissors"
         case .freehand: "pencil.tip"
-        case .closedFreehand: "lasso"
+        case .closedFreehand: "scribble"
         case .eraser: "eraser"
         case .rectangle: "rectangle"
         case .oval: "circle"
@@ -50,10 +56,12 @@ extension ToolKind {
         case .spiral: "hurricane"
         case .text: "textformat"
         case .eyedropper: "eyedropper"
+        case .areaFill: "drop.fill"
         case .scale: "arrow.up.left.and.arrow.down.right"
         case .rotate: "arrow.trianglehead.2.clockwise.rotate.90"
         case .mirror: "flip.horizontal"
         case .repeating: "square.grid.3x3"
+        case .warp: "flag"
         }
     }
 
@@ -61,7 +69,9 @@ extension ToolKind {
     var key: String? {
         switch self {
         case .select: "v"
-        case .groupSelect: "a"
+        case .lassoSelect: "q"
+        case .lineSelect: "w"
+        case .directSelect: "a"
         case .pen: "p"
         case .addAnchor: "+"
         case .scissors: "c"
@@ -71,24 +81,12 @@ extension ToolKind {
         case .oval: "l"
         case .text: "t"
         case .eyedropper: "i"
+        case .areaFill: "k"
         case .scale: "s"
         case .rotate: "r"
         case .mirror: "o"
+        case .warp: "b"
         default: nil
         }
     }
-
-    /// Tools that share one button.
-    static let groups: [[ToolKind]] = [
-        [.select, .groupSelect],
-        [.pen, .addAnchor],
-        [.freehand, .closedFreehand],
-        [.scissors],
-        [.eraser],
-        [.rectangle, .oval, .line, .polygon, .star, .spiral],
-        [.text],
-        [.eyedropper],
-        [.scale, .rotate],
-        [.mirror, .repeating],
-    ]
 }

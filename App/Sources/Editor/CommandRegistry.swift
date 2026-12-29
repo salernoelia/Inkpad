@@ -12,15 +12,16 @@ struct AppCommand: Identifiable {
     let isEnabled: @MainActor (EditorModel) -> Bool
     let perform: @MainActor (EditorModel) -> Void
 
-    /// A command the editor knows how to validate and run.
-    init(_ id: String, _ title: LocalizedStringResource, _ symbol: String, _ command: Command,
-         shortcut: KeyboardShortcut? = nil) {
-        self.id = id
+    /// An action of the editor's menus, which says when it applies. Without
+    /// `perform`, the editor carries it out.
+    init(_ action: MenuAction, _ title: LocalizedStringResource, _ symbol: String,
+         shortcut: KeyboardShortcut? = nil, perform: (@MainActor (EditorModel) -> Void)? = nil) {
+        id = action.rawValue
         self.title = title
         self.symbol = symbol
         self.shortcut = shortcut
-        isEnabled = { model in model.observe { $0.canPerform(command) } }
-        perform = { $0.perform(command) }
+        isEnabled = { model in model.observe { $0.isAvailable(action) } }
+        self.perform = perform ?? { $0.editor.run(action) }
     }
 
     init(_ id: String, _ title: LocalizedStringResource, _ symbol: String, shortcut: KeyboardShortcut? = nil,
@@ -35,120 +36,118 @@ struct AppCommand: Identifiable {
     }
 }
 
-private func command(_ key: KeyEquivalent, _ modifiers: EventModifiers = .command) -> KeyboardShortcut {
+private func keys(_ key: KeyEquivalent, _ modifiers: EventModifiers = .command) -> KeyboardShortcut {
     KeyboardShortcut(key, modifiers: modifiers)
 }
 
 @MainActor
 enum CommandRegistry {
     static let history = [
-        AppCommand("undo", "Undo", "arrow.uturn.backward", shortcut: command("z"),
+        AppCommand("undo", "Undo", "arrow.uturn.backward", shortcut: keys("z"),
                    isEnabled: { model in model.observe { $0.canUndo } }, perform: { $0.editor.undo() }),
-        AppCommand("redo", "Redo", "arrow.uturn.forward", shortcut: command("z", [.command, .shift]),
+        AppCommand("redo", "Redo", "arrow.uturn.forward", shortcut: keys("z", [.command, .shift]),
                    isEnabled: { model in model.observe { $0.canRedo } }, perform: { $0.editor.redo() }),
     ]
 
-    static let pasteboard = [
-        AppCommand("cut", "Cut", "scissors", shortcut: command("x"),
-                   isEnabled: { model in model.observe { !$0.selection.isEmpty } }, perform: { $0.cut() }),
-        AppCommand("copy", "Copy", "doc.on.doc", shortcut: command("c"),
-                   isEnabled: { model in model.observe { !$0.selection.isEmpty } }, perform: { $0.copy() }),
-        AppCommand("paste", "Paste", "doc.on.clipboard", shortcut: command("v"), perform: { $0.paste() }),
-        AppCommand("delete", "Delete", "trash", .delete),
-    ]
+    static let pasteboard = make([.cut, .copy, .paste, .delete])
+    static let duplication = make([.duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform])
+    static let selection = make([.selectAll, .selectLayer, .selectNone])
+    static let object = make([.group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
+                              .expand, .releaseCopies])
+    static let effects = make([.copyEffects, .pasteEffects, .expandEffects, .clearEffects])
+    static let stacking = make([.forward, .front, .backward, .back])
+    static let alignment = make([.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom])
+    static let distribution = make([.distributeH, .distributeV, .flipH, .flipV])
+    static let path = make([.smoothAnchors, .cornerAnchors, .connectAnchors, .mergeAnchors, .splitAtAnchor,
+                            .insertAnchor, .deleteAnchors, .selectAllAnchors, .addAnchors, .join, .reverse,
+                            .outlineStroke])
+    static let booleans = make([.unite, .subtract, .intersect, .exclude, .cutShapes])
+    static let text = make([.textOnPath, .editText, .outlines, .resetText])
+    static let color = make([.blendStack, .blendH, .blendV, .desaturate, .invert, .hueSaturation, .colorBalance])
 
-    static let duplication = [
-        AppCommand("duplicate", "Duplicate", "plus.square.on.square", .duplicate, shortcut: command("d", [.command, .shift])),
-        AppCommand("duplicateInPlace", "Duplicate in Place", "square.on.square", .duplicateInPlace),
-        AppCommand("transformAgain", "Transform Again", "repeat", .transformAgain, shortcut: command("d")),
-        AppCommand("duplicateTransform", "Duplicate and Transform Again", "repeat.circle", .duplicateAndTransformAgain,
-                   shortcut: command("d", [.command, .option])),
-    ]
+    static func make(_ actions: [MenuAction]) -> [AppCommand] {
+        actions.map(command)
+    }
 
-    static let selection = [
-        AppCommand("selectAll", "Select All", "checkmark.circle", .selectAll, shortcut: command("a")),
-        AppCommand("selectLayer", "Select All on Layer", "square.stack.3d.up", .selectAllOnActiveLayer,
-                   shortcut: command("a", [.command, .option])),
-        AppCommand("selectNone", "Select None", "circle.dashed", .selectNone, shortcut: command("a", [.command, .shift])),
-    ]
-
-    static let object = [
-        AppCommand("group", "Group", "square.on.square.squareshape.controlhandles", .group, shortcut: command("g")),
-        AppCommand("ungroup", "Ungroup", "square.on.square.dashed", .ungroup, shortcut: command("g", [.command, .shift])),
-        AppCommand("compound", "Make Compound Path", "circle.circle", .makeCompoundPath, shortcut: command("8")),
-        AppCommand("releaseCompound", "Release Compound Path", "circle.dashed.inset.filled", .releaseCompoundPath,
-                   shortcut: command("8", [.command, .option])),
-        AppCommand("mask", "Make Mask", "theatermasks", .makeMask, shortcut: command("7")),
-        AppCommand("releaseMask", "Release Mask", "theatermasks.fill", .releaseMask, shortcut: command("7", [.command, .option])),
-        AppCommand("expand", "Expand", "square.on.square.dashed", .expand),
-        AppCommand("releaseCopies", "Release Copies", "xmark.square", .releaseCopies),
-    ]
-
-    static let stacking = [
-        AppCommand("forward", "Bring Forward", "square.2.layers.3d.top.filled", .bringForward, shortcut: command("]")),
-        AppCommand("front", "Bring to Front", "square.3.layers.3d.top.filled", .bringToFront, shortcut: command("]", [.command, .shift])),
-        AppCommand("backward", "Send Backward", "square.2.layers.3d.bottom.filled", .sendBackward, shortcut: command("[")),
-        AppCommand("back", "Send to Back", "square.3.layers.3d.bottom.filled", .sendToBack, shortcut: command("[", [.command, .shift])),
-    ]
-
-    static let alignment = [
-        AppCommand("alignLeft", "Align Left", "align.horizontal.left", .align(.left)),
-        AppCommand("alignCenter", "Align Center", "align.horizontal.center", .align(.center)),
-        AppCommand("alignRight", "Align Right", "align.horizontal.right", .align(.right)),
-        AppCommand("alignTop", "Align Top", "align.vertical.top", .align(.top)),
-        AppCommand("alignMiddle", "Align Middle", "align.vertical.center", .align(.middle)),
-        AppCommand("alignBottom", "Align Bottom", "align.vertical.bottom", .align(.bottom)),
-    ]
-
-    static let distribution = [
-        AppCommand("distributeH", "Distribute Horizontally", "distribute.horizontal.center", .distribute(.horizontal)),
-        AppCommand("distributeV", "Distribute Vertically", "distribute.vertical.center", .distribute(.vertical)),
-        AppCommand("flipH", "Flip Horizontally", "arrow.left.and.right.righttriangle.left.righttriangle.right", .flip(.horizontal)),
-        AppCommand("flipV", "Flip Vertically", "arrow.up.and.down.righttriangle.up.righttriangle.down", .flip(.vertical)),
-    ]
-
-    static let path = [
-        AppCommand("addAnchors", "Add Anchors", "plus.circle", .addAnchors),
-        AppCommand("deleteAnchors", "Delete Anchors", "minus.circle", .deleteAnchors),
-        AppCommand("smoothAnchors", "Make Curve", "point.topleft.down.curvedto.point.bottomright.up", .smoothAnchors),
-        AppCommand("cornerAnchors", "Make Corner", "chevron.up", .cornerAnchors),
-        AppCommand("insertAnchor", "Add Point After", "plus", .insertAnchor),
-        AppCommand("splitAtAnchor", "Split at Point", "scissors", .splitAtAnchor),
-        AppCommand("join", "Join Paths", "link", .joinPaths, shortcut: command("j")),
-        AppCommand("reverse", "Reverse Path Direction", "arrow.left.arrow.right", .reversePathDirection),
-        AppCommand("outlineStroke", "Stroke to Shape", "circle.dotted.circle", .outlineStroke),
-    ]
-
-    static let booleans = [
-        AppCommand("unite", "Unite", "square.fill.on.square.fill", .combine(.union)),
-        AppCommand("intersect", "Intersect", "square.on.square.intersection.dashed", .combine(.intersection)),
-        AppCommand("subtract", "Subtract Front", "square.fill.on.square", .combine(.subtract)),
-        AppCommand("exclude", "Exclude", "square.on.square", .combine(.exclude)),
-        AppCommand("cutShapes", "Cut with Path", "square.split.diagonal", .cutWithFront),
-    ]
-
-    static let text = [
-        AppCommand("textOnPath", "Place Text on Path", "point.topleft.down.to.point.bottomright.curvepath",
-                   isEnabled: { model in model.observe { $0.canPlaceTextOnPath } },
-                   perform: { $0.editor.requestTextOnPath() }),
-        AppCommand("outlines", "Create Outlines", "character.textbox", .createTextOutlines),
-        AppCommand("resetText", "Reset Text Transform", "arrow.counterclockwise", .resetTextTransform),
-        AppCommand("editText", "Edit Text", "character.cursor.ibeam",
-                   isEnabled: { model in model.observe { $0.singleSelection?.hasEditableText == true } },
-                   perform: { if let id = $0.editor.singleSelection?.id { $0.editor.beginTextEditing(id) } }),
-    ]
-
-    static let color = [
-        AppCommand("blendStack", "Blend Back to Front", "square.stack.3d.down.right", .blendColors(.backToFront)),
-        AppCommand("blendH", "Blend Horizontally", "rectangle.split.3x1", .blendColors(.horizontal)),
-        AppCommand("blendV", "Blend Vertically", "rectangle.split.1x2", .blendColors(.vertical)),
-        AppCommand("desaturate", "Desaturate", "drop.halffull", .desaturate),
-        AppCommand("invert", "Invert Colors", "circle.lefthalf.filled", .invertColors),
-        AppCommand("hueSaturation", "Adjust Hue and Saturation…", "slider.horizontal.3",
-                   isEnabled: { model in model.observe { !$0.selection.isEmpty } }, perform: { $0.sheet = .hueSaturation }),
-        AppCommand("colorBalance", "Adjust Color Balance…", "dial.medium",
-                   isEnabled: { model in model.observe { !$0.selection.isEmpty } }, perform: { $0.sheet = .colorBalance }),
-    ]
+    /// The name, symbol and shortcut of an action. The switch is exhaustive, so
+    /// that a new action cannot go without them.
+    static func command(_ action: MenuAction) -> AppCommand {
+        switch action {
+        case .cut: AppCommand(action, "Cut", "scissors", shortcut: keys("x")) { $0.cut() }
+        case .copy: AppCommand(action, "Copy", "doc.on.doc", shortcut: keys("c")) { $0.copy() }
+        case .paste: AppCommand(action, "Paste", "doc.on.clipboard", shortcut: keys("v")) { $0.paste() }
+        case .delete: AppCommand(action, "Delete", "trash")
+        case .duplicate: AppCommand(action, "Duplicate", "plus.square.on.square", shortcut: keys("d", [.command, .shift]))
+        case .duplicateInPlace: AppCommand(action, "Duplicate in Place", "square.on.square")
+        case .transformAgain: AppCommand(action, "Transform Again", "repeat", shortcut: keys("d"))
+        case .duplicateTransform: AppCommand(action, "Duplicate Again", "repeat.circle",
+                                             shortcut: keys("d", [.command, .option]))
+        case .selectAll: AppCommand(action, "Select All", "checkmark.circle", shortcut: keys("a"))
+        case .selectLayer: AppCommand(action, "Select All on Layer", "square.stack.3d.up",
+                                      shortcut: keys("a", [.command, .option]))
+        case .selectNone: AppCommand(action, "Select None", "circle.dashed", shortcut: keys("a", [.command, .shift]))
+        case .group: AppCommand(action, "Group", "square.on.square.squareshape.controlhandles", shortcut: keys("g"))
+        case .ungroup: AppCommand(action, "Ungroup", "square.on.square.dashed", shortcut: keys("g", [.command, .shift]))
+        case .compound: AppCommand(action, "Make Compound Path", "circle.circle", shortcut: keys("8"))
+        case .releaseCompound: AppCommand(action, "Release Compound Path", "circle.dashed.inset.filled",
+                                          shortcut: keys("8", [.command, .option]))
+        case .mask: AppCommand(action, "Make Mask", "theatermasks", shortcut: keys("7"))
+        case .releaseMask: AppCommand(action, "Release Mask", "theatermasks.fill",
+                                      shortcut: keys("7", [.command, .option]))
+        case .expand: AppCommand(action, "Expand", "square.on.square.dashed")
+        case .releaseCopies: AppCommand(action, "Release Copies", "xmark.square")
+        case .copyEffects: AppCommand(action, "Copy Effects", "doc.on.doc")
+        case .pasteEffects: AppCommand(action, "Paste Effects", "doc.on.clipboard")
+        case .expandEffects: AppCommand(action, "Expand Effects", "square.on.square.dashed")
+        case .clearEffects: AppCommand(action, "Clear Effects", "xmark.square")
+        case .forward: AppCommand(action, "Bring Forward", "square.2.layers.3d.top.filled", shortcut: keys("]"))
+        case .front: AppCommand(action, "Bring to Front", "square.3.layers.3d.top.filled",
+                                shortcut: keys("]", [.command, .shift]))
+        case .backward: AppCommand(action, "Send Backward", "square.2.layers.3d.bottom.filled", shortcut: keys("["))
+        case .back: AppCommand(action, "Send to Back", "square.3.layers.3d.bottom.filled",
+                               shortcut: keys("[", [.command, .shift]))
+        case .alignLeft: AppCommand(action, "Align Left", "align.horizontal.left")
+        case .alignCenter: AppCommand(action, "Align Center", "align.horizontal.center")
+        case .alignRight: AppCommand(action, "Align Right", "align.horizontal.right")
+        case .alignTop: AppCommand(action, "Align Top", "align.vertical.top")
+        case .alignMiddle: AppCommand(action, "Align Middle", "align.vertical.center")
+        case .alignBottom: AppCommand(action, "Align Bottom", "align.vertical.bottom")
+        case .distributeH: AppCommand(action, "Space Horizontally", "distribute.horizontal.center")
+        case .distributeV: AppCommand(action, "Space Vertically", "distribute.vertical.center")
+        case .flipH: AppCommand(action, "Flip Horizontally", "arrow.left.and.right.righttriangle.left.righttriangle.right")
+        case .flipV: AppCommand(action, "Flip Vertically", "arrow.up.and.down.righttriangle.up.righttriangle.down")
+        case .smoothAnchors: AppCommand(action, "Make Curve", "point.topleft.down.curvedto.point.bottomright.up")
+        case .cornerAnchors: AppCommand(action, "Make Corner", "chevron.up")
+        case .connectAnchors: AppCommand(action, "Connect", "link")
+        case .mergeAnchors: AppCommand(action, "Merge Points", "arrow.triangle.merge")
+        case .splitAtAnchor: AppCommand(action, "Split at Point", "scissors")
+        case .insertAnchor: AppCommand(action, "Add Point", "plus")
+        case .deleteAnchors: AppCommand(action, "Delete Points", "minus.circle")
+        case .selectAllAnchors: AppCommand(action, "Select All Points", "circle.grid.2x2")
+        case .addAnchors: AppCommand(action, "Subdivide", "plus.circle")
+        case .join: AppCommand(action, "Join Paths", "link", shortcut: keys("j"))
+        case .reverse: AppCommand(action, "Reverse Path", "arrow.left.arrow.right")
+        case .outlineStroke: AppCommand(action, "Stroke to Shape", "circle.dotted.circle")
+        case .unite: AppCommand(action, "Unite", "square.fill.on.square.fill")
+        case .subtract: AppCommand(action, "Subtract Front", "square.fill.on.square")
+        case .intersect: AppCommand(action, "Intersect", "square.on.square.intersection.dashed")
+        case .exclude: AppCommand(action, "Exclude", "square.on.square")
+        case .cutShapes: AppCommand(action, "Cut with Path", "square.split.diagonal")
+        case .textOnPath: AppCommand(action, "Place Text on Path", "point.topleft.down.to.point.bottomright.curvepath")
+        case .editText: AppCommand(action, "Edit Text", "character.cursor.ibeam")
+        case .outlines: AppCommand(action, "Create Outlines", "character.textbox")
+        case .resetText: AppCommand(action, "Reset Text Transform", "arrow.counterclockwise")
+        case .blendStack: AppCommand(action, "Blend Back to Front", "square.stack.3d.down.right")
+        case .blendH: AppCommand(action, "Blend Horizontally", "rectangle.split.3x1")
+        case .blendV: AppCommand(action, "Blend Vertically", "rectangle.split.1x2")
+        case .desaturate: AppCommand(action, "Desaturate", "drop.halffull")
+        case .invert: AppCommand(action, "Invert Colors", "circle.lefthalf.filled")
+        case .hueSaturation: AppCommand(action, "Adjust Hue and Saturation…", "slider.horizontal.3") {
+            $0.sheet = .hueSaturation
+        }
+        case .colorBalance: AppCommand(action, "Adjust Color Balance…", "dial.medium") { $0.sheet = .colorBalance }
+        }
+    }
 
     private static func toggle(_ id: String, _ title: LocalizedStringResource, _ symbol: String,
                                _ path: WritableKeyPath<DrawingSettings, Bool> & Sendable,
@@ -159,28 +158,34 @@ enum CommandRegistry {
     }
 
     static let view = [
-        AppCommand("zoomIn", "Zoom In", "plus.magnifyingglass", shortcut: command("="), perform: { $0.zoomIn() }),
-        AppCommand("zoomOut", "Zoom Out", "minus.magnifyingglass", shortcut: command("-"), perform: { $0.zoomOut() }),
-        AppCommand("zoomFit", "Zoom to Fit", "arrow.up.left.and.down.right.magnifyingglass", shortcut: command("0"),
+        AppCommand("zoomIn", "Zoom In", "plus.magnifyingglass", shortcut: keys("="), perform: { $0.zoomIn() }),
+        AppCommand("zoomOut", "Zoom Out", "minus.magnifyingglass", shortcut: keys("-"), perform: { $0.zoomOut() }),
+        AppCommand("zoomFit", "Zoom to Fit", "arrow.up.left.and.down.right.magnifyingglass", shortcut: keys("0"),
                    perform: { $0.canvas.zoomToFit() }),
-        AppCommand("zoomActual", "Actual Size", "1.magnifyingglass", shortcut: command("1"),
+        AppCommand("zoomActual", "Actual Size", "1.magnifyingglass", shortcut: keys("1"),
                    perform: { $0.canvas.zoomToActualSize() }),
     ]
 
     static let viewOptions = [
-        toggle("outline", "Outline Mode", "square.dashed", \.outlineMode, shortcut: command("y")),
-        toggle("grid", "Show Grid", "grid", \.showGrid, shortcut: command("'")),
-        toggle("rulers", "Show Rulers", "ruler", \.rulersVisible, shortcut: command("r")),
-        toggle("snapGrid", "Snap to Grid", "squareshape.split.3x3", \.snapToGrid, shortcut: command("'", [.command, .shift])),
+        toggle("outline", "Outline Mode", "square.dashed", \.outlineMode, shortcut: keys("y")),
+        toggle("grid", "Show Grid", "grid", \.showGrid, shortcut: keys("'")),
+        toggle("rulers", "Show Rulers", "ruler", \.rulersVisible, shortcut: keys("r")),
+        toggle("showGuides", "Show Guides", "line.3.horizontal", \.showsGuides, shortcut: keys(";")),
+        toggle("snapGrid", "Snap to Grid", "squareshape.split.3x3", \.snapToGrid, shortcut: keys("'", [.command, .shift])),
         toggle("snapPoints", "Snap to Points", "smallcircle.filled.circle", \.snapToPoints),
         toggle("snapEdges", "Snap to Edges", "square.leftthird.inset.filled", \.snapToEdges),
-        toggle("guides", "Dynamic Guides", "squareshape.dashed.squareshape", \.dynamicGuides, shortcut: command("u")),
+        toggle("guides", "Dynamic Guides", "squareshape.dashed.squareshape", \.dynamicGuides, shortcut: keys("u")),
         toggle("isolate", "Isolate Active Layer", "square.3.layers.3d.middle.filled", \.isolateActiveLayer),
+    ]
+
+    static let guides = [
+        AppCommand("removeGuides", "Remove All Guides", "trash",
+                   isEnabled: { model in model.observe { $0.canRemoveGuides } }, perform: { $0.editor.removeGuides() }),
     ]
 
     /// Every command, for checks such as shortcut clashes.
     static var all: [AppCommand] {
-        history + pasteboard + duplication + selection + object + stacking + alignment + distribution
-            + path + booleans + text + color + view + viewOptions
+        history + pasteboard + duplication + selection + object + effects + stacking + alignment + distribution
+            + path + booleans + text + color + view + viewOptions + guides
     }
 }

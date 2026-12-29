@@ -23,6 +23,7 @@ extension Editor {
             return result
         }
 
+        appendRulerGuides(to: &result)
         let selection = displayedSelection
 
         var colors: [ElementID: InkColor] = [:]
@@ -46,14 +47,17 @@ extension Editor {
             }
         }
 
-        let showAnchors = showsAnchors(shown) && !tool.replicates
+        let showAnchors = showsAnchors(shown) && !tool.replicates && tool != .warp
+        // The cage stands for the objects inside it.
+        if effectSession != nil { shown = [] }
         for element in shown {
             let color = colors[element.id] ?? activeColor
-            appendOutline(element, color: color, geometry: geometry, to: &result)
+            appendOutline(painted(element), color: color, geometry: geometry, to: &result)
             guard showAnchors else { continue }
-            for leaf in leaves(element) {
+            for (leaf, placement) in placedLeaves(of: element.id) {
                 for (c, contour) in leaf.contours.enumerated() {
-                    for (n, node) in contour.nodes.enumerated() {
+                    for (n, source) in contour.nodes.enumerated() {
+                        guard let node = placement.place(source) else { continue }
                         let selected = selection.nodes.contains(NodeRef(element: leaf.id, contour: c, node: n))
                         if selected {
                             if node.hasInPoint { result.append(.controlHandle(node.inPoint, from: node.anchor, color)) }
@@ -63,6 +67,8 @@ extension Editor {
                     }
                 }
             }
+            // Settings of the plain object have no place on a bent one.
+            if isBent(element) { continue }
             switch element.content {
             case .text:
                 for point in textHandles(element) { result.append(.textHandle(point, color)) }
@@ -80,17 +86,19 @@ extension Editor {
         }
 
         appendReplica(to: &result)
+        appendEffectCage(to: &result)
         appendKeyTile(color: activeColor, to: &result)
 
         if let frame = transformFrame() {
-            let color = colors[frame.element] ?? activeColor
-            result.append(.controlHandle(frame.knob, from: frame.edge, color))
-            for corner in frame.corners { result.append(.textHandle(corner, color)) }
+            result.append(.quad(frame.corners, InkColor(red: 0.176, green: 0.373, blue: 0.937)))
+            result.append(.gradientAxis(frame.edge, frame.knob))
+            for point in frame.corners + frame.sides.map(\.1) { result.append(.grip(point)) }
+            result.append(.knob(frame.knob))
         }
 
         if gesture == nil, let id = hovered.element, !selection.contains(id), let element = drawing.find(id),
            let layer = drawing.layers.first(where: { $0.elements.contains { $0.find(id) != nil } }) {
-            appendOutline(element, color: layer.highlightColor, geometry: geometry, to: &result)
+            appendOutline(painted(element), color: layer.highlightColor, geometry: geometry, to: &result)
         }
         if let point = hovered.point, let color = hovered.color {
             result.append(.sample(point, color))
@@ -104,6 +112,8 @@ extension Editor {
             switch gesture.kind {
             case .marquee where gesture.moved:
                 result.append(.marquee(Rect(gesture.start, gesture.current)))
+            case .sweep(let points, _, _) where gesture.moved:
+                result.append(.lasso(points + [gesture.current], closed: tool == .lassoSelect))
             case .textBox where gesture.moved:
                 result.append(.marquee(Rect(gesture.start, gesture.current)))
             case .stroke(let points) where tool == .eraser:

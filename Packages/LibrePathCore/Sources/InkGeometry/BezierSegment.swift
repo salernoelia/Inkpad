@@ -306,7 +306,7 @@ public struct BezierSegment: Hashable, Sendable {
         return result
     }
 
-    static func lineIntersection(_ p: Vec2, _ p2: Vec2, _ q: Vec2, _ q2: Vec2) -> Vec2? {
+    public static func lineIntersection(_ p: Vec2, _ p2: Vec2, _ q: Vec2, _ q2: Vec2) -> Vec2? {
         let r = p2 - p
         let s = q2 - q
         let denom = r.cross(s)

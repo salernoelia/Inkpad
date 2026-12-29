@@ -133,6 +133,7 @@ import Testing
 
     @Test func draggingOneAnchorReshapesThePath() throws {
         let editor = makeEditor()
+        editor.tool = .directSelect
         let id = editor.rectangle(100, 100, 100, 100)
         editor.drag(Vec2(100, 100), Vec2(80, 70))
         let path = try #require(editor.drawing.find(id)?.path)
@@ -146,7 +147,7 @@ import Testing
         editor.tool = .oval
         editor.drag(Vec2(100, 100), Vec2(200, 200))
         let id = editor.elements[0].id
-        editor.tool = .select
+        editor.tool = .directSelect
         let top = Vec2(150, 100)
         editor.tap(top)
         let handle = editor.drawing.find(id)!.path!.nodes[1].outPoint
@@ -161,24 +162,85 @@ import Testing
         #expect(node.outPoint.y < top.y)
     }
 
-    @Test func groupSelectReachesInsideGroups() {
+    @Test func lassoTakesWhatItSurroundsAndNothingElse() {
+        let editor = makeEditor()
+        let inside = editor.rectangle(40, 40, 20, 20)
+        // Within the lasso's bounding box, but outside the triangle it draws.
+        editor.rectangle(150, 150, 20, 20)
+        editor.select([])
+        editor.tool = .lassoSelect
+        editor.drag(Vec2(0, 0), Vec2(0, 200), via: [Vec2(200, 0)])
+        #expect(editor.selection.elements == [inside])
+        #expect(editor.selection.nodes.isEmpty)
+    }
+
+    @Test func selectionLineTakesWhatItCrossesWithoutClosing() {
+        let editor = makeEditor()
+        let top = editor.rectangle(50, 0, 20, 20)
+        let right = editor.rectangle(180, 80, 40, 20)
+        // Surrounded if the line were closed into a lasso, but never crossed.
+        editor.rectangle(130, 40, 20, 20)
+        editor.select([])
+        editor.tool = .lineSelect
+        editor.pointer(.began, PointerEvent(Vec2(0, 10)))
+        editor.pointer(.moved, PointerEvent(Vec2(200, 10)))
+        editor.pointer(.ended, PointerEvent(Vec2(200, 140)))
+        #expect(editor.selection.elements == [top, right])
+        #expect(editor.selection.nodes.isEmpty)
+    }
+
+    @Test(arguments: [ToolKind.select, .lassoSelect, .lineSelect])
+    func draggingOverSeveralShapesOffersTheBooleans(tool: ToolKind) {
         let editor = makeEditor()
         let a = editor.rectangle(10, 10, 50, 50)
         let b = editor.rectangle(100, 10, 50, 50)
-        editor.select([a, b])
-        editor.perform(.group)
-        let group = editor.elements[0]
         editor.select([])
-        editor.tap(Vec2(30, 30))
-        #expect(editor.selection.elements == [group.id])
-        editor.tool = .groupSelect
+        editor.tool = tool
+        // Across the top edges, taking some anchors of neither shape whole.
+        editor.drag(Vec2(0, 0), Vec2(200, 20), via: [Vec2(0, 20), Vec2(200, 0)])
+        #expect(editor.selection.elements == [a, b])
+        #expect(editor.selection.nodes.isEmpty)
+        #expect(editor.canPerform(.combine(.union)))
+    }
+
+    @Test func boxingPartOfOnePathPicksItsPoints() {
+        let editor = makeEditor()
+        editor.tool = .directSelect
+        let id = editor.rectangle(100, 100, 100, 100)
         editor.select([])
-        editor.tap(Vec2(30, 30))
-        let child = group.children![0].id
-        #expect(editor.selection.elements == [child])
-        editor.drag(Vec2(35, 35), Vec2(35, 95))
-        #expect(editor.bounds(child).origin == Vec2(10, 70))
-        #expect(editor.bounds(group.children![1].id).origin == Vec2(100, 10))
+        editor.drag(Vec2(80, 80), Vec2(220, 120))
+        #expect(editor.selection.elements == [id])
+        #expect(editor.selection.nodes.count == 2)
+    }
+
+    @Test func aStrokeStartedOnAShapeCrossesItRatherThanDraggingIt() {
+        let editor = makeEditor()
+        let a = editor.rectangle(10, 10, 50, 50)
+        let b = editor.rectangle(100, 10, 50, 50)
+        editor.select([])
+        editor.tool = .lineSelect
+        editor.drag(Vec2(30, 30), Vec2(130, 30))
+        #expect(editor.selection.elements == [a, b])
+        #expect(editor.bounds(a).origin == Vec2(10, 10))
+
+        // Once selected, the same drag moves them.
+        editor.drag(Vec2(30, 30), Vec2(30, 90))
+        #expect(editor.bounds(a).origin == Vec2(10, 70))
+        #expect(editor.bounds(b).origin == Vec2(100, 70))
+    }
+
+    @Test func tappingWithAStrokeToolSelectsOneShape() {
+        let editor = makeEditor()
+        let a = editor.rectangle(10, 10, 50, 50)
+        let b = editor.rectangle(100, 10, 50, 50)
+        editor.select([a])
+        editor.tool = .lassoSelect
+        editor.tap(Vec2(120, 30))
+        #expect(editor.selection.elements == [b])
+        editor.tap(Vec2(30, 30), modifiers: .shift)
+        #expect(editor.selection.elements == [a, b])
+        editor.tap(Vec2(400, 400))
+        #expect(editor.selection.elements.isEmpty)
     }
 
     @Test func lockedAndHiddenLayersCannotBeTouched() {
@@ -207,6 +269,19 @@ import Testing
         #expect(editor.overlay().contains { if case .guide = $0 { true } else { false } })
         editor.pointer(.ended, PointerEvent(Vec2(38, 140)))
         #expect(abs(editor.bounds(moving).minX - 10) < 1e-9, "snapped to the other left edge")
+    }
+
+    @Test func theScaleToolGrowsOutwardAndNeverMirrors() {
+        let editor = makeEditor()
+        let id = editor.rectangle(100, 100, 100, 100)
+        editor.tool = .scale
+        // Straight across the pivot to the far side: same distance, same size.
+        editor.drag(Vec2(250, 150), Vec2(50, 150))
+        #expect(editor.bounds(id) == Rect(x: 100, y: 100, width: 100, height: 100))
+        // Starting almost on the pivot does not race away.
+        editor.drag(Vec2(151, 150), Vec2(181, 150))
+        #expect(editor.bounds(id).width < 160)
+        #expect(editor.bounds(id).width == editor.bounds(id).height)
     }
 
     @Test func scaleAndRotateAboutTheSelectionCentre() {

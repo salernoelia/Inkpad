@@ -162,6 +162,14 @@ struct SVGConverter {
             case "RulersVisible": result.rulersVisible = flag
             case "IsolateActiveLayer": result.isolateActiveLayer = flag
             case "OutlineMode": result.outlineMode = flag
+            case "Guides":
+                let guides = value.split(separator: " ").compactMap { word -> RulerGuide? in
+                    guard let axis: RulerGuide.Axis = word.first == "v" ? .vertical : word.first == "h" ? .horizontal : nil,
+                          let position = Double(word.dropFirst()) else { return nil }
+                    return RulerGuide(axis, at: position)
+                }
+                result.guides = ModelSanitizer.guides(guides)
+            case "GuidesHidden": result.showsGuides = !flag
             default: break
             }
         }

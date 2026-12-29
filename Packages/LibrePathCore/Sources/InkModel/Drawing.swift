@@ -76,6 +76,26 @@ public enum DocumentUnit: String, Hashable, Sendable, Codable, CaseIterable {
     }
 }
 
+/// A line across the page to line things up with.
+public struct RulerGuide: Hashable, Sendable, Codable {
+    public enum Axis: String, Hashable, Sendable, Codable {
+        /// Up and down, at a distance from the left edge.
+        case vertical
+        /// From side to side, at a distance from the top edge.
+        case horizontal
+
+        public func position(of point: Vec2) -> Double { self == .vertical ? point.x : point.y }
+    }
+
+    public var axis: Axis
+    public var position: Double
+
+    public init(_ axis: Axis, at position: Double) {
+        self.axis = axis
+        self.position = position
+    }
+}
+
 public struct DrawingSettings: Hashable, Sendable, Codable {
     public var units: DocumentUnit
     public var snapToPoints: Bool
@@ -87,6 +107,9 @@ public struct DrawingSettings: Hashable, Sendable, Codable {
     public var isolateActiveLayer: Bool
     public var outlineMode: Bool
     public var rulersVisible: Bool
+    /// Optional, like the next one, so that older files still open.
+    public var guides: [RulerGuide]?
+    public var guidesHidden: Bool?
     /// Set on a drawing just created, until its page has been chosen. It is
     /// saved with the file, because a new document may be reopened from disk
     /// before it is first shown.
@@ -106,6 +129,11 @@ public struct DrawingSettings: Hashable, Sendable, Codable {
         self.isolateActiveLayer = isolateActiveLayer
         self.outlineMode = outlineMode
         self.rulersVisible = rulersVisible
+    }
+
+    public var showsGuides: Bool {
+        get { guidesHidden != true }
+        set { guidesHidden = newValue ? nil : true }
     }
 }
 
@@ -185,6 +213,21 @@ public struct Drawing: Hashable, Sendable {
     }
 
     public var bounds: Rect { Rect(origin: .zero, size: size) }
+
+    /// The layers that show and can be touched: all of them, or only the
+    /// passing one while a pattern is edited.
+    public var workingLayers: [InkLayer] {
+        layers.last { $0.editsPattern != nil }.map { [$0] } ?? layers
+    }
+
+    /// The drawing without the passing layer of a pattern being edited.
+    public var finished: Drawing {
+        guard layers.contains(where: { $0.editsPattern != nil }) else { return self }
+        var result = self
+        result.layers.removeAll { $0.editsPattern != nil }
+        if result.layerIndex(activeLayerID) == nil, let last = result.layers.last { result.activeLayerID = last.id }
+        return result
+    }
 
     public mutating func makeElementID() -> ElementID {
         lastID += 1

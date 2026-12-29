@@ -10,12 +10,15 @@ public struct ReplicaSession: Equatable, Sendable {
     /// The replica in the drawing being adjusted.
     public var existing: ElementID?
     public var replicator: Replicator
-    /// Keeps the copies linked; otherwise they become ordinary objects.
-    public var live = true
+    /// Keeps the copies linked when applied; otherwise they become ordinary
+    /// objects.
+    public var live = false
     /// Set once the widget or a setting has been used.
     public var touched = false
 
     public var isGuide: Bool
+    /// What an existing replica was set to when its adjusting began.
+    var initial: Replicator?
 }
 
 /// Symmetry that everything drawn lands inside.
@@ -138,6 +141,7 @@ extension Editor {
             replicaSession = ReplicaSession(sources: [], existing: guide.element, replicator: guide.replicator,
                                             isGuide: true)
         }
+        if let replicator = replicaSession?.replicator { replicaSession?.initial = replicator }
         refreshReplicaPreview()
     }
 
@@ -149,12 +153,19 @@ extension Editor {
         Replicator(.grid(columns: 3, rows: 1, step: Vec2(bounds.width + 12, bounds.height + 12), stagger: 0))
     }
 
-    /// Ends the session, keeping what was set up if anything was done to it or
-    /// `apply` asks for it.
+    /// Ends the session. `apply` writes the copies out as ordinary objects,
+    /// or links them if that was asked for. Without it, what was set up is kept
+    /// linked, and only if anything was done to it.
     public func finishReplicaSession(apply: Bool = false) {
         guard let session = replicaSession else { return }
         replicaSession = nil
         clearReplicaPreview()
+        if apply, !session.live, let id = session.existing, drawing.find(id)?.replicator != nil {
+            if session.isGuide { guide = nil }
+            edit(session.replicator.isSymmetry ? "Mirror" : "Repeat") { writeOut(id) }
+            publishToolState()
+            return
+        }
         guard !session.sources.isEmpty, apply || session.touched else {
             publishToolState()
             return
@@ -168,7 +179,7 @@ extension Editor {
         let name = session.replicator.isSymmetry ? "Mirror" : "Repeat"
         edit(name) {
             let replica = Element(content: .replica(session.replicator, members))
-            if session.live {
+            if session.live || !apply {
                 if let id = collapse(members, into: replica) { selection = Selection(elements: [id]) }
             } else {
                 var written = drawing.expanded(replica).children ?? []
@@ -183,13 +194,51 @@ extension Editor {
         publishToolState()
     }
 
-    /// Throws the setup away. The guide is left.
+    /// Turns what was drawn inside the guide into ordinary objects and stops
+    /// mirroring.
+    public func applyGuide() {
+        guard let id = guide?.element, drawing.find(id)?.replicator != nil else { return }
+        cancelGesture()
+        if replicaSession?.isGuide == true { replicaSession = nil }
+        guide = nil
+        edit("Mirror") { writeOut(id) }
+        publishToolState()
+    }
+
+    /// Puts a replica's copies where it was, as objects of their own.
+    private func writeOut(_ id: ElementID) {
+        guard let element = drawing.find(id) else { return }
+        let plain = drawing.expanded(element)
+        // A group is only needed to carry what was set on the replica itself,
+        // or to stay inside another object.
+        guard element.opacity == 1, element.blendMode == .normal, element.shadow == nil, element.effects == nil,
+              let position = drawing.position(of: id),
+              drawing.layers[position.layer].elements[position.index].id == id else {
+            let written = drawing.assigningNewIDs(to: plain)
+            drawing.modify(id) { $0 = written }
+            selection = Selection(elements: [written.id])
+            return
+        }
+        var written = plain.children ?? []
+        written = written.map { drawing.assigningNewIDs(to: $0) }
+        drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index, with: written)
+        selection = Selection(elements: Set(written.map(\.id)))
+    }
+
+    /// Throws the setup away, and any changes made to an existing replica.
+    /// What was drawn inside a guide stays.
     public func cancelReplicaSession() {
         guard let session = replicaSession else { return }
         cancelGesture()
         replicaSession = nil
         clearReplicaPreview()
         if session.isGuide { guide = nil }
+        if let id = session.existing, let initial = session.initial,
+           let current = drawing.find(id)?.replicator, current != initial {
+            edit(initial.isSymmetry ? "Change Mirror" : "Change Repeat") {
+                drawing.modify(id) { $0.replicator = initial }
+            }
+        }
         publishToolState()
     }
 
@@ -431,7 +480,7 @@ extension Editor {
             for contour in element.contours { candidates += contour.nodes.map(\.anchor) }
         }
         let geometry = self.geometry
-        for layer in drawing.layers where layer.visible {
+        for layer in drawing.workingLayers where layer.visible {
             for element in layer.elements {
                 guard let bounds = boundsCache.bounds(of: element, geometry: geometry).geometric,
                       bounds.expanded(by: reach).contains(point) else { continue }

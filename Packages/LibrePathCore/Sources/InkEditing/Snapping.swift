@@ -12,7 +12,8 @@ extension Editor {
             var anchor: (Vec2, Double)?
             var edge: (Vec2, Double)?
             let geometry = self.geometry
-            func visit(_ element: Element) {
+            func visit(_ source: Element) {
+                let element = geometry.resolved(source)
                 element.children?.forEach(visit)
                 for contour in element.contours {
                     if settings.snapToPoints {
@@ -27,7 +28,7 @@ extension Editor {
                     }
                 }
             }
-            for layer in drawing.layers where layer.visible {
+            for layer in drawing.workingLayers where layer.visible {
                 for element in layer.elements where !excluding.contains(element.id) {
                     guard let b = boundsCache.bounds(of: element, geometry: geometry).geometric,
                           b.expanded(by: reach).contains(point) else { continue }
@@ -37,8 +38,7 @@ extension Editor {
             if let anchor { return anchor.0 }
             if let edge { return edge.0 }
         }
-        if settings.snapToGrid { return gridSnap(point) }
-        return point
+        return onGuides(point, else: settings.snapToGrid ? gridSnap(point) : point)
     }
 
     func gridSnap(_ point: Vec2) -> Vec2 {
@@ -52,8 +52,8 @@ extension Editor {
         let moved = bounds.offsetBy(delta)
         let reach = Self.tolerance / 2 / viewScale
         let geometry = self.geometry
-        var targets = [drawing.bounds]
-        for layer in drawing.layers where layer.visible {
+        var targets = [canvasBounds]
+        for layer in drawing.workingLayers where layer.visible {
             for element in layer.elements where !excluding.contains(element.id) {
                 if let b = boundsCache.bounds(of: element, geometry: geometry).geometric { targets.append(b) }
             }

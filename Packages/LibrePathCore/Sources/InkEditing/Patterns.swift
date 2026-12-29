@@ -6,14 +6,22 @@ public enum TileHandle: Hashable, Sendable {
     case offset, scale, rotate, gapX, gapY
 }
 
-/// Editing a tile in place, on a layer of its own over the drawing.
+/// Editing a tile by itself, on a layer that stands in for the drawing.
 public struct TileEdit: Equatable, Sendable {
     public var pattern: PatternID
     public var layer: LayerID
-    /// Maps the tile into the document.
-    var placement: Transform
+    public var name: String
+    public var size: Size2
     var previousLayer: LayerID
-    var previousIsolate: Bool
+    var previousSelection: Set<ElementID>
+    /// The artwork as it was put on the layer, and the tile it came from,
+    /// which a ready-made one only has once it is used or changed.
+    var opened: [Element]
+    var original: PatternTile?
+    /// The fill to go back to, and the plain one used here instead of it.
+    var fill: (saved: Fill?, standIn: Fill)?
+
+    public static func == (a: TileEdit, b: TileEdit) -> Bool { a.layer == b.layer && a.pattern == b.pattern }
 }
 
 /// The one tile of a filled shape that carries the handles.
@@ -37,6 +45,21 @@ public struct KeyTile: Equatable, Sendable {
     public var center: Vec2 { placement.apply(origin + Vec2(size.width / 2, size.height / 2)) }
 }
 
+private extension Element {
+    func replacingPattern(_ id: PatternID, with other: PatternID) -> Element {
+        var result = self
+        if var style = result.style {
+            if case .pattern(var fill) = style.fill, fill.pattern == id {
+                fill.pattern = other
+                style.fill = .pattern(fill)
+            }
+            result.style = style
+        }
+        if let children = result.children { result.setChildren(children.map { $0.replacingPattern(id, with: other) }) }
+        return result
+    }
+}
+
 extension Editor {
     // MARK: Library
 
@@ -57,6 +80,40 @@ extension Editor {
         }
         defaults.fill = .pattern(PatternFill(pattern: id))
         publishToolState()
+    }
+
+    /// Copies a tile, ready-made ones too. What is selected and filled with it
+    /// takes the copy, which can then be changed on its own.
+    @discardableResult
+    public func duplicatePattern(_ id: PatternID) -> PatternID? {
+        guard tileEdit == nil, var tile = drawing.patterns[id] ?? PatternTile.preset(id) else { return nil }
+        let copy = PatternID.fresh()
+        let taken = Set(drawing.patterns.values.map(\.name))
+        let base = tile.name.replacing(#/ copy( \d+)?$/#, with: "") + " copy"
+        var number = 2
+        tile.name = base
+        while taken.contains(tile.name) {
+            tile.name = "\(base) \(number)"
+            number += 1
+        }
+        edit("Duplicate Pattern") {
+            drawing.patterns[copy] = tile
+            for element in selectedElements {
+                drawing.modify(element.id) { $0 = $0.replacingPattern(id, with: copy) }
+            }
+        }
+        if case .pattern(var fill) = defaults.fill, fill.pattern == id {
+            fill.pattern = copy
+            defaults.fill = .pattern(fill)
+        }
+        publishToolState()
+        return copy
+    }
+
+    /// Writes a changed tile, which shows on every shape that uses it.
+    public func setPattern(_ id: PatternID, to tile: PatternTile, name: String) {
+        guard tileEdit == nil, drawing.patterns[id] ?? PatternTile.preset(id) != tile else { return }
+        edit(name) { drawing.patterns[id] = tile }
     }
 
     /// Removes a tile; shapes that used it turn grey.
@@ -102,7 +159,8 @@ extension Editor {
     }
 
     func keyTile(of element: Element) -> KeyTile? {
-        guard let style = element.style, case .pattern(let fill) = style.fill,
+        // Bent tiles have no straight box to hang handles on.
+        guard !isBent(element), let style = element.style, case .pattern(let fill) = style.fill,
               let tile = drawing.patterns[fill.pattern] ?? PatternTile.preset(fill.pattern),
               let bounds = geometry.bounds(of: element) else { return nil }
         let placement = style.fillTransform?.transform
@@ -289,36 +347,60 @@ extension Editor {
 
     // MARK: Editing the tile
 
+    /// Opens the tile of the selected shape.
     public func editTile() {
-        guard tileEdit == nil, let key = keyTile, let tile = drawing.patterns[key.fill.pattern] else { return }
+        if let key = keyTile { editPattern(key.fill.pattern) }
+    }
+
+    /// Opens a pattern's artwork alone, on a page the size of one tile. The
+    /// drawing is out of sight until `finishTileEdit`.
+    public func editPattern(_ id: PatternID) {
+        guard tileEdit == nil, let tile = drawing.patterns[id] ?? PatternTile.preset(id) else { return }
+        endTextEditing()
+        finishSourceEdit()
+        tool = .select
         finishPenPath()
         cancelGesture()
-        let placement = Transform.translation(key.origin).concatenating(key.placement)
         let layerID = drawing.makeLayerID()
         var layer = InkLayer(id: layerID, name: tile.name, highlightColor: Drawing.highlightColor(at: 0))
-        layer.editsPattern = key.fill.pattern
-        layer.elements = tile.elements.map { drawing.assigningNewIDs(to: $0.transformed(placement)) }
-        tileEdit = TileEdit(pattern: key.fill.pattern, layer: layerID, placement: placement,
-                            previousLayer: drawing.activeLayerID, previousIsolate: drawing.settings.isolateActiveLayer)
+        layer.editsPattern = id
+        layer.elements = tile.elements.map { drawing.assigningNewIDs(to: $0) }
+        tileEdit = TileEdit(pattern: id, layer: layerID, name: tile.name, size: tile.size,
+                            previousLayer: drawing.activeLayerID, previousSelection: selection.elements,
+                            opened: layer.elements, original: drawing.patterns[id])
+        // A tile cannot be filled with itself.
+        if defaults.fill?.pattern?.pattern == id {
+            let standIn = Fill.color(tile.colors.first ?? InkColor(white: 0.15))
+            tileEdit?.fill = (defaults.fill, standIn)
+            defaults.fill = standIn
+        }
         drawing.layers.append(layer)
         drawing.activeLayerID = layerID
-        drawing.settings.isolateActiveLayer = true
         selection.clear()
         publishTileChange()
     }
 
     public func finishTileEdit() {
         guard let edit = tileEdit else { return }
+        endTextEditing()
+        finishSourceEdit()
+        tool = .select
         finishPenPath()
         cancelGesture()
         syncTile()
+        restoreFill(after: edit)
         tileEdit = nil
         drawing.layers.removeAll { $0.id == edit.layer }
         drawing.activeLayerID = drawing.layerIndex(edit.previousLayer) != nil
             ? edit.previousLayer : drawing.layers[drawing.layers.count - 1].id
-        drawing.settings.isolateActiveLayer = edit.previousIsolate
         selection.clear()
+        selection.elements = edit.previousSelection
+        sanitizeSelection()
         publishTileChange()
+    }
+
+    private func restoreFill(after edit: TileEdit) {
+        if let fill = edit.fill, defaults.fill == fill.standIn { defaults.fill = fill.saved }
     }
 
     private func publishTileChange() {
@@ -335,8 +417,14 @@ extension Editor {
     /// Writes what is on the editing layer back into the tile.
     func syncTile() {
         guard let edit = tileEdit, let index = drawing.layerIndex(edit.layer),
-              let inverse = edit.placement.inverted(), var tile = drawing.patterns[edit.pattern] else { return }
-        let elements = drawing.layers[index].elements.map { withoutCycles($0.transformed(inverse), tile: edit.pattern) }
+              var tile = drawing.patterns[edit.pattern] ?? PatternTile.preset(edit.pattern) else { return }
+        let drawn = drawing.layers[index].elements
+        // Looking at a tile changes nothing, not even its identifiers.
+        if drawn == edit.opened {
+            drawing.patterns[edit.pattern] = edit.original
+            return
+        }
+        let elements = drawn.map { withoutCycles($0, tile: edit.pattern) }
         // An emptied tile keeps its old artwork, so shapes never go blank.
         guard !elements.isEmpty, elements != tile.elements else { return }
         tile.elements = elements
@@ -367,7 +455,7 @@ extension Editor {
     /// After undo or redo, the editing layer only exists while editing.
     func sanitizeTileState() {
         if let edit = tileEdit, drawing.layerIndex(edit.layer) == nil {
-            drawing.settings.isolateActiveLayer = edit.previousIsolate
+            restoreFill(after: edit)
             tileEdit = nil
         }
         guard tileEdit == nil, drawing.layers.contains(where: { $0.editsPattern != nil }) else { return }

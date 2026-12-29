@@ -75,7 +75,7 @@ struct LibrePathCommands: Commands {
                 .disabled(model == nil)
         }
         CommandMenu("Object") {
-            CommandMenuContent(groups: [CommandRegistry.object], model: model, withShortcuts: true)
+            CommandMenuContent(groups: [CommandRegistry.object, CommandRegistry.effects], model: model, withShortcuts: true)
         }
         CommandMenu("Arrange") {
             CommandMenuContent(groups: CommandGroups.arrange, model: model, withShortcuts: true)
@@ -87,7 +87,7 @@ struct LibrePathCommands: Commands {
             CommandMenuContent(groups: CommandGroups.color, model: model, withShortcuts: true)
         }
         CommandGroup(after: .toolbar) {
-            CommandMenuContent(groups: [CommandRegistry.view, CommandRegistry.viewOptions], model: model,
+            CommandMenuContent(groups: [CommandRegistry.view, CommandRegistry.viewOptions, CommandRegistry.guides], model: model,
                                withShortcuts: true)
             Divider()
             Button("Document Settings…") { model?.sheet = .documentSettings }

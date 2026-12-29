@@ -15,6 +15,7 @@ struct ElementRecord: Codable {
     var opacity: Double
     var blendMode: InkBlendMode
     var shadow: DropShadow?
+    var effects: EffectStack?
     var path: PathData?
     var paths: [PathData]?
     /// Never carries mask contents; see `maskedCount`.
@@ -44,7 +45,8 @@ enum ElementRecords {
         while let (element, depth) = stack.popLast() {
             guard depth <= maximumDepth else { throw Malformed(reason: "groups are nested too deeply") }
             var record = ElementRecord(id: element.id.raw, type: .group, opacity: element.opacity,
-                                       blendMode: element.blendMode, shadow: element.shadow)
+                                       blendMode: element.blendMode, shadow: element.shadow,
+                                       effects: element.effects)
             switch element.content {
             case .path(let path, _):
                 record.type = .path
@@ -153,7 +155,8 @@ enum ElementRecords {
         }
         return Element(id: ElementID(record.id), content: content,
                        opacity: min(1, max(0, ModelSanitizer.number(record.opacity, fallback: 1))),
-                       blendMode: record.blendMode, shadow: record.shadow.map(ModelSanitizer.shadow))
+                       blendMode: record.blendMode, shadow: record.shadow.map(ModelSanitizer.shadow),
+                       effects: record.effects.flatMap(ModelSanitizer.effects))
     }
 }
 

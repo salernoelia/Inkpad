@@ -134,6 +134,7 @@ private struct Inspector: View {
                 Section("Fill") { FillInspector(model: model) }
                 Section("Stroke") { StrokeInspector(model: model) }
                 Section("Appearance") { AppearanceInspector(model: model) }
+                Section { EffectsInspector(model: model) }
                 Section("Shadow") { ShadowInspector(model: model) }
                 Section("Text") { TextInspector(model: model) }
                 Section("Arrange") { ArrangeInspector(model: model) }
@@ -149,10 +150,11 @@ enum ContextMenu {
     static func menu(for model: EditorModel) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let groups: [[AppCommand]] = [
-            CommandRegistry.pasteboard, Array(CommandRegistry.duplication.prefix(1)), CommandRegistry.stacking,
-            CommandRegistry.object, CommandRegistry.text.filter { $0.id == "editText" },
-        ]
+        // With points picked, the right click is about them.
+        let groups = model.observe { editor in
+            let menus: [ActionMenu] = editor.actionBar == .pointBar ? [.pointBar, .pointArrange] : [.context]
+            return menus.flatMap { editor.sections(of: $0) }
+        }.map(CommandRegistry.make)
         for group in groups {
             if menu.numberOfItems > 0 { menu.addItem(.separator()) }
             for command in group {

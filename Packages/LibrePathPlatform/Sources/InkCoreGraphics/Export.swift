@@ -22,15 +22,21 @@ public struct DrawingExporter: Sendable {
         self.cache = cache
     }
 
-    private func builder(_ drawing: Drawing, outline: Bool = false) -> DisplayListBuilder {
-        DisplayListBuilder(geometry: ElementGeometry(drawing: drawing, textEngine: textEngine), outlineMode: outline)
+    private func geometry(_ drawing: Drawing, tolerance: Double = ElementGeometry.standardTolerance) -> ElementGeometry {
+        var geometry = ElementGeometry(drawing: drawing, textEngine: textEngine, areaEngine: CGPathBooleanEngine())
+        geometry.tolerance = tolerance
+        return geometry
+    }
+
+    private func builder(_ drawing: Drawing, tolerance: Double) -> DisplayListBuilder {
+        DisplayListBuilder(geometry: geometry(drawing, tolerance: tolerance))
     }
 
     /// The area an export covers: the whole page for pixel documents, otherwise
     /// the painted content clipped to the page.
     public func contentBounds(_ drawing: Drawing) -> Rect {
         if drawing.settings.units == .pixels { return drawing.bounds }
-        let geometry = ElementGeometry(drawing: drawing, textEngine: textEngine)
+        let geometry = self.geometry(drawing)
         let painted = Rect.union(drawing.layers.filter(\.visible).flatMap(\.elements).map { geometry.styleBounds(of: $0) })
         return painted?.intersection(drawing.bounds) ?? drawing.bounds
     }
@@ -57,7 +63,7 @@ public struct DrawingExporter: Sendable {
         ctx.scaleBy(x: scale, y: -scale)
         ctx.translateBy(x: -region.minX, y: -region.minY)
         DisplayListRenderer(images: drawing.images, cache: cache)
-            .render(builder(drawing).build(drawing, clip: region), in: ctx,
+            .render(builder(drawing, tolerance: ElementGeometry.tolerance(forScale: scale)).build(drawing, clip: region), in: ctx,
                     environment: RenderEnvironment(scale: scale, maxImagePixel: maxImagePixel))
         guard let image = ctx.makeImage() else { throw ExportError.cannotCreateContext }
         return image
@@ -92,7 +98,7 @@ public struct DrawingExporter: Sendable {
         ctx.translateBy(x: 0, y: drawing.size.height)
         ctx.scaleBy(x: 1, y: -1)
         DisplayListRenderer(images: drawing.images, cache: cache)
-            .render(builder(drawing).build(drawing), in: ctx, environment: RenderEnvironment(scale: 1))
+            .render(builder(drawing, tolerance: ElementGeometry.fineTolerance).build(drawing), in: ctx, environment: RenderEnvironment(scale: 1))
         ctx.endPDFPage()
         ctx.closePDF()
         return data as Data

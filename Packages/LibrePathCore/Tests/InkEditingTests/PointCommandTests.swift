@@ -8,7 +8,7 @@ import Testing
     private func pickedCorner() -> Editor {
         let editor = makeEditor()
         editor.rectangle(100, 100, 100, 100)
-        editor.tool = .select
+        editor.tool = .directSelect
         editor.tap(Vec2(100, 100))
         return editor
     }

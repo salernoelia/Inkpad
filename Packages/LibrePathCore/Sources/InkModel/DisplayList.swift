@@ -67,6 +67,10 @@ public struct DisplayListBuilder: Sendable {
     }
 
     public func append(_ element: Element, to list: inout DisplayList) {
+        if element.effects != nil {
+            append(geometry.resolved(element), to: &list)
+            return
+        }
         if outlineMode {
             appendOutline(element, to: &list)
             return
@@ -108,7 +112,7 @@ public struct DisplayListBuilder: Sendable {
         case .group(let children):
             for child in children { append(child, to: &list) }
         case .replica:
-            for copy in element.copies { append(copy, to: &list) }
+            for copy in geometry.copies(of: element) { append(copy, to: &list) }
         }
 
         if needsState { list.ops.append(.popGroup) }
@@ -160,6 +164,10 @@ public struct DisplayListBuilder: Sendable {
     }
 
     private func appendOutline(_ element: Element, to list: inout DisplayList) {
+        if element.effects != nil {
+            appendOutline(geometry.resolved(element), to: &list)
+            return
+        }
         switch element.content {
         case .path(let p, _):
             list.ops.append(.outline([p], fillGlyphs: []))
@@ -177,7 +185,7 @@ public struct DisplayListBuilder: Sendable {
         case .group(let children):
             for child in children { appendOutline(child, to: &list) }
         case .replica:
-            for copy in element.copies { appendOutline(copy, to: &list) }
+            for copy in geometry.copies(of: element) { appendOutline(copy, to: &list) }
         }
     }
 }

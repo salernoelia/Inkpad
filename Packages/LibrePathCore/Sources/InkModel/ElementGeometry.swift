@@ -6,19 +6,31 @@ public struct ElementGeometry: Sendable {
     public var images: [ImageID: ImageAsset]
     public var textEngine: any TextLayoutEngine
     public var patterns: [PatternID: PatternTile] = [:]
+    /// Needed by the effects that work on areas, such as offsetting.
+    public var areaEngine: any PathBooleanEngine
+    /// How far a distorted outline may be from the exact one.
+    public var tolerance = Self.standardTolerance
+    public var effectCache = EffectCache.shared
+    /// An element whose own outlines are being edited. It shows as it is, over a
+    /// faint picture of what its effects make of it.
+    public var source: ElementID?
 
-    public init(images: [ImageID: ImageAsset], textEngine: any TextLayoutEngine) {
+    public init(images: [ImageID: ImageAsset], textEngine: any TextLayoutEngine,
+                areaEngine: any PathBooleanEngine = UnavailablePathBooleanEngine()) {
         self.images = images
         self.textEngine = textEngine
+        self.areaEngine = areaEngine
     }
 
-    public init(drawing: Drawing, textEngine: any TextLayoutEngine) {
-        self.init(images: drawing.images, textEngine: textEngine)
+    public init(drawing: Drawing, textEngine: any TextLayoutEngine,
+                areaEngine: any PathBooleanEngine = UnavailablePathBooleanEngine()) {
+        self.init(images: drawing.images, textEngine: textEngine, areaEngine: areaEngine)
         patterns = drawing.patterns
     }
 
     /// The four corners of a text box or image in document space.
     public func frameCorners(of element: Element) -> [Vec2]? {
+        if element.effects != nil { return effectCorners(of: element) }
         switch element.content {
         case .text(let box, _):
             let size = textEngine.layout(box).naturalSize
@@ -33,7 +45,8 @@ public struct ElementGeometry: Sendable {
 
     /// Geometric bounds, ignoring strokes and effects.
     public func bounds(of element: Element) -> Rect? {
-        switch element.content {
+        if element.effects != nil { return bounds(of: resolved(element)) }
+        return switch element.content {
         case .path(let p, _), .textOnPath(let p, _, _):
             p.bounds
         case .compoundPath(let paths, _):
@@ -43,7 +56,7 @@ public struct ElementGeometry: Sendable {
         case .group(let children):
             Rect.union(children.map { bounds(of: $0) })
         case .replica:
-            Rect.union(element.copies.map { bounds(of: $0) })
+            Rect.union(copies(of: element).map { bounds(of: $0) })
         }
     }
 
@@ -53,6 +66,8 @@ public struct ElementGeometry: Sendable {
 
     /// Everything the element can paint: strokes, arrowheads, glyphs and shadow.
     public func styleBounds(of element: Element) -> Rect? {
+        // The outline drawn may be finer than the one measured.
+        if element.effects != nil { return styleBounds(of: resolved(element))?.expanded(by: tolerance) }
         var result: Rect?
         switch element.content {
         case .path(let path, let style):
@@ -70,7 +85,7 @@ public struct ElementGeometry: Sendable {
         case .group(let children):
             result = Rect.union(children.map { styleBounds(of: $0) })
         case .replica:
-            result = Rect.union(element.copies.map { styleBounds(of: $0) })
+            result = Rect.union(copies(of: element).map { styleBounds(of: $0) })
         }
         if let shadow = element.shadow, let rect = result {
             result = shadow.expanding(rect)

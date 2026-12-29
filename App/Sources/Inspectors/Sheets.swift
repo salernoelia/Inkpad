@@ -126,6 +126,7 @@ struct DocumentSettingsSheet: View {
                 }
                 Section("View") {
                     Toggle("Show Rulers", isOn: setting(\.rulersVisible))
+                    Toggle("Show Guides", isOn: setting(\.showsGuides))
                     Toggle("Outline Mode", isOn: setting(\.outlineMode))
                     Toggle("Isolate Active Layer", isOn: setting(\.isolateActiveLayer))
                 }

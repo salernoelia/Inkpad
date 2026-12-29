@@ -5,13 +5,15 @@ import InkModel
 import Testing
 
 @Suite struct ReplicaPatternFormatTests {
+    private static let scatter = PatternScatter(turn: 0.3, resize: 0.2, shift: 0.4, noiseSize: 6, seed: 9)
+
     private var drawing: Drawing {
         var drawing = Drawing(size: Size2(200, 200))
         let square = Element(content: .path(.rectangle(Rect(x: 0, y: 0, width: 10, height: 10)),
                                             Style(fill: .color(.black))))
         let id = PatternID("mine")
         drawing.patterns[id] = PatternTile(name: "Squares", elements: [square], size: Size2(20, 20))
-        let fill = PatternFill(pattern: id, gap: Vec2(4, 6), layout: .brick)
+        let fill = PatternFill(pattern: id, gap: Vec2(4, 6), layout: .brick, scatter: Self.scatter)
         drawing.append(Element(content: .path(.rectangle(Rect(x: 0, y: 0, width: 100, height: 80)),
                                               Style(fill: .pattern(fill)))))
         let mirror = Replicator(.symmetry(origin: Vec2(100, 100), angle: .pi / 2, order: 1, reflect: true))
@@ -25,6 +27,7 @@ import Testing
         let fill = elements.first?.style?.fill?.pattern
         #expect(fill?.gap == Vec2(4, 6))
         #expect(fill?.layout == .brick)
+        #expect(fill?.scatter == Self.scatter)
         #expect(fill.flatMap { restored.patterns[$0.pattern] }?.size == Size2(20, 20))
         #expect(elements.last?.replicator?.transforms.count == 2)
         #expect(elements.last?.children?.count == 1)

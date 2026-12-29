@@ -13,16 +13,16 @@
     },
     "%@ (%@)" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ (%2$@)"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
           }
         }
       }
@@ -43,6 +43,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "0"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen"
           }
         }
       }
@@ -78,11 +88,22 @@
       }
     },
     "Add Anchors" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ankerpunkte hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Effect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekt hinzufügen"
           }
         }
       }
@@ -107,7 +128,18 @@
         }
       }
     },
+    "Add Point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkt hinzufügen"
+          }
+        }
+      }
+    },
     "Add Point After" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -505,6 +537,16 @@
         }
       }
     },
+    "Amount" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stärke"
+          }
+        }
+      }
+    },
     "Angle" : {
       "localizations" : {
         "de" : {
@@ -541,6 +583,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anwenden auf"
+          }
+        }
+      }
+    },
+    "Arc" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bogen"
+          }
+        }
+      }
+    },
+    "Arc Lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bogen unten"
+          }
+        }
+      }
+    },
+    "Arc Upper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bogen oben"
+          }
+        }
+      }
+    },
+    "Arch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torbogen"
           }
         }
       }
@@ -619,6 +701,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zurück zur vorherigen Farbe"
+          }
+        }
+      }
+    },
+    "Bend" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biegung"
           }
         }
       }
@@ -1187,6 +1279,16 @@
         }
       }
     },
+    "Bulge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wulst"
+          }
+        }
+      }
+    },
     "Butt" : {
       "localizations" : {
         "de" : {
@@ -1275,6 +1377,16 @@
         }
       }
     },
+    "Clear Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte entfernen"
+          }
+        }
+      }
+    },
     "Closed Brush" : {
       "localizations" : {
         "de" : {
@@ -1333,6 +1445,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "颜色"
+          }
+        }
+      }
+    },
+    "Color %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe %lld"
           }
         }
       }
@@ -1451,12 +1573,32 @@
         }
       }
     },
+    "Connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        }
+      }
+    },
     "Content" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inhalt"
+          }
+        }
+      }
+    },
+    "Convert to Mesh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Gitternetz umwandeln"
           }
         }
       }
@@ -1525,6 +1667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制"
+          }
+        }
+      }
+    },
+    "Copy Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte kopieren"
           }
         }
       }
@@ -2000,11 +2152,22 @@
       }
     },
     "Delete Anchors" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ankerpunkte löschen"
+          }
+        }
+      }
+    },
+    "Delete Points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte löschen"
           }
         }
       }
@@ -2077,6 +2240,16 @@
         }
       }
     },
+    "Detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
     "Difference" : {
       "localizations" : {
         "de" : {
@@ -2135,6 +2308,36 @@
         }
       }
     },
+    "Direction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtung"
+          }
+        }
+      }
+    },
+    "Distance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstand"
+          }
+        }
+      }
+    },
+    "Distort stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontur verzerren"
+          }
+        }
+      }
+    },
     "Distribute" : {
       "localizations" : {
         "de" : {
@@ -2151,122 +2354,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verteilen und spiegeln"
-          }
-        }
-      }
-    },
-    "Distribute Horizontally" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horizontal verteilen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Horizontalmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuer Horizontalement"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuisci orizzontalmente"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "水平方向に均等配置"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Horizontalmente"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Horizontalmente"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yatay Olarak Düzenle"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "水平方向分离"
-          }
-        }
-      }
-    },
-    "Distribute Vertically" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vertikal verteilen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Verticalmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuer Verticalement"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuisci verticalmente"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "垂直方向に均等配置"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Verticalmente"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Distribuir Verticalmente"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dikey Olarak Düzenle"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "垂直方向分离"
           }
         }
       }
@@ -2307,6 +2394,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gepunktet"
+          }
+        }
+      }
+    },
+    "Drag out a guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinie herausziehen"
           }
         }
       }
@@ -2437,12 +2534,12 @@
         }
       }
     },
-    "Duplicate and Transform Again" : {
+    "Duplicate Again" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Duplizieren und noch einmal transformieren"
+            "value" : "Erneut duplizieren"
           }
         },
         "es" : {
@@ -2605,6 +2702,9 @@
         }
       }
     },
+    "Edit" : {
+
+    },
     "Edit Text" : {
       "localizations" : {
         "de" : {
@@ -2625,12 +2725,42 @@
         }
       }
     },
+    "Editing original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original bearbeiten"
+          }
+        }
+      }
+    },
     "Editing tile" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kachel wird bearbeitet"
+          }
+        }
+      }
+    },
+    "Effect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekt"
+          }
+        }
+      }
+    },
+    "Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte"
           }
         }
       }
@@ -2775,6 +2905,16 @@
         }
       }
     },
+    "Expand Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte umwandeln"
+          }
+        }
+      }
+    },
     "Export" : {
       "localizations" : {
         "de" : {
@@ -2873,12 +3013,52 @@
         }
       }
     },
+    "Fill Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fläche füllen"
+          }
+        }
+      }
+    },
     "Finish Path" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pfad abschließen"
+          }
+        }
+      }
+    },
+    "Fish" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fisch"
+          }
+        }
+      }
+    },
+    "Fisheye" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fischauge"
+          }
+        }
+      }
+    },
+    "Flag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flagge"
           }
         }
       }
@@ -3057,6 +3237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Free Distort" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei verzerren"
           }
         }
       }
@@ -3339,9 +3529,6 @@
         }
       }
     },
-    "Group Select" : {
-
-    },
     "Hard Light" : {
       "localizations" : {
         "de" : {
@@ -3420,6 +3607,16 @@
         }
       }
     },
+    "Hide effect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekt ausblenden"
+          }
+        }
+      }
+    },
     "Hide layer" : {
       "localizations" : {
         "de" : {
@@ -3436,6 +3633,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beim Antippen von Objekten gedrückt halten, oder antippen, um dauerhaft zu aktivieren"
+          }
+        }
+      }
+    },
+    "Horizontal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal"
+          }
+        }
+      }
+    },
+    "Horizontal ruler" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontales Lineal"
+          }
+        }
+      }
+    },
+    "Horizontal taper" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontale Verjüngung"
           }
         }
       }
@@ -3652,6 +3880,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bild oder Zeichnung importieren…"
+          }
+        }
+      }
+    },
+    "Inflate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufblasen"
           }
         }
       }
@@ -3948,6 +4186,16 @@
         }
       }
     },
+    "Lasso Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lassoauswahl"
+          }
+        }
+      }
+    },
     "Layer" : {
       "localizations" : {
         "de" : {
@@ -4134,6 +4382,16 @@
         }
       }
     },
+    "Line Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linienauswahl"
+          }
+        }
+      }
+    },
     "Linear" : {
       "localizations" : {
         "de" : {
@@ -4268,6 +4526,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muster aus Auswahl erstellen"
+          }
+        }
+      }
+    },
+    "Merge Points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte zusammenführen"
+          }
+        }
+      }
+    },
+    "Mesh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gitternetz"
           }
         }
       }
@@ -4458,6 +4736,26 @@
         }
       }
     },
+    "No Closed Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine geschlossene Fläche"
+          }
+        }
+      }
+    },
+    "Noise size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rauschgröße"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "de" : {
@@ -4518,6 +4816,12 @@
     },
     "Normal" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4534,12 +4838,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normal"
           }
         }
       }
@@ -4594,8 +4892,24 @@
         }
       }
     },
+    "Offset Path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad verschieben"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4606,12 +4920,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
           }
         }
       }
@@ -5005,6 +5313,16 @@
         }
       }
     },
+    "Paste Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte einsetzen"
+          }
+        }
+      }
+    },
     "Path" : {
       "localizations" : {
         "de" : {
@@ -5193,6 +5511,16 @@
         }
       }
     },
+    "Point Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punktauswahl"
+          }
+        }
+      }
+    },
     "Points" : {
       "localizations" : {
         "de" : {
@@ -5295,6 +5623,16 @@
         }
       }
     },
+    "Position" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
     "Presets" : {
       "localizations" : {
         "de" : {
@@ -5363,6 +5701,16 @@
         }
       }
     },
+    "Pucker & Bloat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenziehen & Aufblasen"
+          }
+        }
+      }
+    },
     "Radial" : {
       "localizations" : {
         "de" : {
@@ -5389,6 +5737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechteck"
+          }
+        }
+      }
+    },
+    "Rectangle Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechteckauswahl"
           }
         }
       }
@@ -5497,6 +5855,16 @@
         }
       }
     },
+    "Remove All Guides" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Hilfslinien entfernen"
+          }
+        }
+      }
+    },
     "Remove Swatch" : {
       "localizations" : {
         "de" : {
@@ -5537,6 +5905,16 @@
         }
       }
     },
+    "Reset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        }
+      }
+    },
     "Reset Text Transform" : {
       "localizations" : {
         "de" : {
@@ -5557,7 +5935,7 @@
         }
       }
     },
-    "Reverse Path Direction" : {
+    "Reverse Path" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5615,12 +5993,91 @@
         }
       }
     },
+    "Reverse Path Direction" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfadrichtung umkehren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invertir Dirección del Trazado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inverser la Direction du Tracé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inverti direzione tracciato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスの向きを逆転"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inverter o sentido da Linha"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inverter o sentido da Linha"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yol Doğrultusunu Terse Çevir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反转路径"
+          }
+        }
+      }
+    },
+    "Ridges" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zacken"
+          }
+        }
+      }
+    },
     "Right" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechts"
+          }
+        }
+      }
+    },
+    "Rise" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anstieg"
           }
         }
       }
@@ -5635,12 +6092,32 @@
         }
       }
     },
+    "Roughen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufrauen"
+          }
+        }
+      }
+    },
     "Round" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rund"
+          }
+        }
+      }
+    },
+    "Round Corners" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecken abrunden"
           }
         }
       }
@@ -5882,6 +6359,7 @@
       }
     },
     "Select" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6003,6 +6481,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle auf Ebene auswählen"
+          }
+        }
+      }
+    },
+    "Select All Points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Punkte auswählen"
           }
         }
       }
@@ -6227,6 +6715,26 @@
         }
       }
     },
+    "Shell Lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muschel unten"
+          }
+        }
+      }
+    },
+    "Shell Upper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muschel oben"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "de" : {
@@ -6237,12 +6745,32 @@
         }
       }
     },
+    "Show effect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekt einblenden"
+          }
+        }
+      }
+    },
     "Show Grid" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raster anzeigen"
+          }
+        }
+      }
+    },
+    "Show Guides" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinien anzeigen"
           }
         }
       }
@@ -6287,6 +6815,16 @@
         }
       }
     },
+    "Shuffle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu mischen"
+          }
+        }
+      }
+    },
     "Sides" : {
       "localizations" : {
         "de" : {
@@ -6303,6 +6841,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Größe"
+          }
+        }
+      }
+    },
+    "Smooth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glatt"
           }
         }
       }
@@ -6531,6 +7079,122 @@
         }
       }
     },
+    "Space Horizontally" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal verteilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Horizontalmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuer Horizontalement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuisci orizzontalmente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水平方向に均等配置"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Horizontalmente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Horizontalmente"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yatay Olarak Düzenle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水平方向分离"
+          }
+        }
+      }
+    },
+    "Space Vertically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikal verteilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Verticalmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuer Verticalement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuisci verticalmente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "垂直方向に均等配置"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Verticalmente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuir Verticalmente"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikey Olarak Düzenle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "垂直方向分离"
+          }
+        }
+      }
+    },
     "Spacing" : {
       "localizations" : {
         "de" : {
@@ -6567,6 +7231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quadrat"
+          }
+        }
+      }
+    },
+    "Squeeze" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stauchen"
           }
         }
       }
@@ -6709,6 +7383,16 @@
         }
       }
     },
+    "Subdivide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterteilen"
+          }
+        }
+      }
+    },
     "Subtract Front" : {
       "localizations" : {
         "de" : {
@@ -6799,6 +7483,12 @@
     },
     "Text" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6845,12 +7535,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文本"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text"
           }
         }
       }
@@ -6919,6 +7603,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf Zeichenfläche zuschneiden"
+          }
+        }
+      }
+    },
+    "Tweak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzittern"
+          }
+        }
+      }
+    },
+    "Twirl" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wirbel"
+          }
+        }
+      }
+    },
+    "Twist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdrehen"
           }
         }
       }
@@ -7137,12 +7851,63 @@
         }
       }
     },
+    "Vertical" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikal"
+          }
+        }
+      }
+    },
+    "Vertical ruler" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikales Lineal"
+          }
+        }
+      }
+    },
+    "Vertical taper" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikale Verjüngung"
+          }
+        }
+      }
+    },
     "View" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ansicht"
+          }
+        }
+      }
+    },
+    "Warp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkrümmen"
+          }
+        }
+      }
+    },
+    "Wave" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welle"
           }
         }
       }
@@ -7201,6 +7966,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宽度"
+          }
+        }
+      }
+    },
+    "Zigzag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zickzack"
           }
         }
       }

@@ -11,13 +11,14 @@ public enum ExportScope: Hashable, Sendable {
 extension Drawing {
     /// A drawing holding only what `scope` covers. With `trim` the page shrinks
     /// or grows to fit what is left; a selection is always trimmed.
-    public func scoped(to scope: ExportScope, trim: Bool, textEngine: any TextLayoutEngine) -> Drawing {
-        var result = self
+    public func scoped(to scope: ExportScope, trim: Bool, textEngine: any TextLayoutEngine,
+                       areaEngine: any PathBooleanEngine = UnavailablePathBooleanEngine()) -> Drawing {
+        var result = finished
         switch scope {
         case .artboard:
             break
         case .selection(let ids):
-            result.layers = layers.compactMap { layer in
+            result.layers = result.layers.compactMap { layer in
                 var layer = layer
                 layer.elements = Self.picking(ids, from: layer.elements)
                 // What was picked by hand is exported even if its layer is hidden.
@@ -25,7 +26,7 @@ extension Drawing {
                 return layer.elements.isEmpty ? nil : layer
             }
         case .layer(let id):
-            result.layers = layers.filter { $0.id == id }
+            result.layers = result.layers.filter { $0.id == id }
             for index in result.layers.indices { result.layers[index].visible = true }
         }
         guard let first = result.layers.first else { return result }
@@ -35,7 +36,7 @@ extension Drawing {
         if case .selection = scope { trimmed = true }
         guard trimmed else { return result }
 
-        let geometry = ElementGeometry(drawing: result, textEngine: textEngine)
+        let geometry = ElementGeometry(drawing: result, textEngine: textEngine, areaEngine: areaEngine)
         let painted = Rect.union(result.layers.filter(\.visible).flatMap(\.elements).map { geometry.styleBounds(of: $0) })
         guard let painted, painted.width > 0, painted.height > 0 else { return result }
         let move = Transform.translation(-painted.minX, -painted.minY)

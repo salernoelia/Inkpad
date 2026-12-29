@@ -47,7 +47,11 @@ import Testing
     }
 
     @Test func everySymbolExists() {
-        let names = CommandRegistry.all.map(\.symbol) + ToolKind.allCases.map(\.symbol)
+        let names = CommandRegistry.all.map(\.symbol)
+            // These two bring their own pictures.
+            + ToolKind.allCases.filter { $0 != .pen && $0 != .directSelect }.map(\.symbol)
+            + Effect.Kind.Template.allCases.map(\.symbol)
+            + ["grid", "lineweight", "dice", "octagon", "waveform", "angle"]
         for name in names {
             #if os(macOS)
             #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "\(name)")
@@ -55,6 +59,23 @@ import Testing
             #expect(UIImage(systemName: name) != nil, "\(name)")
             #endif
         }
+    }
+
+    @Test func aWarpIsSetUpAndKept() {
+        let model = makeModel()
+        model.tool = .rectangle
+        drag(model, from: Vec2(400, 300), to: Vec2(600, 400))
+        model.tool = .warp
+        #expect(model.showsToolOptions)
+        model.chooseWarp(.flag, animated: false)
+        #expect(elements(model).last?.effects == nil)
+        #expect(model.canvas.handle(.enter, shift: false))
+        #expect(model.tool == .select)
+        #expect(elements(model).last?.effects?.effects.map(\.kind) == [.warp(Warp(.flag, bend: 0.5))])
+        model.tool = .warp
+        model.chooseWarp(.arc, animated: false)
+        #expect(model.canvas.handle(.escape, shift: false))
+        #expect(elements(model).last?.effects?.effects.map(\.kind) == [.warp(Warp(.flag, bend: 0.5))])
     }
 
     @Test func commandsFollowTheSelection() {

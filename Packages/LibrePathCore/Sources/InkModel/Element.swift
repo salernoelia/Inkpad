@@ -76,19 +76,31 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         case replica(Replicator, [Element])
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case id, opacity, blendMode, shadow, content
+        case boxedEffects = "effects"
+    }
+
     public var id: ElementID
     public var opacity: Double
     public var blendMode: InkBlendMode
     public var shadow: DropShadow?
+    /// Distortions applied when the element is drawn. Its content stays as it is.
+    public var effects: EffectStack? {
+        get { boxedEffects?.stack }
+        set { boxedEffects = newValue.map(BoxedEffects.stack) }
+    }
+    private var boxedEffects: BoxedEffects?
     public var content: Content
 
     public init(id: ElementID = ElementID(0), content: Content, opacity: Double = 1,
-                blendMode: InkBlendMode = .normal, shadow: DropShadow? = nil) {
+                blendMode: InkBlendMode = .normal, shadow: DropShadow? = nil, effects: EffectStack? = nil) {
         self.id = id
         self.content = content
         self.opacity = opacity
         self.blendMode = blendMode
         self.shadow = shadow
+        boxedEffects = effects.map(BoxedEffects.stack)
     }
 
     // MARK: Content access
@@ -222,6 +234,7 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
     public func transformed(_ t: Transform) -> Element {
         guard !t.isIdentity else { return self }
         var result = self
+        if let frame = effects?.frame { result.effects?.frame = frame.concatenating(t) }
         switch content {
         case .path(let p, let s):
             result.content = .path(p.transformed(t), s.transformed(t))
@@ -272,6 +285,21 @@ public struct Element: Identifiable, Hashable, Sendable, Codable {
         }
         return result
     }
+}
+
+/// Keeps the stack out of line. Elements are copied at every level when groups
+/// are walked, and a larger element runs small thread stacks out of space.
+private indirect enum BoxedEffects: Hashable, Sendable, Codable {
+    case stack(EffectStack)
+
+    var stack: EffectStack {
+        switch self {
+        case .stack(let stack): stack
+        }
+    }
+
+    init(from decoder: Decoder) throws { self = .stack(try EffectStack(from: decoder)) }
+    func encode(to encoder: Encoder) throws { try stack.encode(to: encoder) }
 }
 
 extension Style {

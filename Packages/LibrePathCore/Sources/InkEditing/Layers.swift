@@ -5,6 +5,7 @@ import InkModel
 /// Layer and document level changes.
 extension Editor {
     public func addLayer() {
+        guard tileEdit == nil else { return }
         finishPenPath()
         edit("Add Layer") {
             let id = drawing.makeLayerID()
@@ -15,7 +16,7 @@ extension Editor {
         }
     }
 
-    public var canDeleteLayer: Bool { drawing.layers.count > 1 }
+    public var canDeleteLayer: Bool { tileEdit == nil && drawing.layers.count > 1 }
 
     public func deleteLayer(_ id: LayerID) {
         guard canDeleteLayer, let index = drawing.layerIndex(id) else { return }
@@ -29,7 +30,7 @@ extension Editor {
     }
 
     public func duplicateLayer(_ id: LayerID) {
-        guard let index = drawing.layerIndex(id) else { return }
+        guard tileEdit == nil, let index = drawing.layerIndex(id) else { return }
         finishPenPath()
         edit("Duplicate Layer") {
             var copy = drawing.layers[index]
@@ -44,7 +45,7 @@ extension Editor {
 
     /// Moves a layer; index 0 is the back.
     public func moveLayer(from source: Int, to destination: Int) {
-        guard drawing.layers.indices.contains(source), drawing.layers.indices.contains(destination),
+        guard tileEdit == nil, drawing.layers.indices.contains(source), drawing.layers.indices.contains(destination),
               source != destination else { return }
         edit("Reorder Layers") {
             let layer = drawing.layers.remove(at: source)
@@ -82,7 +83,7 @@ extension Editor {
     }
 
     public func activateLayer(_ id: LayerID) {
-        guard drawing.layerIndex(id) != nil, drawing.activeLayerID != id else { return }
+        guard tileEdit == nil, drawing.layerIndex(id) != nil, drawing.activeLayerID != id else { return }
         finishPenPath()
         let before = snapshot
         drawing.activeLayerID = id
@@ -94,7 +95,7 @@ extension Editor {
     /// Moves the selected objects onto another layer, keeping their order.
     public func moveSelection(toLayer id: LayerID) {
         let members = selectedTopLevel
-        guard !members.isEmpty, let target = drawing.layerIndex(id), drawing.layers[target].isEditable else { return }
+        guard tileEdit == nil, !members.isEmpty, let target = drawing.layerIndex(id), drawing.layers[target].isEditable else { return }
         edit("Move to Layer") {
             drawing.removeElements(Set(members.map(\.id)))
             drawing.layers[target].elements += members

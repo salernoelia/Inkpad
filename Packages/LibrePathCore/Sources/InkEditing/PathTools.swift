@@ -128,6 +128,7 @@ extension Editor {
     public func finishPenPath() {
         endTextEditing()
         finishReplicaSession()
+        finishEffectSession()
         guard let id = penTarget else { return }
         penTarget = nil
         if let path = drawing.find(id)?.path, path.nodes.count < 2 {
@@ -192,43 +193,31 @@ extension Editor {
         commit("Cut Path", from: before)
     }
 
-    func splitAtAnchor() {
-        guard selection.nodes.count == 1, let ref = selection.nodes.first,
-              let element = drawing.find(ref.element) else { return }
-        let pieces = element.contours[ref.contour].splitting(atNode: ref.node)
-        guard pieces != [element.contours[ref.contour]] else { return }
-        let before = snapshot
-        guard cut(ref.element, contour: ref.contour, into: pieces) else { return }
-        selection.nodes = []
-        commit("Split Path", from: before)
-    }
-
     /// Replaces contour `c` of the element `id` with the parts it was cut into.
-    private func cut(_ id: ElementID, contour c: Int, into pieces: [PathData]) -> Bool {
+    func cut(_ id: ElementID, contour c: Int, into pieces: [PathData]) -> Bool {
         guard let element = drawing.find(id) else { return false }
         switch element.content {
         case .path(_, let style):
             guard let position = drawing.locate(id)?.position else { return false }
             var first = element
             first.content = .path(pieces[0], style)
-            if pieces.count == 1 {
-                drawing.modify(id) { $0 = first }
-                selection = Selection(elements: [id])
-            } else {
+            var results: Set<ElementID> = [id]
+            // The rest go straight after the first, last one first.
+            for piece in pieces.dropFirst().reversed() {
                 var rest = first
                 var restStyle = style.appearance
                 restStyle.masked = nil
-                rest.content = .path(pieces[1], restStyle)
+                rest.content = .path(piece, restStyle)
                 rest = drawing.assigningNewIDs(to: rest)
                 if drawing[position].id == id {
-                    drawing.modify(id) { $0 = first }
                     drawing.layers[position.layer].elements.insert(rest, at: position.index + 1)
                 } else {
                     drawing.insert(rest, after: id)
-                    drawing.modify(id) { $0 = first }
                 }
-                selection = Selection(elements: [first.id, rest.id])
+                results.insert(rest.id)
             }
+            drawing.modify(id) { $0 = first }
+            selection = Selection(elements: results)
         case .compoundPath:
             var contours = element.contours
             contours.replaceSubrange(c...c, with: pieces)
@@ -256,7 +245,9 @@ extension Editor {
 
         let targets = selection.isEmpty ? editableLayers.flatMap(\.elements) : selectedElements
         var results: Set<ElementID> = []
-        for element in targets {
+        for target in targets {
+            // What is rubbed out of a distorted shape is what shows of it.
+            let element = flat(target)
             guard let bounds = geometry.bounds(of: element), bounds.intersects(areaBounds),
                   let style = element.style else { continue }
             let contours: [PathData]

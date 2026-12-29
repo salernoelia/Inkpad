@@ -3,21 +3,13 @@ import InkGeometry
 import InkModel
 import SwiftUI
 
-extension ToolKind {
-    var hasOptions: Bool {
-        switch self {
-        case .rectangle, .polygon, .star, .spiral, .eraser, .freehand, .closedFreehand: true
-        default: false
-        }
-    }
-}
-
 extension EditorModel {
     var showsToolOptions: Bool {
-        tool.hasOptions || observe { $0.tileEdit != nil || $0.replicaSession != nil || $0.keyTile != nil }
+        !tool.settings.isEmpty || observe { $0.replicaSession != nil || $0.keyTile != nil
+            || $0.effectSession != nil || $0.sourceEdit != nil }
     }
 
-    /// Keeps or throws away the mirror being set up and leaves its tool.
+    /// Applies or throws away the mirror being set up and leaves its tool.
     func closeReplicaSession(apply: Bool) {
         let guide = observe { $0.replicaSession?.isGuide == true }
         if apply {
@@ -25,8 +17,31 @@ extension EditorModel {
         } else {
             editor.cancelReplicaSession()
         }
-        // A guide is there to be drawn in.
-        tool = guide && apply ? .freehand : .select
+        // A guide that is still on is there to be drawn in.
+        tool = guide && observe({ $0.guide != nil }) ? .freehand : .select
+    }
+}
+
+/// Names the pattern being edited, with the way back to the drawing.
+struct TilePill: View {
+    let model: EditorModel
+
+    var body: some View {
+        if let tile = model.observe({ $0.tileEdit }) {
+            HStack(spacing: 10) {
+                Text(verbatim: tile.name).lineLimit(1)
+                    .frame(maxWidth: 160)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(Text("Editing tile"))
+                    .accessibilityValue(Text(verbatim: tile.name))
+                Button("Done", systemImage: "checkmark") { model.editor.finishTileEdit() }
+                    .buttonStyle(BarButtonStyle(.confirm))
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.leading, 16)
+            .padding(4)
+            .glassEffect()
+        }
     }
 }
 
@@ -36,7 +51,8 @@ struct GuidePill: View {
 
     var body: some View {
         if let guide = model.observe({ $0.replicaSession == nil ? $0.guide : nil }) {
-            CanvasPill(symbol: "flip.horizontal", dismiss: "Stop mirroring") {
+            CanvasPill(symbol: "flip.horizontal", dismiss: "Stop mirroring",
+                       confirm: guide.element == nil ? nil : { model.editor.applyGuide() }) {
                 model.editor.exitGuide()
             } content: {
                 Text(verbatim: "×\(guide.replicator.transforms.count)").monospacedDigit()
@@ -64,6 +80,8 @@ struct PathPickPill: View {
 private struct CanvasPill<Content: View>: View {
     let symbol: String
     let dismiss: LocalizedStringKey
+    /// Turns what the mode made into something permanent.
+    var confirm: (() -> Void)?
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -71,6 +89,10 @@ private struct CanvasPill<Content: View>: View {
         HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(Color.accentColor)
             content
+            if let confirm {
+                Button("Apply", systemImage: "checkmark", action: confirm)
+                    .buttonStyle(BarButtonStyle(.confirm, size: 28))
+            }
             Button(dismiss, systemImage: "xmark", action: action)
                 .buttonStyle(BarButtonStyle(.quiet, size: 28))
         }
@@ -86,14 +108,23 @@ struct ToolOptionsBar: View {
     let model: EditorModel
 
     var body: some View {
-        if model.observe({ $0.tileEdit != nil }) {
+        if model.observe({ $0.sourceEdit != nil }) {
             HStack(spacing: 10) {
-                Text("Editing tile").font(.subheadline.weight(.semibold)).padding(.leading, 10)
-                Button("Done", systemImage: "checkmark") { model.editor.finishTileEdit() }
+                Text("Editing original").font(.subheadline.weight(.semibold)).padding(.leading, 10)
+                Button("Done", systemImage: "checkmark") { model.editor.finishSourceEdit() }
                     .buttonStyle(BarButtonStyle(.confirm))
             }
+        } else if let session = model.observe({ $0.effectSession }) {
+            fitted { EffectOptions(model: model, session: session) } pinned: {
+                closing { model.editor.closeEffectSession(apply: $0) }
+                    // The grips on the canvas come and go with this bar.
+                    .onAppear { AccessibilityNotification.LayoutChanged().post() }
+                    .onDisappear { AccessibilityNotification.LayoutChanged().post() }
+            }
         } else if let session = model.observe({ $0.replicaSession }) {
-            fitted { ReplicaOptions(model: model, session: session) }
+            fitted { ReplicaOptions(model: model, session: session) } pinned: {
+                closing { model.closeReplicaSession(apply: $0) }
+            }
         } else if let key = model.observe({ $0.keyTile }) {
             fitted { PatternOptions(model: model, fill: key.fill) }
         } else {
@@ -102,36 +133,46 @@ struct ToolOptionsBar: View {
     }
 
     /// Scrolls where the window is too narrow for every control.
-    private func fitted(@ViewBuilder _ content: () -> some View) -> some View {
+    /// What is `pinned` stays in reach.
+    private func fitted(@ViewBuilder _ content: () -> some View,
+                        @ViewBuilder pinned: () -> some View = { EmptyView() }) -> some View {
         let row = HStack(spacing: 8) { content() }
-        return ViewThatFits(in: .horizontal) {
-            row
-            ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+        return HStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                row
+                ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+                    .environment(\.barScrolls, true)
+                    .clipShape(Capsule())
+            }
+            pinned()
+        }
+    }
+
+    private func closing(_ close: @escaping (_ apply: Bool) -> Void) -> some View {
+        HStack(spacing: 8) {
+            Button("Cancel", systemImage: "xmark") { close(false) }.buttonStyle(BarButtonStyle(.cancel))
+            Button("Apply", systemImage: "checkmark") { close(true) }.buttonStyle(BarButtonStyle(.confirm))
         }
     }
 
     private var toolSettings: some View {
-        HStack(spacing: 16) {
-            switch model.tool {
-            case .rectangle:
-                slider("Corner Radius", \.cornerRadius, 0...100)
-            case .polygon:
-                stepper("Sides", \.polygonSides, 3...20)
-            case .star:
-                stepper("Points", \.starPoints, 3...50)
-                slider("Inner Radius", \.starInnerRatio, 0.05...2, fraction: 2)
-            case .spiral:
-                slider("Decay", \.spiralDecay, 10...99)
-            case .eraser:
-                slider("Size", \.eraserSize, 2...100)
-            case .freehand, .closedFreehand:
-                slider("Smoothing", \.smoothing, 0.5...20)
-            default:
-                EmptyView()
-            }
+        fitted {
+            Each(model.tool.settings, id: \.self) { setting($0) }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private func setting(_ setting: ToolSetting) -> some View {
+        switch setting {
+        case .cornerRadius: slider("Corner Radius", \.cornerRadius, 0...100)
+        case .polygonSides: count("Sides", "hexagon", \.polygonSides, 3...20)
+        case .starPoints: count("Points", "star", \.starPoints, 3...50)
+        case .starInnerRatio: slider("Inner Radius", \.starInnerRatio, 0.05...2, fraction: 2)
+        case .spiralDecay: slider("Decay", \.spiralDecay, 10...99)
+        case .eraserSize: slider("Size", \.eraserSize, 2...100)
+        case .smoothing: slider("Smoothing", \.smoothing, 0.5...20)
+        }
     }
 
     private func slider(_ title: LocalizedStringKey, _ path: WritableKeyPath<ToolOptions, Double>,
@@ -151,16 +192,13 @@ struct ToolOptionsBar: View {
         }
     }
 
-    private func stepper(_ title: LocalizedStringKey, _ path: WritableKeyPath<ToolOptions, Int>,
-                         _ range: ClosedRange<Int>) -> some View {
-        Stepper(value: Binding(get: { model.options[keyPath: path] }, set: { model.options[keyPath: path] = $0 }),
-                in: range) {
-            HStack {
-                Text(title)
-                Text(model.options[keyPath: path], format: .number).monospacedDigit()
-            }
+    private func count(_ title: LocalizedStringKey, _ symbol: String, _ path: WritableKeyPath<ToolOptions, Int>,
+                       _ range: ClosedRange<Int>) -> some View {
+        let value = model.options[keyPath: path]
+        return CountControl(title: title, symbol: symbol, label: "\(value)", value: value, range: range,
+                            sliding: { model.setInteracting($0, name: "Adjust Shape") }) {
+            model.options[keyPath: path] = $0
         }
-        .fixedSize()
     }
 }
 
@@ -212,18 +250,11 @@ private struct ReplicaOptions: View {
                 set(.radial(center: center, count: $0, sweep: sweep))
             }
         }
-        if session.existing == nil && !session.sources.isEmpty {
+        if session.existing != nil || !session.sources.isEmpty {
             toggle("Keep copies linked", "link", isOn: session.live) {
                 model.editor.setReplicaLive(!session.live)
             }
         }
-        HStack(spacing: 8) {
-            Button("Cancel", systemImage: "xmark") { model.closeReplicaSession(apply: false) }
-                .buttonStyle(BarButtonStyle(.cancel))
-            Button("Apply", systemImage: "checkmark") { model.closeReplicaSession(apply: true) }
-                .buttonStyle(BarButtonStyle(.confirm))
-        }
-        .padding(.leading, 6)
     }
 
     private var repeatMode: some View {
@@ -291,23 +322,190 @@ private struct PatternOptions: View {
             model.editor.setPattern { $0.gap = Vec2(gap, gap) }
         }
 
-        Button("Scatter", systemImage: "shuffle") {
-            model.editor.setPattern { $0.jitter = $0.jitter > 0 ? 0 : 0.5 }
-        }
-        .buttonStyle(BarButtonStyle(fill.jitter > 0 ? .on : .plain))
-        .accessibilityAddTraits(fill.jitter > 0 ? .isSelected : [])
+        ScatterButton(model: model, scatter: fill.scatter)
+        Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(fill.pattern) }
+            .buttonStyle(BarButtonStyle(.plain))
         Button("Edit tile", systemImage: "pencil") { model.editor.editTile() }
             .buttonStyle(BarButtonStyle(.plain))
     }
 }
 
-private struct ValueChip: View {
+/// How far tiles stray, and how much they follow their neighbours in it.
+private struct ScatterButton: View {
+    let model: EditorModel
+    let scatter: PatternScatter
+    @State private var open = false
+
+    var body: some View {
+        Button("Scatter", systemImage: "shuffle") { open = true }
+            .buttonStyle(BarButtonStyle(scatter.isOn ? .on : .plain))
+            .accessibilityAddTraits(scatter.isOn ? .isSelected : [])
+            .popover(isPresented: $open) {
+                VStack(spacing: 14) {
+                    HStack(spacing: 4) {
+                        Text("Scatter").font(.headline)
+                        Spacer()
+                        Button("Reset", systemImage: "arrow.counterclockwise") {
+                            change { $0 = PatternScatter(seed: $0.seed) }
+                        }
+                        .disabled(!scatter.isOn && scatter.noiseSize == 1)
+                        Button("Shuffle", systemImage: "dice") {
+                            change {
+                                // Shuffling tiles that all sit still would show nothing.
+                                if !$0.isOn { $0 = PatternScatter(turn: 0.25, resize: 0.2, noiseSize: $0.noiseSize) }
+                                $0.seed = .random(in: 1...UInt64(UInt32.max))
+                            }
+                        }
+                    }
+                    .buttonStyle(BarButtonStyle(.plain))
+                    row("Angle", "angle", \.turn, 0...1, text: "\(Int((scatter.turn * 180).rounded()))°")
+                    row("Size", "arrow.up.left.and.arrow.down.right", \.resize, 0...1, text: percent(scatter.resize))
+                    row("Position", "arrow.up.and.down.and.arrow.left.and.right", \.shift, 0...1,
+                        text: percent(scatter.shift))
+                    Divider()
+                    row("Noise size", "water.waves", \.noiseSize, PatternScatter.noiseSizes,
+                        text: "\(Int(scatter.noiseSize.rounded()))")
+                        .disabled(!scatter.isOn)
+                }
+                .padding(16)
+                .frame(width: 300)
+                .presentationCompactAdaptation(.popover)
+            }
+    }
+
+    private func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
+
+    private func change(_ change: @escaping (inout PatternScatter) -> Void) {
+        model.editor.setPattern { change(&$0.scatter) }
+    }
+
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ path: WritableKeyPath<PatternScatter, Double>,
+                     _ range: ClosedRange<Double>, text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 24)
+                .accessibilityHidden(true)
+                .help(Text(title))
+            Slider(value: Binding(get: { scatter[keyPath: path] }, set: { value in
+                change { $0[keyPath: path] = value }
+            }), in: range) { model.setInteracting($0, name: "Change Pattern") }
+                .accessibilityLabel(Text(title))
+                .accessibilityValue(Text(verbatim: text))
+            Text(verbatim: text).font(.subheadline.weight(.semibold)).monospacedDigit()
+                .frame(width: 44, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the bar around a control scrolls sideways.
+    @Entry var barScrolls = false
+}
+
+/// Changes a value by sliding sideways over its control. Where the bar itself
+/// scrolls, the finger has to rest a moment first.
+private struct SlideToChange: ViewModifier {
+    let value: Double
+    let range: ClosedRange<Double>
+    /// How far to slide for a change of one.
+    let travel: Double
+    let sliding: (Bool) -> Void
+    let set: (Double) -> Void
+    @Environment(\.barScrolls) private var barScrolls
+    /// The value the slide set out from, and the last whole one it set.
+    @State private var start: (from: Double, last: Double)?
+    @GestureState private var dragging = false
+    @State private var holding = false
+
+    private var active: Bool { dragging || holding }
+
+    func body(content: Content) -> some View {
+        content
+            #if os(iOS)
+            .highPriorityGesture(slide, isEnabled: !barScrolls)
+            .gesture(HoldAndSlide(isEnabled: barScrolls, holding: $holding, move: move))
+            #else
+            .highPriorityGesture(slide)
+            #endif
+            .scaleEffect(active ? 1.06 : 1)
+            .animation(.snappy(duration: 0.2), value: active)
+            .sensoryFeedback(.selection, trigger: active) { _, now in now }
+            // Also comes when the system takes the touch away.
+            .onChange(of: active) { _, now in if !now { finish() } }
+            .onDisappear(perform: finish)
+    }
+
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .updating($dragging) { _, dragging, _ in dragging = true }
+            .onChanged { move($0.translation.width) }
+            .onEnded { _ in finish() }
+    }
+
+    private func move(_ distance: Double) {
+        if start == nil {
+            start = (value, value.rounded())
+            sliding(true)
+        }
+        guard let start else { return }
+        let next = min(max((start.from + distance / travel).rounded(), range.lowerBound), range.upperBound)
+        guard next != start.last else { return }
+        self.start?.last = next
+        set(next)
+    }
+
+    private func finish() {
+        guard start != nil else { return }
+        start = nil
+        sliding(false)
+    }
+}
+
+#if os(iOS)
+/// A press that turns into a slide. UIKit's recognizer lets a quick swipe
+/// through to the scroll view around it, which SwiftUI's gestures do not.
+private struct HoldAndSlide: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
+    @Binding var holding: Bool
+    let move: (Double) -> Void
+
+    final class Coordinator { var start = 0.0 }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = 0.2
+        recognizer.isEnabled = isEnabled
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        recognizer.isEnabled = isEnabled
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let x = context.converter.location(in: .global).x
+        switch recognizer.state {
+        case .began:
+            context.coordinator.start = x
+            holding = true
+        case .changed: move(x - context.coordinator.start)
+        default: holding = false
+        }
+    }
+}
+#endif
+
+struct ValueChip: View {
     let model: EditorModel
     let title: LocalizedStringKey
     let symbol: String
     let value: Double
     let range: ClosedRange<Double>
     let unit: String
+    /// Names the one step to undo that a drag makes, where it makes any.
+    var interaction: String? = "Change Pattern"
     let set: (Double) -> Void
     @State private var open = false
 
@@ -324,6 +522,9 @@ private struct ValueChip: View {
             .chip()
         }
         .buttonStyle(.plain)
+        .modifier(SlideToChange(value: value, range: range, travel: 320 / (range.upperBound - range.lowerBound),
+                                sliding: { if let interaction { model.setInteracting($0, name: interaction) } },
+                                set: set))
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(verbatim: text))
         .popover(isPresented: $open) {
@@ -335,7 +536,7 @@ private struct ValueChip: View {
                 }
                 Slider(value: Binding(get: { min(max(value, range.lowerBound), range.upperBound) }, set: set),
                        in: range) { dragging in
-                    model.setInteracting(dragging, name: "Change Pattern")
+                    if let interaction { model.setInteracting(dragging, name: interaction) }
                 }
                 .accessibilityLabel(Text(title))
             }
@@ -346,12 +547,14 @@ private struct ValueChip: View {
     }
 }
 
-private struct CountControl: View {
+struct CountControl: View {
     let title: LocalizedStringKey
     var symbol: String?
     let label: String
     let value: Int
     let range: ClosedRange<Int>
+    /// Told when a slide over the control starts and ends.
+    var sliding: (Bool) -> Void = { _ in }
     let set: (Int) -> Void
 
     var body: some View {
@@ -369,20 +572,23 @@ private struct CountControl: View {
         .buttonStyle(BarButtonStyle(.plain))
         .buttonRepeatBehavior(.enabled)
         .background(.fill.tertiary, in: Capsule())
+        .contentShape(Capsule())
+        .modifier(SlideToChange(value: Double(value), range: Double(range.lowerBound)...Double(range.upperBound),
+                                travel: 14, sliding: sliding) { set(Int($0)) })
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(title))
     }
 }
 
 /// One of a few, on a track with the chosen one raised.
-private struct SegmentedCapsule<Value: Hashable>: View {
+struct SegmentedCapsule<Value: Hashable>: View {
     let selection: Value
     let options: [(value: Value, title: LocalizedStringKey, symbol: String)]
     let choose: (Value) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(options, id: \.value) { option in
+            Each(options, id: \.value) { option in
                 let chosen = option.value == selection
                 Button {
                     choose(option.value)
@@ -410,7 +616,7 @@ private struct SegmentedCapsule<Value: Hashable>: View {
 }
 
 /// The round buttons of the bars: one shape, told apart by tint alone.
-private struct BarButtonStyle: ButtonStyle {
+struct BarButtonStyle: ButtonStyle {
     enum Kind { case plain, on, quiet, cancel, confirm }
 
     let kind: Kind
@@ -464,7 +670,7 @@ private struct BarButtonStyle: ButtonStyle {
     }
 }
 
-private extension View {
+extension View {
     /// A capsule holding a value or a menu.
     func chip() -> some View {
         font(.subheadline.weight(.semibold))

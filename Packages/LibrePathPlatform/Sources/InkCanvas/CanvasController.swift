@@ -55,6 +55,10 @@ public final class CanvasController {
     @ObservationIgnored private var followsView = true
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     @ObservationIgnored private var liftOrigin = Vec2.zero
+    /// The part of the drawing in view when a pattern was opened.
+    @ObservationIgnored private var viewBefore: (viewport: Viewport, follows: Bool)?
+    /// How far in from the top left the rulers and what is over them reach.
+    @ObservationIgnored public var rulerInset = Vec2.zero
 
     public init(editor: Editor) {
         self.editor = editor
@@ -78,7 +82,32 @@ public final class CanvasController {
         editor.onChange = { [weak self] change in
             self?.editorDidChange(change)
         }
+        editor.discardsGuide = { [weak self] axis, point in
+            guard let self else { return false }
+            let place = viewport.toView(point)
+            return axis == .vertical ? place.x < rulerInset.x : place.y < rulerInset.y
+        }
         rebuildSnapshot()
+    }
+
+    /// A drag that starts on a ruler: on the mark of a guide line it moves that
+    /// line, elsewhere it pulls out a new one. `top` is the ruler along the top.
+    public func ruler(_ phase: PointerPhase, top: Bool, at point: Vec2) {
+        let place = viewport.toDocument(point)
+        switch phase {
+        case .began:
+            let marks = editor.rulerGuides.enumerated().filter { ($0.element.axis == .vertical) == top }
+            let near = marks.map { (index: $0.offset, distance: abs($0.element.position - $0.element.axis.position(of: place)) * viewport.scale) }
+                .min { $0.distance < $1.distance }
+            if let near, near.distance <= 12 {
+                editor.beginGuideMove(near.index, at: place)
+            } else {
+                editor.beginGuide(top ? .horizontal : .vertical, at: place)
+            }
+        case .moved: editor.moveGuide(to: place)
+        case .ended: editor.dropGuide()
+        case .cancelled: editor.cancelGuide()
+        }
     }
 
     public var rulersVisible: Bool { editor.drawing.settings.rulersVisible }
@@ -102,7 +131,13 @@ public final class CanvasController {
     /// until the user zooms or scrolls.
     public func zoomToFit() {
         followsView = true
-        viewport.fit(editor.drawing.bounds, maximum: 4)
+        let bounds = editor.canvasBounds
+        if editor.tileEdit != nil {
+            // A tile is small: close up, with room around it to draw past its edges.
+            viewport.fit(bounds.expanded(by: max(bounds.width, bounds.height) * 0.3), maximum: 24)
+        } else {
+            viewport.fit(bounds, maximum: 4)
+        }
         viewportDidChange()
     }
 
@@ -126,7 +161,7 @@ public final class CanvasController {
     public func pan(by delta: Vec2) {
         followsView = false
         viewport.offset += delta
-        viewport.constrain(to: editor.drawing.bounds)
+        viewport.constrain(to: editor.canvasBounds)
         viewportDidChange()
     }
 
@@ -146,7 +181,7 @@ public final class CanvasController {
         transform.tx = (transform.tx * displayScale).rounded() / displayScale
         transform.ty = (transform.ty * displayScale).rounded() / displayScale
         content.setAffineTransform(transform)
-        let bounds = editor.drawing.bounds.cgRect
+        let bounds = editor.canvasBounds.cgRect
         page.frame = bounds
         page.shadowRadius = 6 / viewport.scale
         page.shadowPath = CGPath(rect: page.bounds, transform: nil)
@@ -163,7 +198,7 @@ public final class CanvasController {
         // Thin out lines that would be closer than a few points apart.
         var spacing = settings.gridSpacing
         while spacing * viewport.scale < 6 { spacing *= 2 }
-        let size = editor.drawing.size
+        let size = editor.canvasBounds.size
         let path = CGMutablePath()
         var x = spacing
         while x < size.width {
@@ -188,7 +223,7 @@ public final class CanvasController {
 
     private var visibleTileArea: Rect? {
         // A margin of the page around covers shadows and strokes over the edge.
-        let limit = editor.drawing.bounds.expanded(by: max(editor.drawing.size.width, editor.drawing.size.height))
+        let limit = editor.canvasBounds.expanded(by: max(editor.canvasBounds.width, editor.canvasBounds.height))
         return viewport.visibleDocumentRect.intersection(limit)
     }
 
@@ -217,7 +252,8 @@ public final class CanvasController {
 
     private func rebuildSnapshot() {
         tiles.snapshot = RenderSnapshot(drawing: editor.drawing, hidden: hidden,
-                                        textEngine: editor.textEngine, cache: imageCache)
+                                        textEngine: editor.textEngine, areaEngine: editor.booleanEngine,
+                                        source: editor.sourceEdit, cache: imageCache)
     }
 
     // MARK: Changes
@@ -229,6 +265,7 @@ public final class CanvasController {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        followTileEdit()
         if change.documentChanged || change.redrawAll {
             hidden = Set(editor.preview.replacements.keys)
             rebuildSnapshot()
@@ -246,6 +283,22 @@ public final class CanvasController {
         onChange?(change)
     }
 
+    /// Shows the tile when a pattern is opened and goes back to the same place
+    /// in the drawing when it is closed.
+    private func followTileEdit() {
+        if editor.tileEdit != nil, viewBefore == nil {
+            viewBefore = (viewport, followsView)
+            zoomToFit()
+        } else if editor.tileEdit == nil, let before = viewBefore {
+            viewBefore = nil
+            let size = viewport.size
+            viewport = before.viewport
+            followsView = before.follows
+            if size != viewport.size { setViewSize(size) }
+            viewportDidChange()
+        }
+    }
+
     /// Redraws everything, for instance after a font was installed.
     public func refresh() {
         rebuildSnapshot()
@@ -256,6 +309,7 @@ public final class CanvasController {
     }
 
     private func updateOverlay() {
+        overlayRenderer.displayScale = displayScale
         overlayRenderer.draw(editor.overlay(), viewport: viewport)
     }
 
@@ -267,7 +321,7 @@ public final class CanvasController {
         let replaced = Set(preview.replacements.keys)
         if replaced != hidden {
             var dirty: Rect?
-            let geometry = ElementGeometry(drawing: editor.drawing, textEngine: editor.textEngine)
+            let geometry = editor.geometry
             for id in replaced.symmetricDifference(hidden) {
                 dirty = Rect.union(dirty, editor.drawing.element(id).flatMap { geometry.styleBounds(of: $0) })
             }
@@ -301,7 +355,9 @@ public final class CanvasController {
 
         if next != lifted {
             lifted = next
-            let geometry = ElementGeometry(drawing: editor.drawing, textEngine: editor.textEngine)
+            var geometry = editor.geometry
+            // Coarser while something is being changed; the tiles redraw it exactly.
+            geometry.tolerance = ElementGeometry.tolerance(forScale: scale, coarse: !offsetting)
             var area = Rect.union(elements.map { geometry.styleBounds(of: $0) })
             // Only as much as can come into view.
             let visible = viewport.visibleDocumentRect
@@ -369,14 +425,29 @@ public final class CanvasController {
         case .up: editor.perform(.nudge(Vec2(0, -step)))
         case .down: editor.perform(.nudge(Vec2(0, step)))
         case .delete: editor.perform(.delete)
-        case .enter: editor.finishPenPath()
+        case .enter:
+            if editor.effectSession != nil {
+                editor.closeEffectSession(apply: true)
+            } else if editor.sourceEdit != nil {
+                editor.finishSourceEdit()
+            } else if editor.tileEdit != nil, !editor.isDrawingWithPen {
+                editor.finishTileEdit()
+            } else {
+                editor.finishPenPath()
+            }
         case .escape:
             if editor.editingText != nil {
                 editor.endTextEditing()
             } else if editor.isDragging {
                 editor.pointer(.cancelled, PointerEvent(.zero))
+            } else if editor.effectSession != nil {
+                editor.closeEffectSession(apply: false)
+            } else if editor.sourceEdit != nil {
+                editor.finishSourceEdit()
             } else if editor.isDrawingWithPen {
                 editor.finishPenPath()
+            } else if editor.tileEdit != nil, editor.selection.isEmpty {
+                editor.finishTileEdit()
             } else {
                 editor.perform(.selectNone)
             }

@@ -13,8 +13,26 @@ import Testing
         editor.pointer(phase, PointerEvent(point, device: .touch))
     }
 
-    @Test func aGroupShowsTheAnchorsOfEverythingInIt() {
+    /// An editor with the outlined pointer, which is the one that shows points.
+    private func pointEditor() -> Editor {
         let editor = makeEditor()
+        editor.tool = .directSelect
+        return editor
+    }
+
+    @Test(arguments: [ToolKind.select, .lassoSelect, .lineSelect])
+    func theObjectPointersShowNoAnchors(tool: ToolKind) {
+        let editor = makeEditor()
+        editor.rectangle(10, 10, 50, 50)
+        editor.tool = tool
+        editor.perform(.selectAll)
+        #expect(anchors(editor).isEmpty)
+        editor.tool = .directSelect
+        #expect(anchors(editor).count == 4)
+    }
+
+    @Test func aGroupShowsTheAnchorsOfEverythingInIt() {
+        let editor = pointEditor()
         editor.rectangle(10, 10, 50, 50)
         editor.rectangle(100, 10, 50, 50)
         editor.perform(.selectAll)
@@ -29,14 +47,14 @@ import Testing
     }
 
     @Test func manyObjectsStillShowTheirAnchors() {
-        let editor = makeEditor()
+        let editor = pointEditor()
         for i in 0..<30 { editor.rectangle(Double(i) * 12, 10, 10, 10) }
         editor.perform(.selectAll)
         #expect(anchors(editor).count == 120)
     }
 
     @Test func aHugeSelectionShowsOutlinesOnly() {
-        let editor = makeEditor()
+        let editor = pointEditor()
         for i in 0..<(Editor.anchorLimit / 4 + 1) {
             editor.rectangle(Double(i % 100) * 4, Double(i / 100) * 4, 3, 3)
         }
@@ -65,7 +83,7 @@ import Testing
     }
 
     @Test func aTapShowsTheNewSelectionOnLift() {
-        let editor = makeEditor()
+        let editor = pointEditor()
         let left = editor.rectangle(10, 10, 50, 50)
         editor.rectangle(100, 10, 50, 50)
         editor.select([left])
@@ -78,11 +96,12 @@ import Testing
 
     @Test func aDragShowsTheNewSelectionOnceItMoves() {
         let editor = makeEditor()
-        editor.rectangle(100, 10, 50, 50)
+        let id = editor.rectangle(100, 10, 50, 50)
         editor.select([])
 
         touch(editor, .began, Vec2(125, 35))
+        #expect(editor.displayedSelection.isEmpty)
         touch(editor, .moved, Vec2(125, 135))
-        #expect(anchors(editor).contains(Vec2(100, 110)))
+        #expect(editor.displayedSelection.elements == [id])
     }
 }

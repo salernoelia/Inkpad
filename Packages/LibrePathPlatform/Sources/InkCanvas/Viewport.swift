@@ -3,6 +3,31 @@ import Foundation
 import InkCoreGraphics
 import InkGeometry
 
+/// Reads two turning fingers as a turn of the canvas.
+public struct Twist: Sendable {
+    /// Less than this is the wobble of a pinch or a pan.
+    public static let slack = Double.pi / 18
+    /// Fingers closer than this swing through large angles with hardly a move.
+    public static let minimumSpread = 120.0
+
+    private var last = 0.0
+    private var total = 0.0
+    private var taken: Double?
+
+    public init() {}
+
+    /// `turned` is how far the fingers have turned since they came down and
+    /// `spread` how far apart they are. Gives how far to turn the canvas, or
+    /// nil while this is not yet a turn.
+    public mutating func turn(to turned: Double, spread: Double) -> Double? {
+        let step = (turned - last).remainder(dividingBy: 2 * .pi)
+        last = turned
+        if spread >= Self.minimumSpread { total += step }
+        if taken == nil, abs(total) > Self.slack { taken = total < 0 ? -Self.slack : Self.slack }
+        return taken.map { total - $0 }
+    }
+}
+
 /// Maps between the view and the document. View coordinates have y down.
 public struct Viewport: Equatable, Sendable {
     public static let minimumScale = 0.05

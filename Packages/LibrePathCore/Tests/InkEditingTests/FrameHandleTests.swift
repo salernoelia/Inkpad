@@ -4,7 +4,7 @@ import InkGeometry
 import InkModel
 import Testing
 
-/// Pictures have no anchors, so they are resized and turned by their frame.
+/// Whole objects are resized and turned by the box around them.
 @MainActor @Suite struct FrameHandleTests {
     /// A 200 × 100 picture centred on (300, 200).
     private func picture() -> Editor {
@@ -33,8 +33,8 @@ import Testing
 
     @Test func draggingTheKnobTurnsAboutTheCentre() {
         let editor = picture()
-        // The knob stands 32 points above the top edge.
-        editor.drag(Vec2(300, 118), Vec2(382, 200))
+        // The knob stands 32 points below the bottom edge.
+        editor.drag(Vec2(300, 282), Vec2(218, 200))
         let result = corners(editor)
         #expect(result[0].distance(to: Vec2(350, 100)) < 0.001)
         #expect(result[2].distance(to: Vec2(250, 300)) < 0.001)
@@ -52,13 +52,56 @@ import Testing
         var handles: [Vec2] = []
         editor.onChange = { [unowned editor] _ in
             handles = editor.overlay().compactMap {
-                if case .textHandle(let point, _) = $0 { point } else { nil }
+                if case .grip(let point) = $0 { point } else { nil }
             }
         }
         editor.drag(Vec2(400, 250), Vec2(500, 300))
-        #expect(handles.count == 4)
+        // Four corners, then four sides.
+        #expect(handles.count == 8)
         for (handle, corner) in zip(handles, corners(editor)) {
             #expect(handle.distance(to: corner) < 0.001)
         }
+    }
+
+    @Test func draggingASideStretchesOneWay() {
+        let editor = picture()
+        editor.drag(Vec2(400, 200), Vec2(500, 230))
+        let result = corners(editor)
+        #expect(result[0].distance(to: Vec2(200, 150)) < 0.001)
+        #expect(result[2].distance(to: Vec2(500, 250)) < 0.001)
+    }
+
+    @Test func theBoxSitsOnAShapeAndPointsBelongToTheOtherPointer() {
+        let editor = makeEditor()
+        let id = editor.rectangle(100, 100, 100, 100)
+        editor.select([id])
+        // With no anchors shown, the grip is on the corner itself.
+        editor.drag(Vec2(200, 200), Vec2(300, 300))
+        #expect(editor.bounds(id) == Rect(x: 100, y: 100, width: 200, height: 200))
+        editor.tool = .directSelect
+        #expect(!editor.overlay().contains { if case .grip = $0 { true } else { false } })
+        editor.drag(Vec2(300, 300), Vec2(340, 320))
+        #expect(editor.drawing.find(id)?.path?.nodes[2].anchor == Vec2(340, 320))
+        #expect(editor.drawing.find(id)?.path?.nodes[0].anchor == Vec2(100, 100))
+    }
+
+    @Test func oneBoxGoesAroundSeveralShapes() {
+        let editor = makeEditor()
+        let a = editor.rectangle(100, 100, 50, 50)
+        let b = editor.rectangle(250, 100, 50, 50)
+        editor.select([a, b])
+        editor.drag(Vec2(300, 150), Vec2(500, 200))
+        #expect(editor.bounds(a) == Rect(x: 100, y: 100, width: 100, height: 100))
+        #expect(editor.bounds(b) == Rect(x: 400, y: 100, width: 100, height: 100))
+    }
+
+    @Test(arguments: [ToolKind.scale, .rotate])
+    func theBoxWorksWithTheTransformToolsToo(tool: ToolKind) {
+        let editor = makeEditor()
+        let id = editor.rectangle(100, 100, 100, 100)
+        editor.select([id])
+        editor.tool = tool
+        editor.drag(Vec2(216, 216), Vec2(316, 316))
+        #expect(editor.bounds(id) == Rect(x: 100, y: 100, width: 200, height: 200))
     }
 }

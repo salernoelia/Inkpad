@@ -14,7 +14,7 @@ extension Editor {
     public func hover(at point: Vec2?) {
         var next = Hover()
         if let point, hoverShowsTarget, let pick = pickElement(at: point) {
-            next.element = tool == .groupSelect || tool == .eyedropper ? pick.leaf : pick.element
+            next.element = tool == .eyedropper ? pick.leaf : pick.element
             if tool == .eyedropper, let color = drawing.find(pick.leaf)?.style?.sampleColor {
                 next.point = point
                 next.color = color
@@ -27,7 +27,7 @@ extension Editor {
 
     private var hoverShowsTarget: Bool {
         switch tool {
-        case .select, .groupSelect, .scale, .rotate, .scissors, .addAnchor, .eyedropper: true
+        case .warp, .select, .lassoSelect, .lineSelect, .directSelect, .scale, .rotate, .scissors, .addAnchor, .eyedropper: true
         default: false
         }
     }

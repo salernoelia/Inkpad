@@ -1,4 +1,6 @@
 import CoreGraphics
+import CoreText
+import Foundation
 import InkCoreGraphics
 import InkEditing
 import InkGeometry
@@ -12,6 +14,11 @@ final class OverlayRenderer {
     let root = CALayer()
     private var pool: [CAShapeLayer] = []
     private var used = 0
+    private let badge = CATextLayer()
+    private static let badgeFont = CTFontCreateUIFontForLanguage(.emphasizedSystem, 13, nil)
+        ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 13, nil)
+    private let badgeBack = CAShapeLayer()
+    var displayScale = 2.0
 
     /// Larger on touch screens.
     var handleSize = 8.0
@@ -27,6 +34,7 @@ final class OverlayRenderer {
     }
 
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
+    private static let rulerColor = InkColor(red: 0, green: 0.68, blue: 0.9)
     private static let accent = InkColor(red: 0.176, green: 0.373, blue: 0.937)
 
     func draw(_ primitives: [OverlayPrimitive], viewport: Viewport) {
@@ -49,6 +57,7 @@ final class OverlayRenderer {
         }
 
         let t = viewport.transform
+        var label: (Vec2, String)?
 
         for primitive in primitives {
             switch primitive {
@@ -70,6 +79,13 @@ final class OverlayRenderer {
                 box.addLines(between: [rect.origin, Vec2(rect.maxX, rect.minY), Vec2(rect.maxX, rect.maxY),
                                        Vec2(rect.minX, rect.maxY)].map(view))
                 box.closeSubpath()
+            case .lasso(let points, let closed):
+                // A lasso shows what it will enclose; a line is just the line.
+                let stroke = path(closed
+                    ? Paint(stroke: Self.accent, fill: Self.accent.withAlpha(0.08), width: 1.5, dash: [5, 4], round: true)
+                    : Paint(stroke: Self.accent, width: 2, round: true))
+                stroke.addLines(between: points.map(view))
+                if closed { stroke.closeSubpath() }
             case .guide(let a, let b):
                 let line = path(Paint(stroke: Self.guideColor))
                 line.move(to: view(a))
@@ -82,6 +98,14 @@ final class OverlayRenderer {
                 target.addLine(to: CGPoint(x: c.x + handleSize * 1.5, y: c.y))
                 target.move(to: CGPoint(x: c.x, y: c.y - handleSize * 1.5))
                 target.addLine(to: CGPoint(x: c.x, y: c.y + handleSize * 1.5))
+            case .rulerGuide(let guide, let active):
+                let area = viewport.visibleDocumentRect
+                let line = path(Paint(stroke: Self.rulerColor, width: active ? 2 : 1))
+                let at = guide.position
+                line.move(to: view(guide.axis == .vertical ? Vec2(at, area.minY) : Vec2(area.minX, at)))
+                line.addLine(to: view(guide.axis == .vertical ? Vec2(at, area.maxY) : Vec2(area.maxX, at)))
+            case .note(let p, let text):
+                label = (p, text)
             case .axis(let a, let b):
                 // Light under dark, to show on any artwork.
                 for paint in [Paint(stroke: InkColor.white.withAlpha(0.7), width: 3),
@@ -94,6 +118,9 @@ final class OverlayRenderer {
                 path(Paint(stroke: Self.accent, fill: .white, width: 1.5, shadow: true))
                     .addEllipse(in: square(p, handleSize * 2))
                 path(Paint(stroke: nil, fill: Self.accent)).addEllipse(in: square(p, handleSize * 0.7))
+            case .grip(let p):
+                path(Paint(stroke: Self.accent, fill: .white, width: 1.5, shadow: true))
+                    .addEllipse(in: square(p, handleSize * 1.1))
             case .knob(let p):
                 path(Paint(stroke: Self.accent, fill: .white, width: 1.5, shadow: true))
                     .addEllipse(in: square(p, handleSize * 1.4))
@@ -107,6 +134,8 @@ final class OverlayRenderer {
                 path(Paint(stroke: color, fill: .white, width: 2)).addEllipse(in: square(p, handleSize * 1.5))
             case .textHandle(let p, let color):
                 path(Paint(stroke: .white, fill: color, width: 1.5)).addEllipse(in: square(p, handleSize * 1.25))
+            case .label(let p, let handle, let text):
+                label = (p, "\(handle.title) \(text)")
             case .sample(let p, let color):
                 // Above the pointer, so that a fingertip does not hide it.
                 let c = view(p)
@@ -141,7 +170,34 @@ final class OverlayRenderer {
         for index in used..<pool.count {
             pool[index].path = nil
         }
+        show(label.map { (view($0.0), $0.1) })
         CATransaction.commit()
+    }
+
+    /// A small dark capsule above the grip being dragged, clear of a fingertip.
+    private func show(_ label: (point: CGPoint, text: String)?) {
+        badge.isHidden = label == nil
+        badgeBack.isHidden = label == nil
+        guard let label else { return }
+        if badge.superlayer == nil {
+            badgeBack.fillColor = InkColor(white: 0.12).withAlpha(0.9).cgColor
+            badge.alignmentMode = .center
+            // Above the shapes, which are added as they are needed.
+            badgeBack.zPosition = 1
+            badge.zPosition = 2
+            root.addSublayer(badgeBack)
+            root.addSublayer(badge)
+        }
+        let text = NSAttributedString(string: label.text, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): Self.badgeFont,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): InkColor.white.cgColor,
+        ])
+        let width = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(text), nil, nil, nil).rounded(.up) + 20
+        let frame = CGRect(x: label.point.x - width / 2, y: label.point.y - 24 - handleSize * 2.5, width: width, height: 24)
+        badgeBack.path = CGPath(roundedRect: frame, cornerWidth: 12, cornerHeight: 12, transform: nil)
+        badge.string = text
+        badge.contentsScale = displayScale
+        badge.frame = frame.offsetBy(dx: 0, dy: 4)
     }
 
     private func nextLayer() -> CAShapeLayer {

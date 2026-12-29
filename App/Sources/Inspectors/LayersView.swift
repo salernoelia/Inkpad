@@ -16,7 +16,7 @@ struct LayersView: View {
             header(activeID: drawing.activeLayerID)
 
             List {
-                ForEach(drawing.layers.reversed()) { layer in
+                ForEach(drawing.workingLayers.reversed()) { layer in
                     row(layer, active: layer.id == drawing.activeLayerID)
                 }
                 .onMove { source, destination in

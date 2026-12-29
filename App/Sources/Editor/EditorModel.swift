@@ -29,6 +29,7 @@ final class EditorModel {
     @ObservationIgnored private var lastSelection: [Selection] = []
     @ObservationIgnored private var previousTool = ToolKind.select
     @ObservationIgnored private var coalescing: Task<Void, Never>?
+    @ObservationIgnored var effectAnimation: Task<Void, Never>?
 
     init(document: LibrePathDocument) {
         self.document = document
@@ -47,6 +48,8 @@ final class EditorModel {
                 let locked = editor.drawing.activeLayer.locked
                 confirm(locked ? String(localized: "Layer Is Locked") : String(localized: "Layer Is Hidden"),
                         symbol: locked ? "lock.fill" : "eye.slash")
+            case .explainNoArea:
+                confirm(String(localized: "No Closed Area"), symbol: "drop")
             }
         }
     }
@@ -68,6 +71,7 @@ final class EditorModel {
             document.drawing = editor.drawing
             documentRevision += 1
         }
+        if editor.effectSession == nil { effectAnimation?.cancel() }
         if change.toolStateChanged { toolRevision += 1 }
         // What is shown as selected can lag the selection while a finger rests.
         let selection = [editor.selection, editor.displayedSelection]
@@ -154,6 +158,8 @@ final class EditorModel {
             editor.endInteraction()
         }
     }
+
+    func duplicatePattern(_ id: PatternID) { editor.duplicatePattern(id) }
 
     func zoomIn() { canvas.zoom(by: 1.5) }
     func zoomOut() { canvas.zoom(by: 1 / 1.5) }

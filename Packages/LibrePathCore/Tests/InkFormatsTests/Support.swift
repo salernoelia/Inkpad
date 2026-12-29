@@ -218,9 +218,11 @@ enum SampleDrawing {
             InkLayer(id: LayerID(0), name: "Layer 2", highlightColor: rgb(5, 5, 5), elements: texts),
             InkLayer(id: LayerID(0), name: "Empty", highlightColor: rgb(5, 250, 5)),
         ]
-        let settings = DrawingSettings(units: .millimeters, snapToPoints: true, snapToEdges: true, snapToGrid: true,
+        var settings = DrawingSettings(units: .millimeters, snapToPoints: true, snapToEdges: true, snapToGrid: true,
                                        dynamicGuides: true, showGrid: true, gridSpacing: 14.5,
                                        isolateActiveLayer: true, outlineMode: true, rulersVisible: true)
+        settings.guides = [RulerGuide(.vertical, at: 120.5), RulerGuide(.horizontal, at: -3)]
+        settings.showsGuides = false
         return Drawing(size: Size2(595.28, 841.89), settings: settings, layers: layers, activeLayerIndex: 1, images: images)
     }
 }

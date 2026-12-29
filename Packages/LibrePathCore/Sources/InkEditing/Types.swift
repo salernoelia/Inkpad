@@ -3,13 +3,20 @@ import InkGeometry
 import InkModel
 
 public enum ToolKind: String, CaseIterable, Sendable, Identifiable {
-    case select, groupSelect
+    /// Dragging empty canvas draws a rectangle, a lasso or a line.
+    case select, lassoSelect, lineSelect
+    /// Picks anchors, as many as wanted, from any path.
+    case directSelect
     case pen, addAnchor, scissors
     case freehand, closedFreehand, eraser
     case rectangle, oval, star, polygon, line, spiral
     case text, eyedropper
+    /// Colours the area enclosed where it is tapped.
+    case areaFill
     case scale, rotate
     case mirror, repeating
+    /// Bends whole objects while they stay editable.
+    case warp
 
     public var id: String { rawValue }
 
@@ -20,7 +27,17 @@ public enum ToolKind: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    public var isSelection: Bool { self == .select || self == .groupSelect }
+    public var isSelection: Bool {
+        selectsObjects || self == .directSelect
+    }
+
+    /// The pointers that take whole objects, never their anchors.
+    public var selectsObjects: Bool {
+        switch self {
+        case .select, .lassoSelect, .lineSelect: true
+        default: false
+        }
+    }
 }
 
 public struct ToolOptions: Hashable, Sendable {
@@ -187,19 +204,29 @@ public enum OverlayPrimitive: Equatable, Sendable {
     case anchor(Vec2, selected: Bool, InkColor)
     case controlHandle(Vec2, from: Vec2, InkColor)
     case marquee(Rect)
+    /// A selection stroke; closed when it is a lasso.
+    case lasso([Vec2], closed: Bool)
     case guide(Vec2, Vec2)
     case pivot(Vec2)
     case gradientAxis(Vec2, Vec2)
     case gradientHandle(Vec2, InkColor)
     case textHandle(Vec2, InkColor)
+    /// A line across the whole view.
+    case rulerGuide(RulerGuide, active: Bool)
     /// A mirror line.
     case axis(Vec2, Vec2)
     /// The large grip that places an axis or centre.
     case puck(Vec2)
     /// A small grip that turns, stretches or spaces something.
     case knob(Vec2)
+    /// A corner or side of the box around the selection.
+    case grip(Vec2)
     /// Brush footprint while erasing; `width` is in document units.
     case brush([Vec2], width: Double)
+    /// A value next to the grip being dragged.
+    case label(Vec2, EffectHandle, String)
+    /// Words next to the pointer.
+    case note(Vec2, String)
     /// The colour the eyedropper would take from under the pointer.
     case sample(Vec2, InkColor)
 }
@@ -210,13 +237,15 @@ public enum EditorRequest: Equatable, Sendable {
     case pickedStyle
     /// Something was to be drawn while the active layer is locked or hidden.
     case explainBlockedLayer
+    /// An area was to be filled where no lines close one off.
+    case explainNoArea
 }
 
 extension ToolKind {
     /// Adds a new object with every use. Text also edits, so it is not here.
     var draws: Bool {
         switch self {
-        case .pen, .freehand, .closedFreehand, .rectangle, .oval, .star, .polygon, .line, .spiral: true
+        case .pen, .freehand, .closedFreehand, .rectangle, .oval, .star, .polygon, .line, .spiral, .areaFill: true
         default: false
         }
     }

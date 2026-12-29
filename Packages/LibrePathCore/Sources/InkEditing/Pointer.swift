@@ -7,6 +7,8 @@ struct Gesture {
     enum Kind {
         case none
         case marquee(initial: Selection)
+        /// A lasso or selection line. `under` is taken if it was only a tap.
+        case sweep([Vec2], initial: Selection, under: ElementID?)
         case move(duplicate: Bool)
         case nodes(NodeRef, wasSelected: Bool)
         case handle(NodeRef, BezierNode.Handle, BezierNode.Reflection)
@@ -14,16 +16,21 @@ struct Gesture {
         case textWidth(ElementID, left: Bool)
         case textStart(ElementID)
         /// Resizing about the corner that stays put.
-        case frameScale(anchor: Vec2)
+        case frameScale(anchor: Vec2, corner: Vec2)
+        /// Stretching one way, from the opposite side. `reach` runs to the side.
+        case frameStretch(anchor: Vec2, reach: Vec2)
         case frameRotate(center: Vec2)
         case shape
         case stroke([Vec2])
+        /// Picking areas to fill, along the way the finger goes.
+        case area(last: Vec2)
         case pen(node: Int)
         case transform(pivot: Vec2)
         case textBox
         case textPath(ElementID)
         case replica(ReplicaHandle, Replicator)
         case tile(ElementID, TileHandle)
+        case effect(EffectHandle, EffectStack)
         /// Acts where it was pressed, once lifted.
         case tap
     }
@@ -45,6 +52,17 @@ extension Editor {
     static let tapSlop = 4.0
 
     public func pointer(_ phase: PointerPhase, _ event: PointerEvent) {
+        if guideDrag != nil {
+            gesture = nil
+            switch phase {
+            case .began: cancelGuide()
+            case .moved: return moveGuide(to: event.location)
+            case .ended:
+                moveGuide(to: event.location)
+                return dropGuide()
+            case .cancelled: return cancelGuide()
+            }
+        }
         switch phase {
         case .began: began(event)
         case .moved: moved(event)
@@ -60,6 +78,7 @@ extension Editor {
     func cancelGesture() {
         guard let current = gesture else { return }
         gesture = nil
+        areaSearch = nil
         guides = []
         var change = ChangeSet()
         change.dirty = previewBounds()
@@ -68,6 +87,10 @@ extension Editor {
             replicaSession?.replicator = original
             if replicaSession?.isGuide == true { guide?.replicator = original }
             refreshReplicaPreview()
+        }
+        if effectSession != nil {
+            if case .effect(_, let original) = current.kind { effectSession?.stack = original }
+            refreshEffectPreview()
         }
         // The pen edits the drawing as soon as it touches down.
         if case .pen = current.kind {
@@ -91,7 +114,7 @@ extension Editor {
             + preview.additions.map { geometry.styleBounds(of: $0) })
     }
 
-    private func notifySelection() {
+    func notifySelection() {
         var change = ChangeSet()
         change.selectionChanged = true
         notify(change)
@@ -116,14 +139,20 @@ extension Editor {
             return
         }
         switch tool {
-        case .select, .groupSelect:
+        case .select, .lassoSelect, .lineSelect:
             g.kind = beganSelection(event)
+        case .directSelect:
+            g.kind = beganPointSelection(event)
         case .pen:
             beganPen(event, &g)
         case .addAnchor, .scissors, .eyedropper:
             g.kind = .tap
         case .freehand, .closedFreehand, .eraser:
             g.kind = .stroke([event.location])
+        case .areaFill:
+            areaSearch = areaSearchOfDrawing()
+            areaSearch?.take(at: event.location)
+            g.kind = .area(last: event.location)
         case .rectangle, .oval, .star, .polygon, .line, .spiral:
             g.start = snap(event.location)
             g.kind = .shape
@@ -144,7 +173,22 @@ extension Editor {
             } else {
                 g.kind = .tap
             }
+        case .warp:
+            if let handle = pickEffectHandle(at: event.location), let session = effectSession {
+                if event.tapCount >= 2 {
+                    resetEffect(handle)
+                    g.kind = .none
+                } else {
+                    g.kind = .effect(handle, session.stack)
+                }
+            } else {
+                g.kind = .tap
+            }
         case .scale, .rotate:
+            if let part = pickControl(at: event.location)?.part, let kind = frameGesture(part) {
+                g.kind = kind
+                break
+            }
             if selection.isEmpty, let pick = pickElement(at: event.location) { select([pick.element]) }
             if let pivot = transformPivot ?? selectionBounds?.center {
                 g.kind = .transform(pivot: pivot)
@@ -152,6 +196,23 @@ extension Editor {
         }
         gesture = g
         publishOverlay()
+    }
+
+    private func frameGesture(_ part: PickPart) -> Gesture.Kind? {
+        guard let frame = transformFrame() else { return nil }
+        let outline = frame.outline
+        switch part {
+        case .frameCorner(let i):
+            return .frameScale(anchor: outline[(i + 2) % 4], corner: outline[i])
+        case .frameSide(let i):
+            let side = Vec2.midpoint(outline[i], outline[(i + 1) % 4])
+            let opposite = Vec2.midpoint(outline[(i + 2) % 4], outline[(i + 3) % 4])
+            return .frameStretch(anchor: opposite, reach: side - opposite)
+        case .frameRotate:
+            return .frameRotate(center: Vec2.midpoint(outline[0], outline[2]))
+        default:
+            return nil
+        }
     }
 
     private func beganSelection(_ event: PointerEvent) -> Gesture.Kind {
@@ -165,24 +226,10 @@ extension Editor {
             case .gradientEnd: return .gradient(control.leaf, isEnd: true)
             case .textWidth(let left): return .textWidth(control.leaf, left: left)
             case .textStart: return .textStart(control.leaf)
-            case .frameCorner(let i):
-                if let frame = transformFrame() { return .frameScale(anchor: frame.corners[(i + 2) % 4]) }
-            case .frameRotate:
-                if let frame = transformFrame() {
-                    return .frameRotate(center: (frame.corners[0] + frame.corners[2]) * 0.5)
-                }
-            case .handle(let ref, let handle):
-                let reflection = drawing.find(ref.element)?.contours[ref.contour].nodes[ref.node].reflectionMode ?? .independent
-                return .handle(ref, handle, reflection)
-            case .node(let ref):
-                let wasSelected = selection.nodes.contains(ref)
-                if !wasSelected {
-                    if !extending { selection.nodes = [] }
-                    selection.nodes.insert(ref)
-                    notifySelection()
-                }
-                return .nodes(ref, wasSelected: wasSelected)
-            case .edge, .fill:
+            case .frameCorner, .frameSide, .frameRotate:
+                if let kind = frameGesture(control.part) { return kind }
+            // Anchors are the point pointer's business.
+            case .node, .handle, .edge, .fill:
                 break
             }
         }
@@ -190,7 +237,7 @@ extension Editor {
         if let pick = pickElement(at: event.location) {
             // Inside the guide's replica, its objects are picked one by one.
             let entered = guide?.element == pick.element
-            let target = tool == .groupSelect || entered ? pick.leaf : pick.element
+            let target = entered ? pick.leaf : pick.element
             if event.tapCount >= 2, keyTile.map({ PathData(points: $0.corners, closed: true).contains(event.location) }) == true {
                 editTile()
                 return .none
@@ -198,6 +245,10 @@ extension Editor {
             if event.tapCount >= 2, drawing.find(pick.leaf)?.hasEditableText == true {
                 select([pick.leaf])
                 onRequest?(.editText(pick.leaf))
+                return .none
+            }
+            if event.tapCount >= 2, let owner = effectOwner(of: pick.leaf), owner != sourceEdit {
+                editSource(owner)
                 return .none
             }
             if selection.contains(target) {
@@ -208,6 +259,9 @@ extension Editor {
                     notifySelection()
                     return .none
                 }
+            } else if tool != .select {
+                // A stroke may start anywhere; only what is selected gets dragged.
+                return .sweep([event.location], initial: extending ? selection : Selection(), under: target)
             } else {
                 if !extending { selection.clear() }
                 selection.elements.insert(target)
@@ -216,12 +270,91 @@ extension Editor {
             return .move(duplicate: event.modifiers.contains(.option) && event.device == .mouse)
         }
 
+        if tool == .select, !extending, let index = guideIndex(at: event.location) {
+            beginGuideMove(index, at: event.location)
+            return .none
+        }
+
         let initial = selection
         if !extending, !selection.isEmpty {
             selection.clear()
             notifySelection()
         }
-        return .marquee(initial: extending ? initial : Selection())
+        let kept = extending ? initial : Selection()
+        if tool != .select { return .sweep([event.location], initial: kept, under: nil) }
+        return .marquee(initial: kept)
+    }
+
+    /// The outlined pointer: anchors and their handles. Nothing is let go of
+    /// on touching down, so that points can be gathered one tap after another.
+    private func beganPointSelection(_ event: PointerEvent) -> Gesture.Kind {
+        if let control = pickControl(at: event.location) {
+            switch control.part {
+            case .tile(let handle): return .tile(control.leaf, handle)
+            case .gradientStart: return .gradient(control.leaf, isEnd: false)
+            case .gradientEnd: return .gradient(control.leaf, isEnd: true)
+            case .textWidth(let left): return .textWidth(control.leaf, left: left)
+            case .textStart: return .textStart(control.leaf)
+            case .handle(let ref, let handle):
+                let reflection = drawing.find(ref.element)?.contours[ref.contour].nodes[ref.node].reflectionMode ?? .independent
+                return .handle(ref, handle, reflection)
+            case .node(let ref):
+                return .nodes(ref, wasSelected: selection.nodes.contains(ref))
+            case .frameCorner, .frameSide, .frameRotate, .edge, .fill:
+                break
+            }
+        }
+        if event.tapCount >= 2, let leaf = pickElement(at: event.location)?.leaf, let owner = effectOwner(of: leaf),
+           owner != sourceEdit {
+            editSource(owner)
+            return .none
+        }
+        // A point of a path that is not selected yet is taken straight away.
+        if let pick = pickElement(at: event.location), let ref = anchor(of: pick.leaf, near: event.location) {
+            selection.elements.insert(pick.element)
+            notifySelection()
+            return .nodes(ref, wasSelected: false)
+        }
+        return .marquee(initial: selection)
+    }
+
+    private func anchor(of id: ElementID, near point: Vec2) -> NodeRef? {
+        guard let element = drawing.find(id) else { return nil }
+        let reach = Self.nodeTolerance / 2 / viewScale
+        let placement = self.placement(of: id)
+        func distance(_ ref: NodeRef) -> Double {
+            placement.place(element.contours[ref.contour].nodes[ref.node])?.anchor.distance(to: point) ?? .infinity
+        }
+        return nodes(of: [id]) { $0.distance(to: point) <= reach }.min { distance($0) < distance($1) }
+    }
+
+    /// Adds every anchor inside `rect`, whichever path it belongs to.
+    private func pointsSelection(_ initial: Selection, in rect: Rect) -> Selection {
+        var result = initial
+        for id in elements(in: rect) {
+            guard let element = drawing.find(id) else { continue }
+            let found = nodes(of: Set(leaves(element).map(\.id)), where: rect.contains)
+            guard !found.isEmpty else { continue }
+            result.elements.insert(id)
+            result.nodes.formUnion(found)
+        }
+        return result
+    }
+
+    /// A tap that hit no anchor: on a path it shows that path's points, and on
+    /// empty canvas it lets everything go. `adding` keeps what is picked.
+    private func tappedBetweenPoints(_ point: Vec2, adding: Bool) {
+        let before = selection
+        if let pick = pickElement(at: point) {
+            if !adding {
+                if !selection.contains(pick.element) { selection.clear() }
+                selection.nodes = []
+            }
+            selection.elements.insert(pick.element)
+        } else if !adding {
+            selection.clear()
+        }
+        if selection != before { notifySelection() }
     }
 
     // MARK: Moved
@@ -241,8 +374,28 @@ extension Editor {
             }
             return
         }
+        if case .area(let last) = g.kind {
+            let steps = max(1, Int(last.distance(to: event.location) * viewScale / 4))
+            for i in 1...steps {
+                areaSearch?.take(at: last + (event.location - last) * (Double(i) / Double(steps)))
+            }
+            g.kind = .area(last: event.location)
+        }
+        if case .sweep(var points, let initial, let under) = g.kind,
+           let last = points.last, last.distance(to: event.location) * viewScale >= 4 {
+            points.append(event.location)
+            g.kind = .sweep(points, initial: initial, under: under)
+        }
         gesture = g
         if g.moved { updatePreview(gesture!, event) }
+    }
+
+    /// The selection after a drag over `hits`, by an object pointer.
+    private func dragged(_ initial: Selection, _ hits: Set<ElementID>) -> Selection {
+        var result = initial
+        result.elements.formUnion(hits)
+        result.nodes = []
+        return result
     }
 
     /// Recomputes what the drag would produce if it ended here.
@@ -255,13 +408,24 @@ extension Editor {
         switch g.kind {
         case .none, .tap:
             break
+        case .area:
+            next.additions = (areaSearch?.found ?? []).map {
+                var element = areaElement($0.region)
+                element.opacity = 0.6
+                return element
+            }
         case .marquee(let initial):
             var rect = Rect(g.start, g.current)
             if event.modifiers.contains(.option) { rect = Rect(g.start * 2 - g.current, g.current) }
+            let updated = tool == .directSelect
+                ? pointsSelection(initial, in: rect) : dragged(initial, elements(in: rect))
+            selectionChanged = updated != selection
+            selection = updated
+        case .sweep(let points, let initial, _):
             var updated = initial
-            let hits = elements(in: rect)
-            updated.elements.formUnion(hits)
-            updated.nodes.formUnion(nodes(in: rect, of: hits))
+            if let sweep = Sweep(points + [g.current], closed: tool == .lassoSelect) {
+                updated = dragged(initial, elements(in: sweep))
+            }
             selectionChanged = updated != selection
             selection = updated
         case .move:
@@ -273,14 +437,25 @@ extension Editor {
                 next.additions = selectedTopLevel.map { $0.transformed(.translation(delta)) }
             }
         case .nodes(let ref, _):
+            // Dragging a point that was not picked moves that one alone.
+            if !selection.nodes.contains(ref) {
+                selection.nodes = [ref]
+                selectionChanged = true
+            }
             guard let element = drawing.find(ref.element) else { break }
-            let anchor = element.contours[ref.contour].nodes[ref.node].anchor
+            let node = element.contours[ref.contour].nodes[ref.node]
+            // Under an effect, what follows the finger is the anchor as it shows.
+            let anchor = placement(of: ref.element, in: drawing.locate(ref.element).map { drawing[$0.position] })
+                .place(node)?.anchor ?? node.anchor
             var delta = g.current - g.start
             if event.modifiers.constrains { delta = delta.constrainedTo45Degrees }
             delta = snap(anchor + delta, excluding: [drawing.topLevelID(of: ref.element) ?? ref.element]) - anchor
             next = transformPreview(.translation(delta), nodesOnly: true)
         case .handle(let ref, let handle, let reflection):
-            let point = snap(g.current, excluding: [drawing.topLevelID(of: ref.element) ?? ref.element])
+            let shown = snap(g.current, excluding: [drawing.topLevelID(of: ref.element) ?? ref.element])
+            guard let node = drawing.find(ref.element)?.contours[ref.contour].nodes[ref.node] else { break }
+            let point = placement(of: ref.element, in: drawing.locate(ref.element).map { drawing[$0.position] })
+                .source(of: shown, near: node)
             next = replacing(ref.element) { element in
                 var contours = element.contours
                 let mode = event.modifiers.contains(.option) ? .independent : reflection
@@ -316,8 +491,10 @@ extension Editor {
                 run.startOffset = offset + path.segment(nearest.segment).length(upTo: nearest.t)
                 element.content = .textOnPath(path, run, style)
             }
-        case .frameScale(let anchor):
-            next = framePreview(resize(g, about: anchor))
+        case .frameScale(let anchor, let corner):
+            next = framePreview(resize(g, about: anchor, corner: corner))
+        case .frameStretch(let anchor, let reach):
+            next = framePreview(stretch(g, about: anchor, reach: reach))
         case .frameRotate(let center):
             next = framePreview(turn(g, about: center, event))
         case .shape:
@@ -349,6 +526,17 @@ extension Editor {
                 element = dragTile(handle, of: element, from: g.start, to: g.current,
                                    constrain: event.modifiers.constrains)
             }
+        case .effect(let handle, let original):
+            guard var session = effectSession,
+                  let kind = effectKind(dragging: handle, from: original, start: g.start, to: g.current,
+                                        constrain: event.modifiers.constrains) else {
+                next = preview
+                break
+            }
+            session.setKind(kind)
+            session.touched = true
+            effectSession = session
+            next = effectPreview(session)
         case .pen(let index):
             next = penPreview(index: index, to: snap(g.current), independent: event.modifiers.contains(.option))
         case .transform(let pivot):
@@ -364,6 +552,8 @@ extension Editor {
         change.dirty = Rect.union(stale, previewBounds())
         change.selectionChanged = true
         if selectionChanged { change.selectionChanged = true }
+        // The bar shows the value being dragged.
+        if case .effect = g.kind { change.toolStateChanged = true }
         notify(change)
     }
 
@@ -374,14 +564,23 @@ extension Editor {
     }
 
     /// Keeps proportions: the drag is measured along the line from the fixed
-    /// corner to where the finger came down.
-    private func resize(_ g: Gesture, about anchor: Vec2) -> Transform {
-        let from = g.start - anchor
+    /// corner to the one being pulled.
+    private func resize(_ g: Gesture, about anchor: Vec2, corner: Vec2) -> Transform {
+        let from = corner - anchor
         guard from.lengthSquared > 0 else { return .identity }
         // Never so small that the corners cannot be told apart again.
         let smallest = 12 / viewScale / from.length
-        let factor = max(smallest, (g.current - anchor).dot(from) / from.lengthSquared)
+        let factor = max(smallest, (from + g.current - g.start).dot(from) / from.lengthSquared)
         return .scale(factor, factor, around: anchor)
+    }
+
+    private func stretch(_ g: Gesture, about anchor: Vec2, reach: Vec2) -> Transform {
+        let length = reach.length
+        guard length > 0 else { return .identity }
+        let factor = max(12 / viewScale / length, 1 + (g.current - g.start).dot(reach) / (length * length))
+        return Transform.rotation(-reach.angle, around: anchor)
+            .concatenating(.scale(factor, 1, around: anchor))
+            .concatenating(.rotation(reach.angle, around: anchor))
     }
 
     private func turn(_ g: Gesture, about center: Vec2, _ event: PointerEvent) -> Transform {
@@ -403,16 +602,18 @@ extension Editor {
         guard let bounds = selectionBounds else { return delta }
         let settings = drawing.settings
         if settings.snapToGrid {
-            return gridSnap(bounds.origin + delta) - bounds.origin
+            return onGuides(moving: bounds, by: delta, else: gridSnap(bounds.origin + delta) - bounds.origin)
         }
         if settings.dynamicGuides {
-            return guideAdjustment(moving: bounds, by: delta, excluding: moving)
+            let ruled = onGuides(moving: bounds, by: delta, else: delta)
+            // Lines placed by hand come before those found on the way.
+            return ruled != delta ? ruled : guideAdjustment(moving: bounds, by: delta, excluding: moving)
         }
         if settings.snapToPoints || settings.snapToEdges {
             let from = snap(g.start)
-            return snap(from + delta, excluding: moving) - from
+            return onGuides(moving: bounds, by: delta, else: snap(from + delta, excluding: moving) - from)
         }
-        return delta
+        return onGuides(moving: bounds, by: delta, else: delta)
     }
 
     private func transform(for g: Gesture, around pivot: Vec2, event: PointerEvent) -> Transform {
@@ -423,17 +624,12 @@ extension Editor {
             if event.modifiers.constrains { angle = (angle / (.pi / 4)).rounded() * (.pi / 4) }
             return .rotation(angle, around: pivot)
         }
-        var sx = abs(from.x) > 1e-6 ? to.x / from.x : 1
-        var sy = abs(from.y) > 1e-6 ? to.y / from.y : 1
-        if event.modifiers.constrains {
-            let uniform = from.length > 1e-6 ? to.length / from.length : 1
-            sx = uniform
-            sy = uniform
-        }
-        // Never collapse to nothing, which could not be undone by dragging back.
-        if abs(sx) < 0.01 { sx = sx < 0 ? -0.01 : 0.01 }
-        if abs(sy) < 0.01 { sy = sy < 0 ? -0.01 : 0.01 }
-        return .scale(sx, sy, around: pivot)
+        // Away from the pivot grows, towards it shrinks. It keeps proportions
+        // and never mirrors; the sides of the box stretch one way. A least
+        // reach keeps a drag that starts by the pivot from racing.
+        let reach = max(from.length, 60 / viewScale)
+        let factor = max(0.01, 1 + (to.length - from.length) / reach)
+        return .scale(factor, factor, around: pivot)
     }
 
     /// Replacements for the top-level elements affected by transforming the
@@ -448,6 +644,7 @@ extension Editor {
             if nodesOnly { targets = top.allIDs.filter { nodes[$0] != nil } }
             guard !targets.isEmpty else { continue }
             for id in targets {
+                let placement = nodes[id] == nil ? .plain : self.placement(of: id, in: top)
                 top.modify(id) { element in
                     let selected = nodes[id] ?? []
                     let total = element.contours.reduce(0) { $0 + $1.nodes.count }
@@ -455,7 +652,7 @@ extension Editor {
                         var contours = element.contours
                         for ref in selected where contours.indices.contains(ref.contour)
                             && contours[ref.contour].nodes.indices.contains(ref.node) {
-                            contours[ref.contour].nodes[ref.node] = contours[ref.contour].nodes[ref.node].transformed(t)
+                            contours[ref.contour].nodes[ref.node] = placement.moving(contours[ref.contour].nodes[ref.node], by: t)
                         }
                         element.setContours(contours)
                     } else {
@@ -499,8 +696,20 @@ extension Editor {
         gesture = nil
 
         switch g.kind {
-        case .none, .marquee:
+        case .none:
             preview = Preview()
+        case .marquee:
+            preview = Preview()
+            if !g.moved, tool == .directSelect {
+                tappedBetweenPoints(g.start, adding: addsToSelection || !event.modifiers.isDisjoint(with: .shift))
+            }
+        case .sweep(_, let initial, let under):
+            preview = Preview()
+            if !g.moved, let under {
+                selection = initial
+                selection.elements.insert(under)
+                notifySelection()
+            }
         case .replica:
             // A new replica stays a preview until it is applied.
             if g.moved, replicaSession?.existing != nil {
@@ -508,6 +717,9 @@ extension Editor {
                 commit(replicaSession?.replicator.isSymmetry == true ? "Change Mirror" : "Change Repeat", from: g.before)
             }
             publishToolState()
+        case .effect:
+            // Stays a preview until the session ends.
+            refreshEffectPreview()
         case .tile(let id, _):
             if g.moved {
                 applyPreview()
@@ -533,17 +745,13 @@ extension Editor {
                     applyPreview()
                     commit("Move", from: g.before)
                 }
-            } else if !selection.nodes.isEmpty, !addsToSelection {
-                // A tap on the object itself goes back from its points to it.
-                selection.nodes = []
-                notifySelection()
             }
         case .nodes(let ref, let wasSelected):
             if g.moved {
                 applyPreview()
                 commit("Move Anchor", from: g.before)
-            } else if wasSelected {
-                selection.nodes.remove(ref)
+            } else {
+                if wasSelected { selection.nodes.remove(ref) } else { selection.nodes.insert(ref) }
                 notifySelection()
             }
         case .handle(let ref, let handle, _):
@@ -567,7 +775,7 @@ extension Editor {
         case .textStart:
             applyPreview()
             commit("Move Text", from: g.before)
-        case .frameScale:
+        case .frameScale, .frameStretch:
             if g.moved {
                 applyPreview()
                 commit("Resize", from: g.before)
@@ -587,6 +795,10 @@ extension Editor {
                 liveShape = LiveShape(id: id, tool: tool, start: g.start, end: end,
                                       constrain: event.modifiers.constrains, contours: element.contours)
             }
+        case .area:
+            preview = Preview()
+            if let search = areaSearch { fillAreas(search) }
+            areaSearch = nil
         case .stroke(let points):
             preview = Preview()
             if tool == .eraser {
@@ -622,6 +834,7 @@ extension Editor {
         switch tool {
         case .addAnchor: tapAddAnchor(event)
         case .mirror, .repeating: tapReplica(event)
+        case .warp: tapEffect(event)
         case .scissors: tapScissors(event)
         case .eyedropper: tapEyedropper(event)
         case .text:

@@ -8,14 +8,17 @@ public struct SVGExporter: Sendable {
     public static let inkpadNamespace = "http://taptrix.com/inkpad/svg_extensions"
 
     public var textEngine: any TextLayoutEngine
+    public var areaEngine: any PathBooleanEngine
 
-    public init(textEngine: any TextLayoutEngine) {
+    public init(textEngine: any TextLayoutEngine,
+                areaEngine: any PathBooleanEngine = UnavailablePathBooleanEngine()) {
         self.textEngine = textEngine
+        self.areaEngine = areaEngine
     }
 
     /// UTF-8 encoded SVG. `thumbnail` is JPEG data kept in the file's metadata.
     public func export(_ drawing: Drawing, thumbnail: Data? = nil) -> Data {
-        var session = Session(drawing: drawing, textEngine: textEngine)
+        var session = Session(drawing: drawing, textEngine: textEngine, areaEngine: areaEngine)
         return session.document(thumbnail: thumbnail)
     }
 
@@ -64,6 +67,8 @@ public struct SVGExporter: Sendable {
 private struct Session {
     let drawing: Drawing
     let textEngine: any TextLayoutEngine
+    /// SVG has no words for effects, so their result is written.
+    let effects: ElementGeometry
     let definitions = XMLNode("defs")
     private var counters: [String: Int] = [:]
     private var usedIDs: Set<String> = []
@@ -72,9 +77,12 @@ private struct Session {
     private var tileIDs: [PatternID: String] = [:]
     private var openTiles: Set<PatternID> = []
 
-    init(drawing: Drawing, textEngine: any TextLayoutEngine) {
+    init(drawing: Drawing, textEngine: any TextLayoutEngine, areaEngine: any PathBooleanEngine) {
         self.drawing = drawing
         self.textEngine = textEngine
+        var geometry = ElementGeometry(drawing: drawing, textEngine: textEngine, areaEngine: areaEngine)
+        geometry.tolerance = ElementGeometry.fineTolerance
+        effects = geometry
     }
 
     private typealias F = SVGExporter
@@ -124,7 +132,7 @@ private struct Session {
             ]))
         }
 
-        let layers = drawing.layers.map { layerNode($0) }
+        let layers = drawing.layers.filter { $0.editsPattern == nil }.map { layerNode($0) }
         svg.add(definitions)
         layers.forEach(svg.add)
 
@@ -137,7 +145,7 @@ private struct Session {
     private func settingsNode() -> XMLNode {
         let settings = drawing.settings
         func flag(_ b: Bool) -> String { b ? "1" : "0" }
-        let values: [(String, String)] = [
+        var values: [(String, String)] = [
             ("Units", settings.units.rawValue),
             ("GridSpacing", F.number(settings.gridSpacing)),
             ("ShowGrid", flag(settings.showGrid)),
@@ -149,6 +157,11 @@ private struct Session {
             ("IsolateActiveLayer", flag(settings.isolateActiveLayer)),
             ("OutlineMode", flag(settings.outlineMode)),
         ]
+        if let guides = settings.guides, !guides.isEmpty {
+            values.append(("Guides", guides.map { ($0.axis == .vertical ? "v" : "h") + F.number($0.position) }
+                .joined(separator: " ")))
+        }
+        if !settings.showsGuides { values.append(("GuidesHidden", flag(true))) }
         let metadata = XMLNode("metadata")
         for (key, value) in values {
             metadata.add(XMLNode("inkpad:setting", ["key": key, "value": value]))
@@ -192,18 +205,18 @@ private struct Session {
             var built: [XMLNode] = []
             var next = 0
 
-            init(_ element: Element) {
-                self.element = element
+            init(_ source: Element, _ geometry: ElementGeometry) {
+                element = source.effects == nil ? source : geometry.resolved(source)
                 inner = element.children ?? element.style?.masked ?? []
             }
         }
-        var stack = [Frame(root)]
+        var stack = [Frame(root, effects)]
         while true {
             let top = stack.count - 1
             if stack[top].next < stack[top].inner.count {
                 let child = stack[top].inner[stack[top].next]
                 stack[top].next += 1
-                stack.append(Frame(child))
+                stack.append(Frame(child, effects))
                 continue
             }
             let frame = stack.removeLast()

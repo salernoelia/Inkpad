@@ -12,6 +12,7 @@ import Testing
         editor.rectangle(200, 10, 100, 100)
         editor.perform(.selectAll)
         editor.perform(.group)
+        editor.tool = .directSelect
         return editor
     }
 
@@ -38,6 +39,7 @@ import Testing
 
     @Test func draggingElsewhereStillMovesTheWholeGroup() {
         let editor = grouped()
+        editor.tool = .select
         editor.drag(Vec2(60, 60), Vec2(90, 100))
         #expect(anchors(editor).contains(Vec2(40, 50)))
         #expect(anchors(editor).contains(Vec2(230, 50)))
@@ -46,6 +48,7 @@ import Testing
     @Test func movingTheGroupAfterEditingAnAnchorMovesAllOfIt() {
         let editor = grouped()
         editor.drag(Vec2(10, 10), Vec2(20, 20))
+        editor.tool = .select
         editor.drag(Vec2(250, 60), Vec2(260, 70))
         #expect(anchors(editor).contains(Vec2(30, 30)))
         #expect(anchors(editor).contains(Vec2(210, 20)))
@@ -64,7 +67,7 @@ import Testing
         editor.tool = .oval
         editor.drag(Vec2(10, 10), Vec2(110, 110))
         editor.drag(Vec2(200, 10), Vec2(300, 110))
-        editor.tool = .select
+        editor.tool = .directSelect
         editor.perform(.selectAll)
         editor.perform(.group)
         let node = editor.elements[0].children![0].contours[0].nodes[0]

@@ -22,13 +22,14 @@ struct ExportSheet: View {
         switch scope {
         case .artboard: .artboard
         case .selection: .selection(model.editor.selection.elements)
-        case .layer: .layer(layer ?? model.editor.drawing.activeLayerID)
+        case .layer: .layer(layer ?? model.editor.drawing.finished.activeLayerID)
         }
     }
 
     /// The part of the drawing that will be written.
     private var drawing: Drawing {
-        model.editor.drawing.scoped(to: exportScope, trim: !trimToArtboard, textEngine: model.editor.textEngine)
+        model.editor.drawing.scoped(to: exportScope, trim: !trimToArtboard, textEngine: model.editor.textEngine,
+                                    areaEngine: model.editor.booleanEngine)
     }
 
     private var item: ExportedDrawing {
@@ -46,9 +47,9 @@ struct ExportSheet: View {
                     }
                     .pickerStyle(.segmented)
                     if scope == .layer {
-                        Picker("Layer", selection: Binding(get: { layer ?? model.editor.drawing.activeLayerID },
+                        Picker("Layer", selection: Binding(get: { layer ?? model.editor.drawing.finished.activeLayerID },
                                                            set: { layer = $0 })) {
-                            ForEach(model.editor.drawing.layers.reversed()) { Text(verbatim: $0.name).tag($0.id) }
+                            ForEach(model.editor.drawing.finished.layers.reversed()) { Text(verbatim: $0.name).tag($0.id) }
                         }
                     }
                     if scope != .selection {

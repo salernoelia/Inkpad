@@ -40,6 +40,8 @@ extension EditorModel {
 
     func cut() {
         copy()
+        // Cutting takes whole objects, even with some of their points picked.
+        editor.select(editor.selection.elements)
         editor.perform(.delete)
     }
 
@@ -242,7 +244,7 @@ struct DataFile: FileDocument {
 
 extension EditorModel {
     func printDrawing(_ part: Drawing? = nil) {
-        let drawing = part ?? editor.drawing
+        let drawing = part ?? editor.drawing.finished
         guard let pdf = try? DrawingExporter().pdf(drawing) else { return }
         #if os(macOS)
         guard let image = NSImage(data: pdf) else { return }

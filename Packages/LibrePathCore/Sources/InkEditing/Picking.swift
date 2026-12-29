@@ -13,6 +13,7 @@ public enum PickPart: Hashable, Sendable {
     case textStart
     /// A corner of the frame around a picture, for resizing it.
     case frameCorner(Int)
+    case frameSide(Int)
     /// The knob that turns a picture.
     case frameRotate
 }
@@ -25,6 +26,18 @@ public struct Pick: Hashable, Sendable {
     public var part: PickPart
 }
 
+/// The box around the selection, clockwise from top left.
+struct TransformFrame {
+    var element: ElementID
+    /// The corners of what is framed.
+    var outline: [Vec2]
+    /// The box drawn.
+    var corners: [Vec2]
+    var sides: [(Int, Vec2)]
+    var edge: Vec2
+    var knob: Vec2
+}
+
 extension Editor {
     /// Reach of a finger or pointer, in screen points.
     public static let tolerance = 12.0
@@ -32,21 +45,65 @@ extension Editor {
 
     /// How far the turning knob stands off the frame, in screen points.
     static let knobDistance = 32.0
+    /// How far the box stands off objects with anchors, so both can be grabbed.
+    static let framePadding = 16.0
 
-    /// Handles for resizing and turning a picture, which has no anchors to
-    /// drag. Only while it is the one thing selected.
-    func transformFrame() -> (element: ElementID, corners: [Vec2], edge: Vec2, knob: Vec2)? {
+    /// The box around whole selected objects, for resizing and turning them.
+    /// It gives way while points are picked out.
+    func transformFrame() -> TransformFrame? {
         let selection = displayedSelection
-        guard tool.isSelection, selection.count == 1, let id = selection.elements.first,
-              let element = drawing.find(id), case .image = element.content,
-              drawing.layers.contains(where: { $0.isEditable && $0.elements.contains { $0.find(id) != nil } }),
-              var corners = geometry.frameCorners(of: element), corners.count == 4 else { return nil }
+        guard tool.selectsObjects || tool == .scale || tool == .rotate,
+              selection.nodes.isEmpty, tileEdit == nil, textSession == nil else { return nil }
+        // Out of the way of a selection being dragged out.
+        if let gesture, gesture.moved {
+            switch gesture.kind {
+            case .marquee, .sweep: return nil
+            default: break
+            }
+        }
+        let selected = elements(of: selection)
+        guard let first = selected.first, selected.allSatisfy({ element in
+            drawing.layers.contains { $0.isEditable && $0.elements.contains { $0.find(element.id) != nil } }
+        }) else { return nil }
+
+        // A lone picture or text box keeps its own tilt.
+        var outline: [Vec2]
+        var isText = false
+        switch first.content {
+        case .text, .image:
+            if case .text = first.content { isText = selected.count == 1 }
+            guard selected.count == 1 else { fallthrough }
+            guard let corners = geometry.frameCorners(of: first) else { return nil }
+            outline = corners
+        default:
+            guard let bounds = geometry.bounds(of: selected) else { return nil }
+            outline = bounds.corners
+        }
+        guard outline.count == 4 else { return nil }
         // While dragging, the frame follows the preview.
-        if let transform = preview.transform { corners = corners.map(transform.apply) }
-        if let offset = preview.offset { corners = corners.map { $0 + offset } }
-        let edge = (corners[0] + corners[1]) * 0.5
-        let out = (edge - (corners[2] + corners[3]) * 0.5).normalized
-        return (id, corners, edge, edge + out * (Self.knobDistance / viewScale))
+        if let transform = preview.transform { outline = outline.map(transform.apply) }
+        if let offset = preview.offset { outline = outline.map { $0 + offset } }
+
+        let width = outline[1] - outline[0]
+        let height = outline[3] - outline[0]
+        let u = width.lengthSquared > 0 ? width.normalized : Vec2(1, 0)
+        let v = height.lengthSquared > 0 ? height.normalized : Vec2(0, 1)
+        let hasAnchors = showsAnchors(selected) && selected.flatMap(leaves).contains { !$0.contours.isEmpty }
+        let pad = hasAnchors ? Self.framePadding / viewScale : 0
+        let corners = [outline[0] - (u + v) * pad, outline[1] + (u - v) * pad,
+                       outline[2] + (u + v) * pad, outline[3] - (u - v) * pad]
+
+        // Sides stretch one way. Small boxes have no room for them, and a text
+        // box has its width handles there.
+        let sides: [(Int, Vec2)] = isText ? [] : (0..<4).compactMap { i in
+            let along = corners[(i + 1) % 4] - corners[i]
+            let across = i.isMultiple(of: 2) ? height : width
+            guard along.length * viewScale >= 64, across.lengthSquared > 0 else { return nil }
+            return (i, Vec2.midpoint(corners[i], corners[(i + 1) % 4]))
+        }
+        let edge = Vec2.midpoint(corners[2], corners[3])
+        return TransformFrame(element: first.id, outline: outline, corners: corners, sides: sides,
+                              edge: edge, knob: edge + v * (Self.knobDistance / viewScale))
     }
 
     /// Anchors, handles and widgets of the current selection.
@@ -69,18 +126,24 @@ extension Editor {
             for (i, corner) in frame.corners.enumerated() {
                 offer(frame.element, .frameCorner(i), at: corner)
             }
+            for (i, point) in frame.sides {
+                offer(frame.element, .frameSide(i), at: point)
+            }
             offer(frame.element, .frameRotate, at: frame.knob)
         }
 
         let selected = selectedElements
         let grabsAnchors = showsAnchors(selected)
         for element in selected.reversed() {
-            if selection.count == 1, let style = element.style, style.fill?.gradient != nil,
+            let bent = isBent(element)
+            if !bent, selection.count == 1, let style = element.style, style.fill?.gradient != nil,
                let ft = style.fillTransform, tool.isSelection {
                 offer(element.id, .gradientStart, at: ft.transformedStart)
                 offer(element.id, .gradientEnd, at: ft.transformedEnd)
             }
             switch element.content {
+            case _ where bent:
+                break
             case .text:
                 for (i, p) in textHandles(element).enumerated() {
                     offer(element.id, .textWidth(left: i == 0), at: p)
@@ -93,9 +156,10 @@ extension Editor {
                 break
             }
             guard grabsAnchors else { continue }
-            for leaf in leaves(element).reversed() {
+            for (leaf, placement) in placedLeaves(of: element.id).reversed() {
                 for (c, contour) in leaf.contours.enumerated() {
-                    for (n, node) in contour.nodes.enumerated() {
+                    for (n, source) in contour.nodes.enumerated() {
+                        guard let node = placement.place(source) else { continue }
                         let ref = NodeRef(element: leaf.id, contour: c, node: n)
                         offer(leaf.id, .node(ref), at: node.anchor)
                         // Handles only show, and can only be grabbed, on selected nodes.
@@ -148,6 +212,11 @@ extension Editor {
 
     private func hit(_ element: Element, at point: Vec2, reach: Double,
                      geometry: ElementGeometry) -> (leaf: ElementID, part: PickPart)? {
+        if element.effects != nil {
+            guard let found = hit(geometry.resolved(element), at: point, reach: reach, geometry: geometry) else { return nil }
+            // Segments of the distorted outline are not those of the path.
+            return (found.leaf, element.id == sourceEdit ? found.part : .fill)
+        }
         func frameHit() -> Bool {
             guard let corners = geometry.frameCorners(of: element) else { return false }
             let frame = PathData(points: corners, closed: true)
@@ -204,9 +273,26 @@ extension Editor {
 
     /// Elements touched by a selection rectangle.
     func elements(in rect: Rect) -> Set<ElementID> {
+        hits(near: rect, frame: { $0.intersects(rect) || $0.contains(rect.center) }) { element in
+            let contours = element.contours
+            if contours.contains(where: { $0.intersects(rect) }) { return true }
+            // A marquee drawn inside a filled shape selects it too.
+            return element.style?.fill != nil
+                && PathData.contains(rect.center, paths: contours, fillRule: element.style?.fillRule ?? .nonZero)
+                && rect.width * rect.height == 0
+        }
+    }
+
+    /// Elements a lasso or selection line takes.
+    func elements(in sweep: Sweep) -> Set<ElementID> {
+        hits(near: sweep.bounds, frame: sweep.covers) { $0.contours.contains(where: sweep.touches) }
+    }
+
+    private func hits(near area: Rect, frame: (PathData) -> Bool, outline: (Element) -> Bool) -> Set<ElementID> {
         var result: Set<ElementID> = []
         let geometry = self.geometry
         func touches(_ element: Element) -> Bool {
+            if element.effects != nil { return touches(geometry.resolved(element)) }
             switch element.content {
             case .group(let children):
                 return children.contains(where: touches)
@@ -214,34 +300,29 @@ extension Editor {
                 return element.copies.contains(where: touches)
             case .text, .image:
                 guard let c = geometry.frameCorners(of: element) else { return false }
-                let frame = PathData(points: c, closed: true)
-                return frame.intersects(rect) || frame.contains(rect.center)
+                return frame(PathData(points: c, closed: true))
             case .path, .compoundPath, .textOnPath:
-                let contours = element.contours
-                if contours.contains(where: { $0.intersects(rect) }) { return true }
-                // A marquee drawn inside a filled shape selects it too.
-                return element.style?.fill != nil
-                    && PathData.contains(rect.center, paths: contours, fillRule: element.style?.fillRule ?? .nonZero)
-                    && rect.width * rect.height == 0
+                return outline(element)
             }
         }
         for layer in editableLayers {
             for element in layer.elements {
                 guard let bounds = boundsCache.bounds(of: element, geometry: geometry).painted,
-                      bounds.intersects(rect) else { continue }
+                      bounds.intersects(area) else { continue }
                 if touches(element) { result.insert(element.id) }
             }
         }
         return result
     }
 
-    /// Anchors inside a rectangle, for elements already selected.
-    func nodes(in rect: Rect, of ids: Set<ElementID>) -> Set<NodeRef> {
+    /// Anchors inside a selection shape, for elements already selected.
+    func nodes(of ids: Set<ElementID>, where inside: (Vec2) -> Bool) -> Set<NodeRef> {
         var result: Set<NodeRef> = []
         for id in ids {
             guard let element = drawing.find(id) else { continue }
+            let placement = self.placement(of: id)
             for (c, contour) in element.contours.enumerated() {
-                for (n, node) in contour.nodes.enumerated() where rect.contains(node.anchor) {
+                for (n, node) in contour.nodes.enumerated() where placement.place(node).map({ inside($0.anchor) }) ?? false {
                     result.insert(NodeRef(element: id, contour: c, node: n))
                 }
             }

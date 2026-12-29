@@ -93,7 +93,7 @@ public struct DrawingArchive: Hashable, Sendable {
                 entries[Self.imagePrefix + id.sha256] = asset.data
             }
             let document = Document(size: drawing.size, settings: drawing.settings, layers: layers,
-                                    activeLayer: drawing.activeLayerID, lastID: drawing.lastID, images: images,
+                                    activeLayer: drawing.finished.activeLayerID, lastID: drawing.lastID, images: images,
                                     patterns: patterns.isEmpty ? nil : patterns)
             let encoder = ArchiveJSON.encoder()
             entries[Self.manifestEntry] = try encoder.encode(
@@ -159,6 +159,7 @@ public struct DrawingArchive: Hashable, Sendable {
         }
         var settings = document.settings
         settings.gridSpacing = ModelSanitizer.size(settings.gridSpacing)
+        settings.guides = ModelSanitizer.guides(settings.guides)
 
         let layers: [InkLayer]
         let patterns: [PatternID: PatternTile]

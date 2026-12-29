@@ -28,6 +28,7 @@ public enum Command: Hashable, Sendable {
     case addAnchors, deleteAnchors, joinPaths, reversePathDirection, outlineStroke
     /// These act on the selected anchors rather than on whole objects.
     case smoothAnchors, cornerAnchors, insertAnchor, splitAtAnchor
+    case connectAnchors, mergeAnchors, selectAllAnchors
     case combine(BooleanOperation)
     /// The front path slices the closed shapes below it into pieces.
     case cutWithFront
@@ -35,6 +36,8 @@ public enum Command: Hashable, Sendable {
     case blendColors(ColorBlendOrder), desaturate, invertColors
     /// Writes a mirror or repeat out as ordinary objects, or drops its copies.
     case expand, releaseCopies
+    /// Turns effects into plain outlines, moves them between objects or drops them.
+    case expandEffects, copyEffects, pasteEffects, clearEffects
 }
 
 extension Editor {
@@ -70,12 +73,17 @@ extension Editor {
             return isShape(mask) && mask.style?.masked == nil
         case .releaseMask:
             return selected.contains { $0.style?.masked != nil }
+        // With points picked these are about the points and nothing else.
         case .align:
-            return selection.nodes.count > 1 || top.count > 1
+            return selection.nodes.isEmpty ? top.count > 1 : selection.nodes.count > 1
         case .distribute:
-            return top.count > 2
-        case .flip, .nudge:
+            return selection.nodes.isEmpty ? top.count > 2 : selection.nodes.count > 2
+        case .flip:
+            return selection.nodes.isEmpty ? !top.isEmpty : selection.nodes.count > 1
+        case .nudge:
             return !top.isEmpty
+        case .selectAllAnchors:
+            return tool == .directSelect && selection.nodes.count < allAnchors.count
         case .addAnchors, .reversePathDirection:
             return selected.contains { !$0.contours.isEmpty }
         case .deleteAnchors:
@@ -85,9 +93,13 @@ extension Editor {
         case .cornerAnchors:
             return selectedNodes.contains { $0.node.hasInPoint || $0.node.hasOutPoint }
         case .insertAnchor:
-            return singleAnchor.map { $0.path.segmentCount > 0 } ?? false
+            return canInsertAnchor
         case .splitAtAnchor:
-            return singleAnchor.map { $0.path.splitting(atNode: $0.ref.node) != [$0.path] } ?? false
+            return canSplitAtAnchors
+        case .connectAnchors:
+            return canConnectAnchors
+        case .mergeAnchors:
+            return canMergeAnchors
         case .joinPaths:
             let open = selected.filter { isOpenPath($0) }
             return open.count > 1 || (open.count == 1 && open[0].path!.nodes.count > 2)
@@ -104,12 +116,22 @@ extension Editor {
         case .blendColors:
             return selected.filter { $0.style?.fill?.color != nil }.count > 2
         case .desaturate, .invertColors:
-            return !selected.isEmpty
+            return selectionHasColor
         case .expand:
             return selected.contains { $0.replicator != nil || $0.style?.fill?.pattern != nil }
         case .releaseCopies:
             return selected.contains { $0.replicator != nil }
+        case .expandEffects, .copyEffects, .clearEffects:
+            return selected.contains { $0.effects != nil }
+        case .pasteEffects:
+            return !selected.isEmpty && copiedEffects != nil
         }
+    }
+
+    /// Whether anything selected is painted in a color that could be changed,
+    /// which a picture is not.
+    var selectionHasColor: Bool {
+        selectedElements.contains { $0.adjustingColors(scope: .all) { $0.inverted } != $0 }
     }
 
     private func isShape(_ element: Element) -> Bool {
@@ -151,7 +173,8 @@ extension Editor {
         cancelGesture()
         guard canPerform(command) else { return }
         switch command {
-        case .delete: deleteSelection()
+        // The delete key is about points when points are picked.
+        case .delete: if selection.nodes.isEmpty { deleteSelection() } else { deleteAnchors() }
         case .duplicate: duplicate(by: .translation(Self.duplicateOffset, Self.duplicateOffset), name: "Duplicate")
         case .duplicateInPlace: duplicate(by: .identity, name: "Duplicate in Place")
         case .transformAgain: transformSelection(lastTransform, name: "Transform Again")
@@ -186,6 +209,11 @@ extension Editor {
         case .cornerAnchors: convertAnchors(smooth: false)
         case .insertAnchor: insertAnchor()
         case .splitAtAnchor: splitAtAnchor()
+        case .connectAnchors: connectAnchors()
+        case .mergeAnchors: mergeAnchors()
+        case .selectAllAnchors:
+            selection.nodes = allAnchors
+            notifySelection()
         case .reversePathDirection: reverseDirection()
         case .outlineStroke: outlineStroke()
         case .combine(let operation): combine(operation)
@@ -198,7 +226,12 @@ extension Editor {
         case .invertColors: adjustColors(name: "Invert Colors") { $0.inverted }
         case .expand: expandReplicas()
         case .releaseCopies: releaseReplicas()
+        case .expandEffects: expandEffects()
+        case .copyEffects: copyEffects()
+        case .pasteEffects: pasteEffects()
+        case .clearEffects: clearEffects()
         }
+        resumeEffectSession()
     }
 
     // MARK: Clipboard
@@ -331,7 +364,8 @@ extension Editor {
         edit("Ungroup") {
             var released: Set<ElementID> = []
             for group in groups {
-                let children = (group.children ?? []).map { child -> Element in
+                // Without the group its effects would go, so they are written out.
+                let children = (written(group).children ?? []).map { child -> Element in
                     var child = child
                     child.opacity *= group.opacity
                     return child
@@ -349,7 +383,7 @@ extension Editor {
     }
 
     private func makeCompoundPath() {
-        let members = selectedTopLevel.filter(isShape)
+        let members = selectedTopLevel.filter(isShape).map(flat)
         guard let top = members.last, let style = top.style else { return }
         var result = top
         result.content = .compoundPath(members.flatMap(\.contours), style)
@@ -359,7 +393,7 @@ extension Editor {
     }
 
     private func releaseCompoundPath() {
-        let compounds = selectedTopLevel.filter { if case .compoundPath = $0.content { true } else { false } }
+        let compounds = selectedTopLevel.filter { if case .compoundPath = $0.content { true } else { false } }.map(flat)
         edit("Release Compound Path") {
             var released = selection.elements
             for compound in compounds {
@@ -381,7 +415,8 @@ extension Editor {
 
     private func makeMask() {
         let members = selectedTopLevel
-        guard let mask = members.last, var style = mask.style else { return }
+        // The contents keep their looks, so the mask's effects stay out of it.
+        guard let mask = members.last.map(flat), var style = mask.style else { return }
         style.masked = Array(members.dropLast())
         var result = mask
         result.style = style
@@ -396,7 +431,8 @@ extension Editor {
             var released = selection.elements
             for mask in masks {
                 guard let position = drawing.position(of: mask.id), var style = mask.style,
-                      let contents = style.masked else { continue }
+                      var contents = style.masked else { continue }
+                if mask.effects != nil, let bent = written(mask).style?.masked { contents = bent.suffix(contents.count) }
                 style.masked = nil
                 var shape = mask
                 shape.style = style
@@ -474,7 +510,30 @@ extension Editor {
         }
     }
 
+    private func distributeAnchors(_ axis: Axis) {
+        let value: (Vec2) -> Double = { axis == .horizontal ? $0.x : $0.y }
+        let members = pickedNodes.sorted { value($0.node.anchor) < value($1.node.anchor) }
+        guard members.count > 2 else { return }
+        let first = value(members[0].node.anchor)
+        let spacing = (value(members[members.count - 1].node.anchor) - first) / Double(members.count - 1)
+        edit("Distribute Points") {
+            for (i, member) in members.enumerated() {
+                let delta = first + spacing * Double(i) - value(member.node.anchor)
+                let offset = axis == .horizontal ? Vec2(delta, 0) : Vec2(0, delta)
+                drawing.modify(member.ref.element) { element in
+                    var contours = element.contours
+                    contours[member.ref.contour].nodes[member.ref.node] = member.node.transformed(.translation(offset))
+                    element.setContours(contours)
+                }
+            }
+        }
+    }
+
     private func distribute(_ axis: Axis) {
+        if selection.nodes.count > 2 {
+            distributeAnchors(axis)
+            return
+        }
         let geometry = self.geometry
         let value: (Rect) -> Double = { axis == .horizontal ? $0.midX : $0.midY }
         let members = selectedTopLevel.compactMap { element in geometry.bounds(of: element).map { (element, $0) } }
@@ -491,8 +550,15 @@ extension Editor {
         }
     }
 
+    /// Every anchor of the selected paths.
+    private var allAnchors: Set<NodeRef> {
+        nodes(of: Set(selectedElements.flatMap(leaves).map(\.id))) { _ in true }
+    }
+
     private func flip(_ axis: Axis) {
-        guard let center = selectionBounds?.center else { return }
+        let anchors = pickedNodes.map { Rect($0.node.anchor, $0.node.anchor) }
+        let bounds = anchors.dropFirst().reduce(anchors.first) { $0?.union($1) }
+        guard let center = (bounds ?? selectionBounds)?.center else { return }
         let transform = axis == .horizontal
             ? Transform.scale(-1, 1, around: center) : Transform.scale(1, -1, around: center)
         transformSelection(transform, name: axis == .horizontal ? "Flip Horizontal" : "Flip Vertical")
@@ -542,13 +608,6 @@ extension Editor {
         }
     }
 
-    /// The selected anchor and its contour, when exactly one is selected.
-    private var singleAnchor: (ref: NodeRef, path: PathData)? {
-        guard selectedNodes.count == 1, let ref = selectedNodes.first?.ref,
-              let contour = drawing.find(ref.element)?.contours[ref.contour] else { return nil }
-        return (ref, contour)
-    }
-
     private func convertAnchors(smooth: Bool) {
         edit(smooth ? "Make Curve" : "Make Corner") {
             for (ref, node) in selectedNodes {
@@ -563,21 +622,6 @@ extension Editor {
                     element.setContours(contours)
                 }
             }
-        }
-    }
-
-    /// Halfway to the next anchor, or back from the end of an open path.
-    private func insertAnchor() {
-        guard let (ref, path) = singleAnchor else { return }
-        let segment = min(ref.node, path.segmentCount - 1)
-        let inserted = path.insertingNode(segment: segment, at: 0.5)
-        edit("Add Anchor") {
-            drawing.modify(ref.element) { element in
-                var contours = element.contours
-                contours[ref.contour] = inserted.path
-                element.setContours(contours)
-            }
-            selection.nodes = [NodeRef(element: ref.element, contour: ref.contour, node: inserted.nodeIndex)]
         }
     }
 
@@ -611,7 +655,7 @@ extension Editor {
     }
 
     private func outlineStroke() {
-        let members = selectedElements.filter { isShape($0) && $0.style?.visibleStroke != nil }
+        let members = selectedElements.filter { isShape($0) && $0.style?.visibleStroke != nil }.map(flat)
         edit("Stroke to Shape") {
             var results: Set<ElementID> = []
             for element in members {
@@ -626,7 +670,10 @@ extension Editor {
                     // Keep the filled shape underneath, without its stroke.
                     result = drawing.assigningNewIDs(to: result)
                     drawing.insert(result, after: element.id)
-                    drawing.modify(element.id) { $0.style?.stroke = nil }
+                    drawing.modify(element.id) {
+                        $0 = element
+                        $0.style?.stroke = nil
+                    }
                 } else {
                     drawing.modify(element.id) { $0 = result }
                 }
@@ -641,7 +688,7 @@ extension Editor {
     /// Lines cut the shapes selected with them however the two are stacked;
     /// where the selection is all shapes, the front one cuts the rest.
     private func cutParts() -> (targets: [Element], blades: [Element])? {
-        let members = selectedTopLevel.filter(isShape)
+        let members = selectedTopLevel.filter(isShape).map(flat)
         guard members.count > 1 else { return nil }
         var blades = members.filter { isOpenPath($0) }
         if blades.count == members.count { blades = members.filter { !coversArea($0) } }
@@ -726,7 +773,7 @@ extension Editor {
     }
 
     private func combine(_ operation: BooleanOperation) {
-        let members = selectedTopLevel.filter { isShape($0) || isShapeReplica($0) }.map(flattened)
+        let members = selectedTopLevel.filter { isShape($0) || isShapeReplica($0) }.map { flattened(flat($0)) }
         guard members.count > 1, let bottom = members.first, let top = members.last else { return }
         let shapes = members.map { (contours: $0.contours, rule: $0.style!.fillRule) }
         let contours = booleanEngine.combine(shapes, operation)

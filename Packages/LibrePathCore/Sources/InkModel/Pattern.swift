@@ -31,12 +31,99 @@ public struct PatternTile: Hashable, Sendable, Codable {
         self.elements = elements
         self.size = size
     }
+
+    /// The different colours in the artwork, in the order they are painted.
+    public var colors: [InkColor] {
+        var result: [InkColor] = []
+        for element in elements {
+            _ = element.adjustingColors(scope: .all) { color in
+                if !result.contains(color) { result.append(color) }
+                return color
+            }
+        }
+        return result
+    }
+
+    public func replacing(_ color: InkColor, with other: InkColor) -> PatternTile {
+        var result = self
+        result.elements = elements.map { $0.adjustingColors(scope: .all) { $0 == color ? other : $0 } }
+        return result
+    }
 }
 
 public enum PatternLayout: String, Hashable, Sendable, Codable, CaseIterable {
     case grid, brick, hex
     /// Every other column and row is flipped, so that edges always meet.
     case mirror
+}
+
+/// How far tiles stray from their places, each by a random amount.
+public struct PatternScatter: Hashable, Sendable, Codable {
+    /// From 0 to 1, where 1 turns tiles by up to half a turn either way.
+    public var turn: Double
+    /// From 0 to 1, where 1 makes tiles up to 90 % smaller or larger.
+    public var resize: Double
+    /// From 0 to 1, where 1 moves tiles by up to their own size.
+    public var shift: Double
+    /// Size of the noise in tiles. At 1 every tile goes its own way; above
+    /// that neighbours follow each other in ever wider waves.
+    public var noiseSize: Double
+    public var seed: UInt64
+
+    public static let noiseSizes = 1.0...20.0
+
+    public init(turn: Double = 0, resize: Double = 0, shift: Double = 0, noiseSize: Double = 1, seed: UInt64 = 1) {
+        self.turn = turn
+        self.resize = resize
+        self.shift = shift
+        self.noiseSize = noiseSize
+        self.seed = seed
+    }
+
+    public var isOn: Bool { turn > 0 || resize > 0 || shift > 0 }
+
+    /// Largest change of a tile's size, as a share of it.
+    private var reach: Double { 0.9 * resize }
+
+    func placement(column: Int, row: Int, size: Size2) -> Transform {
+        let center = Vec2(size.width / 2, size.height / 2)
+        /// From -1 to 1, different for each of a tile's properties.
+        func stray(_ salt: UInt64) -> Double { 2 * noise(column, row, seed &+ salt) - 1 }
+        let scale = 1 + stray(0x9E37) * reach
+        return Transform.scale(scale, scale, around: center)
+            .concatenating(.rotation(stray(0) * turn * .pi, around: center))
+            .concatenating(.translation(Vec2(stray(0x3C6E) * shift * size.width, stray(0xDAA5) * shift * size.height)))
+    }
+
+    /// How far a tile can show outside its cell.
+    func margin(for size: Size2) -> Double {
+        guard isOn else { return 0 }
+        let corner = hypot(size.width, size.height) / 2 * (1 + reach)
+        return corner - min(size.width, size.height) / 2 + shift * max(size.width, size.height)
+    }
+
+    /// Smooth noise in 0...1: random values on a lattice, blended in between.
+    private func noise(_ column: Int, _ row: Int, _ seed: UInt64) -> Double {
+        guard noiseSize > 1 else { return Self.random(column, row, seed) }
+        let x = Double(column) / noiseSize, y = Double(row) / noiseSize
+        let left = Int(x.rounded(.down)), top = Int(y.rounded(.down))
+        func ease(_ t: Double) -> Double { t * t * (3 - 2 * t) }
+        let across = ease(x - Double(left)), down = ease(y - Double(top))
+        func blend(_ row: Int) -> Double {
+            Self.random(left, row, seed) * (1 - across) + Self.random(left + 1, row, seed) * across
+        }
+        return blend(top) * (1 - down) + blend(top + 1) * down
+    }
+
+    /// A repeatable value in 0..<1 for one point of the lattice.
+    private static func random(_ column: Int, _ row: Int, _ seed: UInt64) -> Double {
+        var x = seed &+ UInt64(bitPattern: Int64(column)) &* 0x9E3779B97F4A7C15
+            &+ UInt64(bitPattern: Int64(row)) &* 0xC2B2AE3D27D4EB4F
+        x = (x ^ (x >> 30)) &* 0xBF58476D1CE4E5B9
+        x = (x ^ (x >> 27)) &* 0x94D049BB133111EB
+        x ^= x >> 31
+        return Double(x >> 11) / Double(1 << 53)
+    }
 }
 
 /// One shape's use of a pattern. Where the tiles sit, how big they are and how
@@ -46,17 +133,32 @@ public struct PatternFill: Hashable, Sendable, Codable {
     /// Space between tiles; negative values overlap them.
     public var gap: Vec2
     public var layout: PatternLayout
-    /// From 0 to 1: how much each tile is turned and resized at random.
-    public var jitter: Double
-    public var seed: UInt64
+    public var scatter: PatternScatter
 
-    public init(pattern: PatternID, gap: Vec2 = .zero, layout: PatternLayout = .grid, jitter: Double = 0,
-                seed: UInt64 = 1) {
+    public init(pattern: PatternID, gap: Vec2 = .zero, layout: PatternLayout = .grid,
+                scatter: PatternScatter = PatternScatter()) {
         self.pattern = pattern
         self.gap = gap
         self.layout = layout
-        self.jitter = jitter
-        self.seed = seed
+        self.scatter = scatter
+    }
+
+    private enum LegacyKeys: String, CodingKey { case jitter, seed }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        pattern = try values.decode(PatternID.self, forKey: .pattern)
+        gap = try values.decode(Vec2.self, forKey: .gap)
+        layout = try values.decode(PatternLayout.self, forKey: .layout)
+        if let scatter = try values.decodeIfPresent(PatternScatter.self, forKey: .scatter) {
+            self.scatter = scatter
+        } else {
+            // Files from before the amounts could be set one by one.
+            let old = try decoder.container(keyedBy: LegacyKeys.self)
+            let jitter = try old.decodeIfPresent(Double.self, forKey: .jitter) ?? 0
+            scatter = PatternScatter(turn: jitter / 2, resize: jitter / 3,
+                                     seed: try old.decodeIfPresent(UInt64.self, forKey: .seed) ?? 1)
+        }
     }
 
     /// Distance from one column and row to the next.
@@ -79,11 +181,8 @@ public struct PatternFill: Hashable, Sendable, Codable {
         if layout == .mirror {
             result = .scale(column & 1 == 1 ? -1 : 1, row & 1 == 1 ? -1 : 1, around: center)
         }
-        if jitter > 0 {
-            let turn = (Self.noise(column, row, seed) - 0.5) * jitter * .pi
-            let resize = 1 + (Self.noise(column, row, seed &+ 0x9E37) - 0.5) * jitter * 0.6
-            result = result.concatenating(.scale(resize, resize, around: center))
-                .concatenating(.rotation(turn, around: center))
+        if scatter.isOn {
+            result = result.concatenating(scatter.placement(column: column, row: row, size: size))
         }
         return result.concatenating(.translation(origin(column: column, row: row, size: size)))
     }
@@ -91,8 +190,7 @@ public struct PatternFill: Hashable, Sendable, Codable {
     /// The columns and rows whose tiles can show inside `rect` of pattern space.
     public func cells(covering rect: Rect, size: Size2) -> (columns: ClosedRange<Int>, rows: ClosedRange<Int>) {
         let step = step(for: size)
-        // Turned and enlarged tiles reach past their cell.
-        let margin = jitter > 0 ? max(size.width, size.height) * jitter : 0
+        let margin = scatter.margin(for: size)
         func index(_ value: Double) -> Int { Int(max(-1e7, min(1e7, value))) }
         let firstColumn = index(((rect.minX - size.width - margin - step.x / 2) / step.x).rounded(.down))
         let lastColumn = index(((rect.maxX + margin) / step.x).rounded(.up))
@@ -102,11 +200,12 @@ public struct PatternFill: Hashable, Sendable, Codable {
     }
 
     /// A block of pattern space that repeats, and the cells that show in it.
-    /// Jittered tiles never repeat, so a large block of them stands in.
+    /// Scattered tiles never repeat, so a large block of them stands in.
     public func repeatingBlock(size: Size2) -> (period: Size2, cells: [(column: Int, row: Int)]) {
         let step = step(for: size)
-        let columns = jitter > 0 ? 8 : layout == .mirror ? 2 : 1
-        let rows = jitter > 0 ? 8 : layout == .grid ? 1 : 2
+        let side = scatter.noiseSize > 1 ? 16 : 8
+        let columns = scatter.isOn ? side : layout == .mirror ? 2 : 1
+        let rows = scatter.isOn ? side : layout == .grid ? 1 : 2
         let period = Size2(Double(columns) * step.x, Double(rows) * step.y)
         let range = cells(covering: Rect(origin: .zero, size: period), size: size)
         var result: [(column: Int, row: Int)] = []
@@ -120,16 +219,6 @@ public struct PatternFill: Hashable, Sendable, Codable {
             }
         }
         return (period, result)
-    }
-
-    /// A repeatable value in 0..<1 for one cell.
-    private static func noise(_ column: Int, _ row: Int, _ seed: UInt64) -> Double {
-        var x = seed &+ UInt64(bitPattern: Int64(column)) &* 0x9E3779B97F4A7C15
-            &+ UInt64(bitPattern: Int64(row)) &* 0xC2B2AE3D27D4EB4F
-        x = (x ^ (x >> 30)) &* 0xBF58476D1CE4E5B9
-        x = (x ^ (x >> 27)) &* 0x94D049BB133111EB
-        x ^= x >> 31
-        return Double(x >> 11) / Double(1 << 53)
     }
 }
 

@@ -183,6 +183,7 @@ struct TextInspector: View {
             for url in urls {
                 if let error = FontLibrary.install(url) { model.errorMessage = error }
             }
+            EffectCache.shared.invalidate()
             model.canvas.refresh()
         }
     }

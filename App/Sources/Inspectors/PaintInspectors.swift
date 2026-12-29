@@ -70,6 +70,7 @@ struct FillInspector: View {
 /// The tiles of this drawing and the ready-made ones.
 private struct PatternPicker: View {
     let model: EditorModel
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let current = model.style.fill?.pattern
@@ -96,6 +97,8 @@ private struct PatternPicker: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: item.tile.name))
                 .contextMenu {
+                    Button("Edit", systemImage: "pencil") { edit(item.id) }
+                    Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(item.id) }
                     if PatternTile.preset(item.id) == nil {
                         Button("Delete", systemImage: "trash", role: .destructive) { model.editor.deletePattern(item.id) }
                     }
@@ -114,6 +117,88 @@ private struct PatternPicker: View {
             .disabled(model.observe { !$0.canMakePattern })
             .accessibilityLabel("Make pattern from selection")
         }
+        // While it is open its colours are changed on the canvas.
+        .disabled(model.observe { $0.tileEdit != nil })
+        if let id = current?.pattern, let tile = own[id] ?? PatternTile.preset(id),
+           model.observe({ $0.tileEdit == nil }) {
+            PatternColors(model: model, id: id, tile: tile) { edit(id) }.id(id)
+        }
+    }
+
+    private func edit(_ id: PatternID) {
+        #if os(iOS)
+        dismiss()
+        #endif
+        model.editor.editPattern(id)
+    }
+}
+
+/// The chosen pattern's colours, to be changed on every shape that has it.
+private struct PatternColors: View {
+    let model: EditorModel
+    let id: PatternID
+    let tile: PatternTile
+    let edit: () -> Void
+
+    /// The colour being changed. It works from the tile as it was when picked:
+    /// dragged across another of its colours, the two must not become one.
+    private struct Change: Equatable {
+        var index: Int
+        var color: InkColor
+        var before: PatternTile
+        var after: PatternTile { before.replacing(before.colors[index], with: color) }
+    }
+
+    @State private var change: Change?
+
+    private var colors: [InkColor] {
+        var colors = (change?.before ?? tile).colors
+        if let change { colors[change.index] = change.color }
+        return colors
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Array(colors.enumerated()), id: \.offset) { index, color in swatch(index, color) }
+                }
+                .padding(3)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(id) }
+                .buttonStyle(BarButtonStyle(.quiet))
+            Button("Edit tile", systemImage: "pencil", action: edit)
+                .buttonStyle(BarButtonStyle(.quiet))
+        }
+        .onChange(of: tile) { _, tile in
+            // Undone, or changed elsewhere.
+            if let change, change.after != tile { self.change = nil }
+        }
+        if let change {
+            PaintColor(color: change.color, onEditing: { model.setInteracting($0, name: "Change Color") }) { color in
+                var next = change
+                next.color = color
+                self.change = next
+                model.editor.setPattern(id, to: next.after, name: "Change Color")
+            }
+        }
+    }
+
+    private func swatch(_ index: Int, _ color: InkColor) -> some View {
+        let chosen = change?.index == index
+        return Button {
+            change = chosen ? nil : Change(index: index, color: color, before: tile)
+        } label: {
+            SwatchChip(fill: .color(color))
+                .frame(width: 30, height: 30)
+                .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5).padding(-3).opacity(chosen ? 1 : 0) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Color \(index + 1)")
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 
@@ -135,6 +220,8 @@ private enum PatternPreview {
 
     static func image(_ tile: PatternTile) -> CGImage? {
         if let image = cache[tile] { return image }
+        // A colour being dragged makes a new tile at every step.
+        if cache.count > 200 { cache.removeAll() }
         let side = 46.0
         var drawing = Drawing(size: Size2(side, side))
         let id = PatternID("preview")

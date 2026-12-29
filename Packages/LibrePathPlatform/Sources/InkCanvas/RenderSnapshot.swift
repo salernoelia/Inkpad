@@ -10,27 +10,37 @@ public final class RenderSnapshot: Sendable {
     public let drawing: Drawing
     public let hidden: Set<ElementID>
     public let textEngine: any TextLayoutEngine
+    public let areaEngine: any PathBooleanEngine
     public let cache: ImageCache
+    /// An object with effects whose own outlines are being edited.
+    public let source: ElementID?
     private let boundsIndex = Mutex<[ElementID: Rect]?>(nil)
 
     /// Opacity of layers other than the active one while it is isolated.
     static let dimmedOpacity = 0.25
 
-    public init(drawing: Drawing, hidden: Set<ElementID> = [], textEngine: any TextLayoutEngine, cache: ImageCache) {
+    public init(drawing: Drawing, hidden: Set<ElementID> = [], textEngine: any TextLayoutEngine,
+                areaEngine: any PathBooleanEngine = CGPathBooleanEngine(), source: ElementID? = nil, cache: ImageCache) {
         self.drawing = drawing
         self.hidden = hidden
         self.textEngine = textEngine
+        self.areaEngine = areaEngine
         self.cache = cache
+        self.source = source
     }
 
-    private var geometry: ElementGeometry { ElementGeometry(drawing: drawing, textEngine: textEngine) }
+    private var geometry: ElementGeometry {
+        var result = ElementGeometry(drawing: drawing, textEngine: textEngine, areaEngine: areaEngine)
+        result.source = source
+        return result
+    }
 
     private var bounds: [ElementID: Rect] {
         boundsIndex.withLock { index in
             if let index { return index }
             var built: [ElementID: Rect] = [:]
             let geometry = self.geometry
-            for layer in drawing.layers where layer.visible {
+            for layer in drawing.workingLayers where layer.visible {
                 for element in layer.elements {
                     built[element.id] = geometry.styleBounds(of: element)
                 }
@@ -40,11 +50,14 @@ public final class RenderSnapshot: Sendable {
         }
     }
 
-    public func displayList(covering rect: Rect) -> DisplayList {
+    /// `scale` is the number of pixels per point the list will be drawn with.
+    public func displayList(covering rect: Rect, scale: Double = 1) -> DisplayList {
         let bounds = self.bounds
+        var geometry = self.geometry
+        geometry.tolerance = ElementGeometry.tolerance(forScale: scale)
         let builder = DisplayListBuilder(geometry: geometry, outlineMode: drawing.settings.outlineMode)
         var list = DisplayList()
-        for layer in drawing.layers where layer.visible {
+        for layer in drawing.workingLayers where layer.visible {
             let elements = layer.elements.filter {
                 !hidden.contains($0.id) && (bounds[$0.id]?.intersects(rect) ?? false)
             }
@@ -59,7 +72,7 @@ public final class RenderSnapshot: Sendable {
 
     /// Renders `rect` of the document with `scale` pixels per point.
     public func image(of rect: Rect, scale: Double) -> CGImage? {
-        image(of: rect, scale: scale, list: displayList(covering: rect))
+        image(of: rect, scale: scale, list: displayList(covering: rect, scale: scale))
     }
 
     public func image(of rect: Rect, scale: Double, list: DisplayList) -> CGImage? {

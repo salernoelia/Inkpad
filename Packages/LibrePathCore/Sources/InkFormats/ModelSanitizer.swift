@@ -15,6 +15,11 @@ enum ModelSanitizer {
 
     static func size(_ v: Double) -> Double { max(0, number(v)) }
 
+    static func guides(_ guides: [RulerGuide]?) -> [RulerGuide]? {
+        let valid = (guides ?? []).filter { $0.position.isFinite && abs($0.position) <= coordinateLimit }.prefix(500)
+        return valid.isEmpty ? nil : Array(valid)
+    }
+
     static func point(_ p: Vec2) -> Vec2 { Vec2(number(p.x), number(p.y)) }
 
     static func transform(_ t: Transform) -> Transform {
@@ -62,7 +67,12 @@ enum ModelSanitizer {
     static func pattern(_ p: PatternFill) -> PatternFill {
         var result = p
         result.gap = point(p.gap)
-        result.jitter = min(1, max(0, number(p.jitter)))
+        func share(_ v: Double) -> Double { min(1, max(0, number(v))) }
+        result.scatter.turn = share(p.scatter.turn)
+        result.scatter.resize = share(p.scatter.resize)
+        result.scatter.shift = share(p.scatter.shift)
+        let sizes = PatternScatter.noiseSizes
+        result.scatter.noiseSize = min(sizes.upperBound, max(sizes.lowerBound, number(p.scatter.noiseSize)))
         return result
     }
 
@@ -83,6 +93,49 @@ enum ModelSanitizer {
                                     sweep: number(sweep))
         }
         return result
+    }
+
+    /// Nil when nothing usable is left.
+    static func effects(_ stack: EffectStack) -> EffectStack? {
+        var result = stack
+        result.frame = transform(stack.frame)
+        guard result.frame.inverted() != nil else { return nil }
+        result.effects = stack.effects.prefix(EffectStack.maximumEffects).compactMap { effect in
+            var effect = effect
+            guard let kind = effectKind(effect.kind) else { return nil }
+            effect.kind = kind
+            return effect
+        }
+        return result.effects.isEmpty ? nil : result
+    }
+
+    private static func effectKind(_ kind: Effect.Kind) -> Effect.Kind? {
+        func unit(_ v: Double) -> Double { min(1, max(-1, number(v))) }
+        switch kind {
+        case .warp(var warp):
+            warp.bend = unit(warp.bend)
+            warp.horizontal = unit(warp.horizontal)
+            warp.vertical = unit(warp.vertical)
+            return .warp(warp)
+        case .envelope(var mesh):
+            guard mesh.isValid else { return nil }
+            mesh.points = mesh.points.map { Vec2(min(1e4, max(-1e4, $0.x)), min(1e4, max(-1e4, $0.y))) }
+            return .envelope(mesh)
+        case .twirl(let angle):
+            return .twirl(angle: min(100, max(-100, number(angle))))
+        case .roughen(let amount, let detail, let smooth, let seed):
+            return .roughen(size: size(amount), detail: min(1000, size(detail)), smooth: smooth, seed: seed)
+        case .zigzag(let amplitude, let ridges, let smooth):
+            return .zigzag(amplitude: number(amplitude), ridges: min(100, max(1, ridges)), smooth: smooth)
+        case .puckerBloat(let amount):
+            return .puckerBloat(amount: unit(amount))
+        case .tweak(let amount, let seed):
+            return .tweak(amount: point(amount), seed: seed)
+        case .roundCorners(let radius):
+            return .roundCorners(radius: size(radius))
+        case .offset(let distance, let join):
+            return .offset(distance: number(distance), join: join)
+        }
     }
 
     static let maximumTiles = 200

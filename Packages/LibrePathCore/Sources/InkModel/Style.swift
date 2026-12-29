@@ -4,7 +4,9 @@ import InkGeometry
 public enum Fill: Hashable, Sendable, Codable {
     case color(InkColor)
     case gradient(InkGradient)
-    case pattern(PatternFill)
+    /// Kept out of line: elements are passed by value through every level of
+    /// nested groups, and a thread's stack is small.
+    indirect case pattern(PatternFill)
 
     public var color: InkColor? {
         if case .color(let c) = self { return c }
