@@ -26,6 +26,8 @@ public enum Command: Hashable, Sendable {
     case align(AlignmentEdge), distribute(Axis), flip(Axis)
     case nudge(Vec2)
     case addAnchors, deleteAnchors, joinPaths, reversePathDirection, outlineStroke
+    /// Opens a session in which outlines are redrawn with fewer anchors.
+    case simplifyPath
     /// These act on the selected anchors rather than on whole objects.
     case smoothAnchors, cornerAnchors, insertAnchor, splitAtAnchor
     case connectAnchors, mergeAnchors, selectAllAnchors
@@ -86,6 +88,8 @@ extension Editor {
             return tool == .directSelect && selection.nodes.count < allAnchors.count
         case .addAnchors, .reversePathDirection:
             return selected.contains { !$0.contours.isEmpty }
+        case .simplifyPath:
+            return canSimplify
         case .deleteAnchors:
             return !selection.nodes.isEmpty
         case .smoothAnchors:
@@ -216,6 +220,7 @@ extension Editor {
             notifySelection()
         case .reversePathDirection: reverseDirection()
         case .outlineStroke: outlineStroke()
+        case .simplifyPath: beginSimplifySession()
         case .combine(let operation): combine(operation)
         case .cutWithFront: cutWithFront()
         case .placeTextOnPath: placeTextOnPath()

@@ -18,6 +18,32 @@ public enum CurveFit {
         return result
     }
 
+    /// The one cubic that leaves the first point along `startTangent` and arrives from `endTangent`,
+    /// or nil when no such curve stays within `error` of every point. Both tangents point into the curve.
+    static func segment(for points: ArraySlice<Vec2>, error: Double, startTangent: Vec2, endTangent: Vec2) -> BezierSegment? {
+        let points = Array(points)
+        guard let first = points.first, let last = points.last, points.count > 1 else { return nil }
+        guard points.count > 2 else {
+            let reach = first.distance(to: last) / 3
+            return BezierSegment(p0: first, c1: first + startTangent * reach, c2: last + endTangent * reach, p1: last)
+        }
+        let limit = error * error
+        // Handles longer than the points they follow would loop or bulge between them.
+        let longest = zip(points, points.dropFirst()).reduce(0) { $0 + $1.0.distance(to: $1.1) }
+        var u = chordLengthParameterize(points)
+        for step in 0...8 {
+            let curve = generate(points, u, startTangent, endTangent)
+            let (deviation, _) = maxDeviation(points, curve, u)
+            if deviation < limit {
+                let handles = max(curve.c1.distance(to: first), curve.c2.distance(to: last))
+                return handles <= longest ? curve : nil
+            }
+            guard step < 8, deviation < limit * 16 else { return nil }
+            u = reparameterize(points, u, curve)
+        }
+        return nil
+    }
+
     /// Smoothed path through `points`, closing it when the ends nearly meet.
     public static func smoothPath(for points: [Vec2], error: Double, attemptToClose: Bool) -> PathData? {
         var points = points

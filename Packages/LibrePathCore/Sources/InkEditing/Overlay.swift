@@ -49,7 +49,7 @@ extension Editor {
 
         let showAnchors = showsAnchors(shown) && !tool.replicates && tool != .warp
         // The cage stands for the objects inside it.
-        if effectSession != nil { shown = [] }
+        if effectSession != nil || simplifySession != nil { shown = [] }
         for element in shown {
             let color = colors[element.id] ?? activeColor
             appendOutline(painted(element), color: color, geometry: geometry, to: &result)
@@ -87,6 +87,7 @@ extension Editor {
 
         appendReplica(to: &result)
         appendEffectCage(to: &result)
+        appendSimplified(color: activeColor, to: &result)
         appendKeyTile(color: activeColor, to: &result)
 
         if let frame = transformFrame() {

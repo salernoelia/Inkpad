@@ -59,7 +59,7 @@ enum CommandRegistry {
     static let alignment = make([.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom])
     static let distribution = make([.distributeH, .distributeV, .flipH, .flipV])
     static let path = make([.smoothAnchors, .cornerAnchors, .connectAnchors, .mergeAnchors, .splitAtAnchor,
-                            .insertAnchor, .deleteAnchors, .selectAllAnchors, .addAnchors, .join, .reverse,
+                            .insertAnchor, .deleteAnchors, .selectAllAnchors, .simplify, .addAnchors, .join, .reverse,
                             .outlineStroke])
     static let booleans = make([.unite, .subtract, .intersect, .exclude, .cutShapes])
     static let text = make([.textOnPath, .editText, .outlines, .resetText])
@@ -124,6 +124,7 @@ enum CommandRegistry {
         case .insertAnchor: AppCommand(action, "Add Point", "plus")
         case .deleteAnchors: AppCommand(action, "Delete Points", "minus.circle")
         case .selectAllAnchors: AppCommand(action, "Select All Points", "circle.grid.2x2")
+        case .simplify: AppCommand(action, "Simplify Path", "scribble.variable")
         case .addAnchors: AppCommand(action, "Subdivide", "plus.circle")
         case .join: AppCommand(action, "Join Paths", "link", shortcut: keys("j"))
         case .reverse: AppCommand(action, "Reverse Path", "arrow.left.arrow.right")

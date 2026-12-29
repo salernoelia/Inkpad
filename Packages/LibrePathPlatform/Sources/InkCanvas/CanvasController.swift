@@ -426,7 +426,9 @@ public final class CanvasController {
         case .down: editor.perform(.nudge(Vec2(0, step)))
         case .delete: editor.perform(.delete)
         case .enter:
-            if editor.effectSession != nil {
+            if editor.simplifySession != nil {
+                editor.finishSimplifySession()
+            } else if editor.effectSession != nil {
                 editor.closeEffectSession(apply: true)
             } else if editor.sourceEdit != nil {
                 editor.finishSourceEdit()
@@ -440,6 +442,8 @@ public final class CanvasController {
                 editor.endTextEditing()
             } else if editor.isDragging {
                 editor.pointer(.cancelled, PointerEvent(.zero))
+            } else if editor.simplifySession != nil {
+                editor.finishSimplifySession(apply: false)
             } else if editor.effectSession != nil {
                 editor.closeEffectSession(apply: false)
             } else if editor.sourceEdit != nil {

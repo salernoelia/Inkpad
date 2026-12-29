@@ -31,6 +31,8 @@ struct Gesture {
         case replica(ReplicaHandle, Replicator)
         case tile(ElementID, TileHandle)
         case effect(EffectHandle, EffectStack)
+        /// Keeps what is being set up in the bar, unless it turns out to be a pinch.
+        case closeSession
         /// Acts where it was pressed, once lifted.
         case tap
     }
@@ -92,6 +94,7 @@ extension Editor {
             if case .effect(_, let original) = current.kind { effectSession?.stack = original }
             refreshEffectPreview()
         }
+        refreshSimplifyPreview()
         // The pen edits the drawing as soon as it touches down.
         if case .pen = current.kind {
             change.dirty = Rect.union(change.dirty, penPath?.bounds?.expanded(by: defaults.stroke.width * 4 + 4))
@@ -127,6 +130,11 @@ extension Editor {
         var g = Gesture(kind: .none, start: event.location, current: event.location, before: snapshot)
         g.penTarget = penTarget
         g.touch = event.device == .touch
+        if simplifySession != nil {
+            g.kind = .closeSession
+            gesture = g
+            return
+        }
         // Placed on release, so that panning to find the path does not count.
         if let text = textAwaitingPath {
             g.kind = .textPath(text)
@@ -408,6 +416,8 @@ extension Editor {
         switch g.kind {
         case .none, .tap:
             break
+        case .closeSession:
+            return
         case .area:
             next.additions = (areaSearch?.found ?? []).map {
                 var element = areaElement($0.region)
@@ -691,12 +701,16 @@ extension Editor {
         guard gesture != nil else { return }
         moved(event)
         guard let g = gesture else { return }
+        if case .closeSession = g.kind {
+            gesture = nil
+            return finishSimplifySession()
+        }
         let stale = previewBounds()
         guides = []
         gesture = nil
 
         switch g.kind {
-        case .none:
+        case .none, .closeSession:
             preview = Preview()
         case .marquee:
             preview = Preview()

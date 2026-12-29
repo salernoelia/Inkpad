@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "“%@” could not be imported." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ konnte nicht importiert werden."
-          }
-        }
-      }
-    },
     "%@ (%@)" : {
       "localizations" : {
         "de" : {
@@ -23,6 +13,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%lld anchors become %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus %1$lld Ankerpunkten werden %2$lld"
           }
         }
       }
@@ -533,6 +533,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顶端对齐"
+          }
+        }
+      }
+    },
+    "Already simple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits einfach"
           }
         }
       }
@@ -2702,9 +2712,7 @@
         }
       }
     },
-    "Edit" : {
-
-    },
+    "Edit" : {},
     "Edit Text" : {
       "localizations" : {
         "de" : {
@@ -4124,6 +4132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopien verknüpft lassen"
+          }
+        }
+      }
+    },
+    "Keep corners" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecken behalten"
           }
         }
       }
@@ -6835,6 +6853,16 @@
         }
       }
     },
+    "Simplify Path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad vereinfachen"
+          }
+        }
+      }
+    },
     "Size" : {
       "localizations" : {
         "de" : {
@@ -8006,6 +8034,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An Fenster anpassen"
+          }
+        }
+      }
+    },
+    "“%@” could not be imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht importiert werden."
           }
         }
       }

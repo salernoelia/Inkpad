@@ -32,7 +32,7 @@ extension Set where Element == MenuAction {
         .copy, .paste, .duplicate, .delete, .cut, .duplicateInPlace, .duplicateTransform,
         .forward, .front, .backward, .back, .flipH, .flipV, .desaturate, .invert, .hueSaturation, .colorBalance,
     ]
-    static let onePath: Self = [.addAnchors, .reverse, .outlineStroke]
+    static let onePath: Self = [.simplify, .addAnchors, .reverse, .outlineStroke]
     static let aligning: Self = [.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom]
     static let distributing: Self = [.distributeH, .distributeV]
     static let booleans: Self = [.unite, .subtract, .intersect, .exclude, .cutShapes]
@@ -152,7 +152,7 @@ extension MenuScenario {
             editor.edit("Other Effects") { for id in id { editor.drawing.modify(id) { $0.effects?.effects = [other] } } }
             return editor
         },
-        MenuScenario("a group", .objectBar, .anyObject.union([.ungroup])) {
+        MenuScenario("a group", .objectBar, .anyObject.union([.ungroup, .simplify])) {
             let editor = Fixture.selected([Fixture.box(50, 50), Fixture.box(150, 150)])
             editor.perform(.group)
             return editor
@@ -191,7 +191,7 @@ extension MenuScenario {
 
     static let points: [MenuScenario] = [
         MenuScenario("a path under the point pointer", .pathBar,
-                     [.selectAllAnchors, .addAnchors, .reverse, .outlineStroke, .delete]) {
+                     [.selectAllAnchors, .simplify, .addAnchors, .reverse, .outlineStroke, .delete]) {
             Fixture.selected([Fixture.quad], tool: .directSelect)
         },
         MenuScenario("one corner", .pointBar,
@@ -208,16 +208,16 @@ extension MenuScenario {
             Fixture.picked([Fixture.quad], [(100, 100), (200, 120)])
         },
         MenuScenario("two opposite corners", .pointBar,
-                     .anyPoint.union(Set<MenuAction>.severalPoints).union([.connectAnchors, .splitAtAnchor, .selectAllAnchors])) {
+                     .anyPoint.union(Set<MenuAction>.severalPoints).union([.connectAnchors, .splitAtAnchor, .selectAllAnchors, .simplify])) {
             Fixture.picked([Fixture.quad], [(100, 100), (230, 210)])
         },
         MenuScenario("three corners", .pointBar,
                      .anyPoint.union(Set<MenuAction>.severalPoints).union(Set<MenuAction>.distributing)
-                         .union([.splitAtAnchor, .insertAnchor, .selectAllAnchors])) {
+                         .union([.splitAtAnchor, .insertAnchor, .selectAllAnchors, .simplify])) {
             Fixture.picked([Fixture.quad], [(100, 100), (200, 120), (230, 210)])
         },
         MenuScenario("every corner", .pointBar,
-                     .anyPoint.union(Set<MenuAction>.severalPoints).union(Set<MenuAction>.distributing).union([.splitAtAnchor, .insertAnchor])) {
+                     .anyPoint.union(Set<MenuAction>.severalPoints).union(Set<MenuAction>.distributing).union([.splitAtAnchor, .insertAnchor, .simplify])) {
             Fixture.picked([Fixture.quad], [(100, 100), (200, 120), (230, 210), (80, 190)])
         },
         MenuScenario("an end of each of two lines", .pointBar,

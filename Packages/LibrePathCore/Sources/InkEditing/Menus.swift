@@ -11,7 +11,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
     case alignLeft, alignCenter, alignRight, alignTop, alignMiddle, alignBottom
     case distributeH, distributeV, flipH, flipV
     case smoothAnchors, cornerAnchors, connectAnchors, mergeAnchors, splitAtAnchor, insertAnchor, deleteAnchors
-    case selectAllAnchors, addAnchors, join, reverse, outlineStroke
+    case selectAllAnchors, addAnchors, simplify, join, reverse, outlineStroke
     case unite, subtract, intersect, exclude, cutShapes
     case textOnPath, editText, outlines, resetText
     case expandEffects, copyEffects, pasteEffects, clearEffects
@@ -64,6 +64,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
         case .deleteAnchors: .deleteAnchors
         case .selectAllAnchors: .selectAllAnchors
         case .addAnchors: .addAnchors
+        case .simplify: .simplifyPath
         case .join: .joinPaths
         case .reverse: .reversePathDirection
         case .outlineStroke: .outlineStroke
@@ -107,7 +108,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         let alignment: [MenuAction] = [.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom]
         let objects: [MenuAction] = [.group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
                                      .expand, .releaseCopies]
-        let paths: [MenuAction] = [.addAnchors, .join, .reverse, .outlineStroke]
+        let paths: [MenuAction] = [.simplify, .addAnchors, .join, .reverse, .outlineStroke]
         let effects: [MenuAction] = [.copyEffects, .pasteEffects, .expandEffects, .clearEffects]
         return switch self {
         case .objectBar:
@@ -133,7 +134,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         case .pointArrange:
             [alignment, [.distributeH, .distributeV], [.flipH, .flipV]]
         case .pointMore:
-            [[.selectAllAnchors], [.addAnchors, .reverse]]
+            [[.selectAllAnchors], [.simplify, .addAnchors, .reverse]]
         case .overflow:
             [[.selectAll, .selectLayer, .selectNone]]
         case .add:
@@ -161,6 +162,8 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
 extension Editor {
     /// The bar that belongs to what is selected, if anything is.
     public var actionBar: ActionMenu? {
+        // What is being set up in the bar comes first.
+        if simplifySession != nil { return nil }
         if !selection.nodes.isEmpty { return .pointBar }
         if displayedSelection.isEmpty { return nil }
         let hasPaths = selectedElements.contains { !$0.contours.isEmpty }

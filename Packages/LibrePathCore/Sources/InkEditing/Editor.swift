@@ -40,6 +40,8 @@ public final class Editor {
     /// Whether a guide line let go of at a point goes back into its ruler.
     public var discardsGuide: ((RulerGuide.Axis, Vec2) -> Bool)?
     public internal(set) var effectSession: EffectSession?
+    /// Outlines being redrawn with fewer anchors.
+    public internal(set) var simplifySession: SimplifySession?
     /// An object with effects whose own outlines are being edited.
     public internal(set) var sourceEdit: ElementID?
     public internal(set) var copiedEffects: EffectStack?
@@ -125,6 +127,7 @@ public final class Editor {
         tileEdit = nil
         guideDrag = nil
         effectSession = nil
+        simplifySession = nil
         sourceEdit = nil
         textSession = nil
         textAwaitingPath = nil
@@ -152,6 +155,7 @@ public final class Editor {
         cancelGesture()
         endTextEditing()
         // What is still being set up goes before anything in the drawing does.
+        if simplifySession != nil { return finishSimplifySession(apply: false) }
         if effectSession?.touched == true {
             cancelEffectSession()
             resumeEffectSession()
@@ -165,6 +169,7 @@ public final class Editor {
         cancelGesture()
         endTextEditing()
         finishEffectSession()
+        finishSimplifySession()
         if undoManager.canRedo { undoManager.redo() }
     }
 
@@ -189,6 +194,7 @@ public final class Editor {
         notify(change)
         sanitizeEffectState()
         refreshEffectPreview()
+        sanitizeSimplifyState()
     }
 
     func register(_ before: Snapshot, name: String) {
@@ -390,6 +396,7 @@ public final class Editor {
     }
 
     public func select(_ ids: Set<ElementID>, extending: Bool = false) {
+        finishSimplifySession()
         let before = selection
         selection.elements = extending ? selection.elements.union(ids) : ids
         selection.nodes = extending ? selection.nodes : []
@@ -402,6 +409,7 @@ public final class Editor {
     }
 
     public func selectNodes(_ nodes: Set<NodeRef>) {
+        finishSimplifySession()
         selection.nodes = nodes
         selection.elements.formUnion(nodes.map(\.element))
         var change = ChangeSet()
