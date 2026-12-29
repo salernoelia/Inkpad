@@ -60,6 +60,9 @@ swift test --package-path Packages/LibrePathPlatform
 xcodebuild -project LibrePath.xcodeproj -scheme LibrePath -destination 'platform=macOS' test
 ```
 
+Signing is set in `project.yml`. Without access to that team, add
+`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to run locally.
+
 Performance measurements (optimized build):
 
 ```sh

@@ -12,10 +12,10 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Runs locally without a developer account; set a team to ship to devices.
-    CODE_SIGN_STYLE: Manual
-    DEVELOPMENT_TEAM: ""
-    CODE_SIGN_IDENTITY: "-"
+    # Set here and not only in Xcode, or regenerating the project loses it.
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 9LKY7MBW4C
+    CODE_SIGN_IDENTITY: Apple Development
     DEAD_CODE_STRIPPING: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -34,7 +34,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.salernoelia.librepath
-        CODE_SIGN_IDENTITY: "-"
+        # XcodeGen would otherwise fill in the old name "iPhone Developer".
+        CODE_SIGN_IDENTITY: Apple Development
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -119,7 +120,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.salernoelia.librepath.tests
-        CODE_SIGN_IDENTITY: "-"
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LibrePath.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LibrePath"
         BUNDLE_LOADER: "$(TEST_HOST)"
@@ -132,7 +132,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.salernoelia.librepath.thumbnails
-        CODE_SIGN_IDENTITY: "-"
         TARGETED_DEVICE_FAMILY: "1,2"
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Extensions/Extension.entitlements
     info:
@@ -157,7 +156,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.salernoelia.librepath.preview
-        CODE_SIGN_IDENTITY: "-"
         TARGETED_DEVICE_FAMILY: "1,2"
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Extensions/Extension.entitlements
     info:
