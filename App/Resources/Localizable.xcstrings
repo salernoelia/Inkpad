@@ -2,7 +2,14 @@
   "sourceLanguage" : "en",
   "strings" : {
     "“%@” could not be imported." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht importiert werden."
+          }
+        }
+      }
     },
     "%@ (%@)" : {
       "localizations" : {
@@ -11,47 +18,144 @@
             "state" : "new",
             "value" : "%1$@ (%2$@)"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@)"
+          }
         }
       }
     },
     "%lld degrees" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Grad"
+          }
+        }
+      }
     },
     "0" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
+          }
+        }
+      }
     },
     "Actual Size" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originalgröße"
+          }
+        }
+      }
     },
     "Add" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
     },
     "Add Anchor" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankerpunkt hinzufügen"
+          }
+        }
+      }
     },
     "Add Anchors" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankerpunkte hinzufügen"
+          }
+        }
+      }
     },
     "Add Font" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrift hinzufügen"
+          }
+        }
+      }
     },
     "Add Layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene hinzufügen"
+          }
+        }
+      }
     },
     "Add Point After" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkt danach hinzufügen"
+          }
+        }
+      }
     },
     "Add Swatch" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbfeld hinzufügen"
+          }
+        }
+      }
     },
     "Adjust Color Balance…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbbalance anpassen…"
+          }
+        }
+      }
     },
     "Adjust Hue and Saturation…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbton und Sättigung anpassen…"
+          }
+        }
+      }
     },
     "Align" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausrichten"
+          }
+        }
+      }
     },
     "Align Bottom" : {
       "localizations" : {
@@ -402,16 +506,44 @@
       }
     },
     "Angle" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winkel"
+          }
+        }
+      }
     },
     "Appearance" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung"
+          }
+        }
+      }
     },
     "Apply" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwenden"
+          }
+        }
+      }
     },
     "Apply To" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwenden auf"
+          }
+        }
+      }
     },
     "Arrange" : {
       "localizations" : {
@@ -472,13 +604,34 @@
       }
     },
     "Artboard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichenfläche"
+          }
+        }
+      }
     },
     "Back to the previous color" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur vorherigen Farbe"
+          }
+        }
+      }
     },
     "Bevel" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgeschrägt"
+          }
+        }
+      }
     },
     "Blend Back to Front" : {
       "localizations" : {
@@ -835,7 +988,14 @@
       }
     },
     "Brick" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versetzt"
+          }
+        }
+      }
     },
     "Brightness" : {
       "localizations" : {
@@ -1018,10 +1178,24 @@
       }
     },
     "Brush" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinsel"
+          }
+        }
+      }
     },
     "Butt" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flach"
+          }
+        }
+      }
     },
     "Cancel" : {
       "localizations" : {
@@ -1082,13 +1256,34 @@
       }
     },
     "Cap" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linienende"
+          }
+        }
+      }
     },
     "Center" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zentrieren"
+          }
+        }
+      }
     },
     "Closed Brush" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlossener Pinsel"
+          }
+        }
+      }
     },
     "Color" : {
       "localizations" : {
@@ -1207,25 +1402,74 @@
       }
     },
     "Color Burn" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbig nachbelichten"
+          }
+        }
+      }
     },
     "Color Dodge" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbig abwedeln"
+          }
+        }
+      }
     },
     "Color wheel" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbrad"
+          }
+        }
+      }
     },
     "Columns" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spalten"
+          }
+        }
+      }
     },
     "Combine" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kombinieren"
+          }
+        }
+      }
     },
     "Content" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt"
+          }
+        }
+      }
     },
     "Copies" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopien"
+          }
+        }
+      }
     },
     "Copy" : {
       "localizations" : {
@@ -1286,7 +1530,14 @@
       }
     },
     "Corner" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecke"
+          }
+        }
+      }
     },
     "Corner Radius" : {
       "localizations" : {
@@ -1405,13 +1656,34 @@
       }
     },
     "Create Outlines" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Konturen umwandeln"
+          }
+        }
+      }
     },
     "Curve" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurve"
+          }
+        }
+      }
     },
     "Custom" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzerdefiniert"
+          }
+        }
+      }
     },
     "Cut" : {
       "localizations" : {
@@ -1472,7 +1744,14 @@
       }
     },
     "Cut with Path" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Pfad ausschneiden"
+          }
+        }
+      }
     },
     "Darken" : {
       "localizations" : {
@@ -1591,10 +1870,24 @@
       }
     },
     "Dash Dot" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strich-Punkt"
+          }
+        }
+      }
     },
     "Dashed" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestrichelt"
+          }
+        }
+      }
     },
     "Decay" : {
       "localizations" : {
@@ -1707,10 +2000,24 @@
       }
     },
     "Delete Anchors" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankerpunkte löschen"
+          }
+        }
+      }
     },
     "Delete Stop" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopp löschen"
+          }
+        }
+      }
     },
     "Desaturate" : {
       "localizations" : {
@@ -1829,10 +2136,24 @@
       }
     },
     "Distribute" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verteilen"
+          }
+        }
+      }
     },
     "Distribute and Flip" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verteilen und spiegeln"
+          }
+        }
+      }
     },
     "Distribute Horizontally" : {
       "localizations" : {
@@ -1951,16 +2272,44 @@
       }
     },
     "Document" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokument"
+          }
+        }
+      }
     },
     "Document Settings…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumenteinstellungen…"
+          }
+        }
+      }
     },
     "Done" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
     },
     "Dotted" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepunktet"
+          }
+        }
+      }
     },
     "Drawing" : {
       "localizations" : {
@@ -2021,7 +2370,14 @@
       }
     },
     "Drawing canvas" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichenbereich"
+          }
+        }
+      }
     },
     "Duplicate" : {
       "localizations" : {
@@ -2250,19 +2606,54 @@
       }
     },
     "Edit Text" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text bearbeiten"
+          }
+        }
+      }
     },
     "Edit tile" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kachel bearbeiten"
+          }
+        }
+      }
     },
     "Editing tile" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kachel wird bearbeitet"
+          }
+        }
+      }
     },
     "End" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende"
+          }
+        }
+      }
     },
     "Eraser" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radierer"
+          }
+        }
+      }
     },
     "Exclude" : {
       "localizations" : {
@@ -2375,19 +2766,54 @@
       }
     },
     "Expand" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweitern"
+          }
+        }
+      }
     },
     "Export" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        }
+      }
     },
     "Export…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren…"
+          }
+        }
+      }
     },
     "Eyedropper" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipette"
+          }
+        }
+      }
     },
     "Fewer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger"
+          }
+        }
+      }
     },
     "Fill" : {
       "localizations" : {
@@ -2448,7 +2874,14 @@
       }
     },
     "Finish Path" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad abschließen"
+          }
+        }
+      }
     },
     "Flip Horizontally" : {
       "localizations" : {
@@ -2619,10 +3052,24 @@
       }
     },
     "Format" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
     },
     "Gap" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstand"
+          }
+        }
+      }
     },
     "Gradient" : {
       "localizations" : {
@@ -2683,7 +3130,14 @@
       }
     },
     "Gradient stop at %lld percent" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbverlaufsstopp bei %lld Prozent"
+          }
+        }
+      }
     },
     "Green" : {
       "localizations" : {
@@ -2750,10 +3204,24 @@
       }
     },
     "Grid" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster"
+          }
+        }
+      }
     },
     "Grid and Snapping" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster und Einrasten"
+          }
+        }
+      }
     },
     "Grid Spacing" : {
       "localizations" : {
@@ -2875,7 +3343,14 @@
 
     },
     "Hard Light" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hartes Licht"
+          }
+        }
+      }
     },
     "Height" : {
       "localizations" : {
@@ -2936,13 +3411,34 @@
       }
     },
     "Hex" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex"
+          }
+        }
+      }
     },
     "Hide layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene ausblenden"
+          }
+        }
+      }
     },
     "Hold while tapping objects, or tap to keep on" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Antippen von Objekten gedrückt halten, oder antippen, um dauerhaft zu aktivieren"
+          }
+        }
+      }
     },
     "Hue" : {
       "localizations" : {
@@ -3131,19 +3627,54 @@
       }
     },
     "Import a picture or drawing" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild oder Zeichnung importieren"
+          }
+        }
+      }
     },
     "Import File…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei importieren…"
+          }
+        }
+      }
     },
     "Import Picture or Drawing…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild oder Zeichnung importieren…"
+          }
+        }
+      }
     },
     "Inner Radius" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innerer Radius"
+          }
+        }
+      }
     },
     "Inspector" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspektor"
+          }
+        }
+      }
     },
     "Intersect" : {
       "localizations" : {
@@ -3204,7 +3735,14 @@
       }
     },
     "Invert Colors" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben invertieren"
+          }
+        }
+      }
     },
     "Isolate Active Layer" : {
       "localizations" : {
@@ -3265,7 +3803,14 @@
       }
     },
     "Join halves" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hälften verbinden"
+          }
+        }
+      }
     },
     "Join Paths" : {
       "localizations" : {
@@ -3326,10 +3871,24 @@
       }
     },
     "Kaleidoscope" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaleidoskop"
+          }
+        }
+      }
     },
     "Keep copies linked" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopien verknüpft lassen"
+          }
+        }
+      }
     },
     "Landscape" : {
       "localizations" : {
@@ -3390,16 +3949,44 @@
       }
     },
     "Layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene"
+          }
+        }
+      }
     },
     "Layer Is Hidden" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene ist ausgeblendet"
+          }
+        }
+      }
     },
     "Layer Is Locked" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene ist gesperrt"
+          }
+        }
+      }
     },
     "Layer Opacity" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebenendeckkraft"
+          }
+        }
+      }
     },
     "Layers" : {
       "localizations" : {
@@ -3460,10 +4047,24 @@
       }
     },
     "Layout" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        }
+      }
     },
     "Left" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
     },
     "Lighten" : {
       "localizations" : {
@@ -3524,16 +4125,44 @@
       }
     },
     "Line" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linie"
+          }
+        }
+      }
     },
     "Linear" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear"
+          }
+        }
+      }
     },
     "Lock" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sperren"
+          }
+        }
+      }
     },
     "Long Dash" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Striche"
+          }
+        }
+      }
     },
     "Luminosity" : {
       "localizations" : {
@@ -3594,37 +4223,114 @@
       }
     },
     "Make Compound Path" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbundpfad erstellen"
+          }
+        }
+      }
     },
     "Make Corner" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecke erstellen"
+          }
+        }
+      }
     },
     "Make Curve" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurve erstellen"
+          }
+        }
+      }
     },
     "Make Mask" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maske erstellen"
+          }
+        }
+      }
     },
     "Make pattern from selection" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muster aus Auswahl erstellen"
+          }
+        }
+      }
     },
     "Mirror" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegeln"
+          }
+        }
+      }
     },
     "Mirrored" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespiegelt"
+          }
+        }
+      }
     },
     "Miter" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehrung"
+          }
+        }
+      }
     },
     "More" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        }
+      }
     },
     "Move Selection Here" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl hierher verschieben"
+          }
+        }
+      }
     },
     "Move tool bar to the other side" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeugleiste auf die andere Seite verschieben"
+          }
+        }
+      }
     },
     "Multiply" : {
       "localizations" : {
@@ -3685,7 +4391,14 @@
       }
     },
     "Name" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
     },
     "New Drawing" : {
       "localizations" : {
@@ -3822,11 +4535,24 @@
             "state" : "translated",
             "value" : "正常"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
         }
       }
     },
     "Object" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objekt"
+          }
+        }
+      }
     },
     "Offset" : {
       "localizations" : {
@@ -3880,6 +4606,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -3949,7 +4681,14 @@
       }
     },
     "Open Sample" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beispiel öffnen"
+          }
+        }
+      }
     },
     "Orientation" : {
       "localizations" : {
@@ -4121,10 +4860,24 @@
       }
     },
     "Outline View" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konturansicht"
+          }
+        }
+      }
     },
     "Oval" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oval"
+          }
+        }
+      }
     },
     "Overlay" : {
       "localizations" : {
@@ -4185,7 +4938,14 @@
       }
     },
     "Palette" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palette"
+          }
+        }
+      }
     },
     "Paste" : {
       "localizations" : {
@@ -4304,10 +5064,24 @@
       }
     },
     "Pattern" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muster"
+          }
+        }
+      }
     },
     "Pen" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichenstift"
+          }
+        }
+      }
     },
     "Photo…" : {
       "localizations" : {
@@ -4460,7 +5234,14 @@
       }
     },
     "Polygon" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polygon"
+          }
+        }
+      }
     },
     "Portrait" : {
       "localizations" : {
@@ -4515,7 +5296,14 @@
       }
     },
     "Presets" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellungen"
+          }
+        }
+      }
     },
     "Print…" : {
       "localizations" : {
@@ -4576,13 +5364,34 @@
       }
     },
     "Radial" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radial"
+          }
+        }
+      }
     },
     "Recent" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt verwendet"
+          }
+        }
+      }
     },
     "Rectangle" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechteck"
+          }
+        }
+      }
     },
     "Red" : {
       "localizations" : {
@@ -4649,34 +5458,104 @@
       }
     },
     "Redo" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        }
+      }
     },
     "Release Compound Path" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbundpfad aufheben"
+          }
+        }
+      }
     },
     "Release Copies" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopien lösen"
+          }
+        }
+      }
     },
     "Release Mask" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maske lösen"
+          }
+        }
+      }
     },
     "Remove Swatch" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbfeld entfernen"
+          }
+        }
+      }
     },
     "Rename" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen"
+          }
+        }
+      }
     },
     "Rename Layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene umbenennen"
+          }
+        }
+      }
     },
     "Repeat" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        }
+      }
     },
     "Reset Text Transform" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texttransformation zurücksetzen"
+          }
+        }
+      }
     },
     "Reverse" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umkehren"
+          }
+        }
+      }
     },
     "Reverse Path Direction" : {
       "localizations" : {
@@ -4737,16 +5616,44 @@
       }
     },
     "Right" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechts"
+          }
+        }
+      }
     },
     "Rotate" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehen"
+          }
+        }
+      }
     },
     "Round" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rund"
+          }
+        }
+      }
     },
     "Rows" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen"
+          }
+        }
+      }
     },
     "Saturation" : {
       "localizations" : {
@@ -4807,37 +5714,114 @@
       }
     },
     "Save Gradient" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbverlauf speichern"
+          }
+        }
+      }
     },
     "Save to Files…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dateien sichern…"
+          }
+        }
+      }
     },
     "Save to Photos" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Fotos sichern"
+          }
+        }
+      }
     },
     "Saved gradient" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherter Farbverlauf"
+          }
+        }
+      }
     },
     "Saved Gradients" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Farbverläufe"
+          }
+        }
+      }
     },
     "Saved to %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeichert in %@"
+          }
+        }
+      }
     },
     "Saved to Files" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dateien gesichert"
+          }
+        }
+      }
     },
     "Saved to Photos" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Fotos gesichert"
+          }
+        }
+      }
     },
     "Scale" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skalieren"
+          }
+        }
+      }
     },
     "Scatter" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streuen"
+          }
+        }
+      }
     },
     "Scissors" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schere"
+          }
+        }
+      }
     },
     "Screen" : {
       "localizations" : {
@@ -5014,16 +5998,44 @@
       }
     },
     "Select All on Layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle auf Ebene auswählen"
+          }
+        }
+      }
     },
     "Select Multiple" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere auswählen"
+          }
+        }
+      }
     },
     "Select None" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl aufheben"
+          }
+        }
+      }
     },
     "Selection" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl"
+          }
+        }
+      }
     },
     "Send Backward" : {
       "localizations" : {
@@ -5206,37 +6218,114 @@
       }
     },
     "Share…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen…"
+          }
+        }
+      }
     },
     "Show" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        }
+      }
     },
     "Show Grid" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster anzeigen"
+          }
+        }
+      }
     },
     "Show layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene einblenden"
+          }
+        }
+      }
     },
     "Show only outlines" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Konturen anzeigen"
+          }
+        }
+      }
     },
     "Show or hide the inspector" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspektor ein- oder ausblenden"
+          }
+        }
+      }
     },
     "Show Rulers" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineale anzeigen"
+          }
+        }
+      }
     },
     "Sides" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten"
+          }
+        }
+      }
     },
     "Size" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        }
+      }
     },
     "Smoothing" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glättung"
+          }
+        }
+      }
     },
     "Snap" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrasten"
+          }
+        }
+      }
     },
     "Snap to Edges" : {
       "localizations" : {
@@ -5413,43 +6502,134 @@
       }
     },
     "Soft Light" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiches Licht"
+          }
+        }
+      }
     },
     "Solid" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchgezogen"
+          }
+        }
+      }
     },
     "Something Went Wrong" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas ist schiefgelaufen"
+          }
+        }
+      }
     },
     "Spacing" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstand"
+          }
+        }
+      }
     },
     "Spiral" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spirale"
+          }
+        }
+      }
     },
     "Split at Point" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Punkt teilen"
+          }
+        }
+      }
     },
     "Square" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadrat"
+          }
+        }
+      }
     },
     "Stacking Order" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stapelreihenfolge"
+          }
+        }
+      }
     },
     "Stagger rows" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen versetzen"
+          }
+        }
+      }
     },
     "Star" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern"
+          }
+        }
+      }
     },
     "Start" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfang"
+          }
+        }
+      }
     },
     "Stop mirroring" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelung beenden"
+          }
+        }
+      }
     },
     "Straighten canvas" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichenfläche gerade ausrichten"
+          }
+        }
+      }
     },
     "Stroke" : {
       "localizations" : {
@@ -5510,10 +6690,24 @@
       }
     },
     "Stroke to Shape" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontur in Form umwandeln"
+          }
+        }
+      }
     },
     "Style" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil"
+          }
+        }
+      }
     },
     "Subtract Front" : {
       "localizations" : {
@@ -5574,13 +6768,34 @@
       }
     },
     "Swap Width and Height" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breite und Höhe tauschen"
+          }
+        }
+      }
     },
     "Swatch %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbfeld %@"
+          }
+        }
+      }
     },
     "Tap a path" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad antippen"
+          }
+        }
+      }
     },
     "Text" : {
       "localizations" : {
@@ -5630,6 +6845,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文本"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
           }
         }
       }
@@ -5693,13 +6914,34 @@
       }
     },
     "Trim to Artboard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Zeichenfläche zuschneiden"
+          }
+        }
+      }
     },
     "Type" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ"
+          }
+        }
+      }
     },
     "Undo" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        }
+      }
     },
     "Ungroup" : {
       "localizations" : {
@@ -5876,13 +7118,34 @@
       }
     },
     "Unlock" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entsperren"
+          }
+        }
+      }
     },
     "Unlock layer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene entsperren"
+          }
+        }
+      }
     },
     "View" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        }
+      }
     },
     "Width" : {
       "localizations" : {
@@ -5943,13 +7206,34 @@
       }
     },
     "Zoom In" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößern"
+          }
+        }
+      }
     },
     "Zoom Out" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkleinern"
+          }
+        }
+      }
     },
     "Zoom to Fit" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Fenster anpassen"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
