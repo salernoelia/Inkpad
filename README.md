@@ -1,137 +1,96 @@
-LibrePath
-======
+<img src="Brand/icon.svg" width="72" alt="">
 
-LibrePath is a vector illustration app for the iPad and the Mac. It supports paths, compound paths, text, images, groups, masks, gradient fills, and an unlimited number of layers.
+# LibrePath
 
-LibrePath was designed with performance in mind – it can easily handle drawings with hundreds to thousands of shapes without bogging down. Export your finished illustrations in a variety of formats, such as SVG or PDF.
+A free vector drawing app for iPad and Mac.
 
-Features:
+LibrePath is a rewrite of [Inkpad](https://github.com/sprang/Inkpad) in Swift and SwiftUI. It aims to be:
 
-* Very high performance. Select, scale and rotate hundreds of objects with zero lag.
-* Create arbitrary bezier paths with the Pen tool.
-* Create compound paths, masks and groups.
-* Create text objects.
-* Place photos from your albums.
-* Boolean operators on paths (Unite, Intersect, Exclude, Subtract Front)
-* Powerful scale and rotate tools.
-* Gradient fills with interactive editing on canvas.
-* Arbitrary stroke dash patterns.
-* Swatch library.
-* Unlimited layers per drawing.
-* Rename, rearrange, delete, hide and lock layers.
-* Adjust layer transparency.
-* Snap to grid, points, and path edges.
-* Isolate the active layer for easy editing.
-* Export, share and print as SVG, SVGZ, PDF, PNG or JPEG.
-* A touch and Pencil layout on iPad; menus, sidebars and shortcuts on the Mac.
-* Opens Inkpad drawings (`.inkpad`).
+- a complete illustration tool, not a sketchpad
+- native on both devices: touch and Pencil on iPad, menus and shortcuts on the Mac
+- smooth on drawings with thousands of shapes
+- open: free software, standard export formats, no data collection
 
-LibrePath is a rewrite of Inkpad in Swift and SwiftUI. The original app is in the
-history, last at commit `4b649e2`.
+## What it does
 
-Inkpad was originally developed by Steve Sprang, and you can see his original repository at
-[https://github.com/sprang/Inkpad](https://github.com/sprang/Inkpad).
-Ben Burton is currently maintaining it [on the App Store](https://apps.apple.com/app/inkpad-libre/id1522113334).
+- **Draw:** pen, brush, shapes, eraser, scissors, variable stroke width
+- **Combine:** unite, intersect, subtract, exclude, shape builder, compound paths, masks
+- **Color:** gradients edited on the canvas, pattern fills, swatches, blend modes, shadows
+- **Effects:** warp, twirl, roughen, zigzag, offset and more, editable until you apply them
+- **Repeat:** grid, radial and mirrored copies that update with the original
+- **Text:** text boxes, text on a path, your own fonts, conversion to outlines
+- **Trace:** turn images into paths
+- **Arrange:** layers, groups, alignment, rulers, guides, grid, snapping
 
-Building
---------
+| | Formats |
+| --- | --- |
+| Open | LibrePath, Inkpad, SVG, SVGZ |
+| Place | images, SVG, SVGZ, plain text |
+| Export | SVG, SVGZ, PDF, PNG, JPEG |
 
-Requires Xcode 26 or later (iPadOS 26 / macOS 26). Open `LibrePath.xcodeproj` and run the
-`LibrePath` scheme. The project is generated from `project.yml` with
-[XcodeGen](https://github.com/yonaskolb/XcodeGen); run `xcodegen generate` after changing it.
-The bundle identifiers are placeholders and no development team is set: choose your own
-before running on a device.
+## Build
 
-Repository layout:
+Requires Xcode 26 or later, and runs on iPadOS 26 and macOS 26. Open `LibrePath.xcodeproj`, choose your own
+development team and run the `LibrePath` scheme.
+
+The project file is generated: change `project.yml`, then run `xcodegen generate`
+([XcodeGen](https://github.com/yonaskolb/XcodeGen)).
 
 | Path | Contents |
 | --- | --- |
-| `Packages/LibrePathCore` | Geometry, document model, editing tools and file formats. Swift and Foundation only, so that it can be ported. |
-| `Packages/LibrePathPlatform` | Core Graphics rendering, the canvas, legacy import and the `librepath-render` tool. |
-| `App`, `Extensions` | The SwiftUI app, thumbnails and Quick Look. |
-| `Fixtures/Goldens` | Documents, renders and exports produced by the Objective-C app, used as test references. |
-| `docs/REWRITE_PLAN.md` | Design of the rewrite. |
+| `App`, `Extensions` | The app, thumbnails and Quick Look |
+| `Packages/LibrePathCore` | Geometry, documents, editing, SVG and tracing, without Apple UI frameworks |
+| `Packages/LibrePathPlatform` | Rendering, canvas, Inkpad import and the `librepath-render` command |
+| `Fixtures/Goldens` | Reference files made with the original Inkpad |
+| `docs/REWRITE_PLAN.md` | Design of the rewrite |
 
-Tests:
+## Contribute
+
+Pull requests are welcome. Run the tests before you open one:
 
 ```sh
 Scripts/check.sh
 ```
 
-This runs all tests and builds for iPad. There is no CI: a hook runs it before every push to `master`
-instead, and stops the push if anything fails. Turn it on once in each clone:
+There is no CI. To run the same checks before every push to `master`, turn on the hook once per clone:
 
 ```sh
 git config core.hooksPath Scripts/hooks
 ```
 
-Signing is set in `project.yml`; the script does without it.
+## Origin and credits
 
-Performance measurements (optimized build):
+- **Inkpad** was created by [Steve Sprang](https://github.com/sprang), who released it as open source.
+- **Inkpad Libre** is [Ben Burton](https://github.com/baburton)'s continuation, available
+  [on the App Store](https://apps.apple.com/app/inkpad-libre/id1522113334) and
+  [on GitHub](https://github.com/baburton/Inkpad). LibrePath is forked from it.
+- **LibrePath** is the rewrite by [Elia Salerno](https://github.com/salernoelia).
 
-```sh
-LIBREPATH_PERF=1 swift test --package-path Packages/LibrePathPlatform -c release -Xswiftc -enable-testing --filter Performance
-```
+The original Objective-C code stays in this repository's history, last at commit
+[`4b649e2`](https://github.com/salernoelia/librepath/tree/4b649e2).
 
-Convert or render a drawing from the command line:
+**Inkpad contributors:**
+[Scott Vachalek](https://github.com/svachalek) (SVG import),
+[Joe Ricioppo](https://github.com/joericioppo) (Dropbox),
+[Sam Green](https://github.com/samgreen),
+[Alistair McMillan](https://github.com/alistairmcmillan),
+[Oscar Rysdyk](https://github.com/32Beat),
+[Matthew Rex Downham](http://www.mrexd.com/) (Inkpad icon)
 
-```sh
-swift run --package-path Packages/LibrePathPlatform librepath-render --scale 2 drawing.inkpad drawing.png
-```
+**Inkpad translators:**
+[Abduolkader Idriss](https://github.com/zaxf) (Arabic),
+[Pillow Tse](https://github.com/xiezhhw) and [Zhang Yungui](https://github.com/rhcad) (Simplified Chinese),
+[Yannick Loriot](https://github.com/YannickL) (French),
+[Henry Wagler](https://github.com/number-six) (German),
+[Carlo Gandolfi](https://github.com/cgand) (Italian),
+[Akiji Tanaka](https://github.com/akiji) (Japanese),
+Delfim Rodrigues (Portuguese),
+Pedro Lovisoto (Brazilian Portuguese),
+[Juan Casares](http://www.usablehack.com), [Miguel Dussán](https://github.com/migdus) and
+[Ale Muñoz](https://github.com/bomberstudios) (Spanish),
+[Ersen Tekin](https://github.com/ersentekin) (Turkish)
 
-License
--------
+## License
 
-LibrePath is Free/Libre Open Source Software. It is distributed under the [Mozilla Public License v2.0](http://mozilla.org/MPL/2.0/).
-
-Please do not submit unmodified (or trivially modified) versions of this application to the App Store.
-The license grants both rights and responsibilities.
-If you choose to clone and submit this application to the App Store,
-*you are required to make this source code -- and any changes that you've made to it -- publicly available*.
-You must also make it clear that the source code is available and provide a link to it.
-
-I will ask Apple to pull any apps that do not comply. Please don't waste your time and mine.
-
-Privacy Policy
---------------
-
-This app does not collect any personal data.
-
-How to Contribute
------------------
-
-Following Steve Sprang's original intentions, this is meant to be a community project.
-I'd appreciate help with bug fixes, new features, localizations, testing, and other ideas,
-and I encourage you to use the [GitHub issue tracker](https://github.com/baburton/Inkpad/issues) for this.
-
-If you're taking on a big change, I'd be happy to discuss design ideas or answer questions before you get too far along.
-
-Contributors
-------------
-
-* [Steve Sprang](https://github.com/sprang)
-* [Scott Vachalek](https://github.com/svachalek) / SVG Import
-* [Joe Ricioppo](https://github.com/joericioppo) / Initial Dropbox Integration
-* [Sam Green](https://github.com/samgreen)
-* [Alistair McMillan](https://github.com/alistairmcmillan)
-* [Oscar Rysdyk](https://github.com/32Beat)
-* [Ben Burton](https://github.com/baburton)
-
-Localizations:
-
-* [Carlo Gandolfi](https://github.com/cgand) / Italian
-* [Miguel Dussán](https://github.com/migdus) / Spanish
-* [Yannick Loriot](https://github.com/YannickL) / French
-* [Ersen Tekin](https://github.com/ersentekin) / Turkish
-* [Henry Wagler](https://github.com/number-six) / German
-* [Delfim Rodrigues](http://asebenta.wordpress.com) / Portuguese
-* Pedro Lovisoto / Brazilian Portuguese
-* [Juan Casares](http://www.usablehack.com) / Spanish
-* [Ale Muñoz](https://github.com/bomberstudios) / Spanish
-* [Pillow Tse](https://github.com/xiezhhw), [Zhang Yungui](https://github.com/rhcad) / Chinese Simplified
-* [Akiji Tanaka](https://github.com/akiji) / Japanese
-* [Abduolkader Idriss](https://github.com/zaxf) / Arabic
-
-App Icon:
-
-* [Matthew Rex Downham](http://www.mrexd.com/)
+[Mozilla Public License 2.0](LICENSE). If you distribute a modified version, on the App Store or elsewhere,
+you must make its source available under the same license and tell people where to find it.
