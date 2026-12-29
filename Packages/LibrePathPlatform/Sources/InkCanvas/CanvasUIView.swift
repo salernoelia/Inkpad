@@ -15,6 +15,12 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     private var travel: CGFloat = 0
     private var panRecognizer: UIPanGestureRecognizer!
     private var pinchRecognizer: UIPinchGestureRecognizer!
+    private var rotationRecognizer: UIRotationGestureRecognizer!
+    /// The canvas angle when the fingers started turning, and how far they
+    /// went before it was clear that they meant to.
+    private var turnStart = 0.0
+    private var turnSlack: Double?
+    private lazy var alignment = UICanvasFeedbackGenerator(view: self)
 
     public init(controller: CanvasController) {
         self.controller = controller
@@ -28,7 +34,8 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         panRecognizer.minimumNumberOfTouches = 2
         panRecognizer.allowedScrollTypesMask = .all
         pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(pinch))
-        for recognizer in [panRecognizer!, pinchRecognizer!] as [UIGestureRecognizer] {
+        rotationRecognizer = UIRotationGestureRecognizer(target: self, action: #selector(rotate))
+        for recognizer in [panRecognizer!, pinchRecognizer!, rotationRecognizer!] as [UIGestureRecognizer] {
             recognizer.delegate = self
             addGestureRecognizer(recognizer)
         }
@@ -174,7 +181,7 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         if recognizer is UITapGestureRecognizer {
             // Fingers resting beside a working Pencil are not commands.
             if drawingTouch?.type == .pencil { return false }
-        } else if recognizer !== panRecognizer, recognizer !== pinchRecognizer {
+        } else if !navigates(recognizer) {
             return true
         }
         return drawingTouch == nil || travel < 24
@@ -182,8 +189,11 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
 
     public func gestureRecognizer(_ recognizer: UIGestureRecognizer,
                                   shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        (recognizer === panRecognizer && other === pinchRecognizer)
-            || (recognizer === pinchRecognizer && other === panRecognizer)
+        navigates(recognizer) && navigates(other)
+    }
+
+    private func navigates(_ recognizer: UIGestureRecognizer) -> Bool {
+        recognizer === panRecognizer || recognizer === pinchRecognizer || recognizer === rotationRecognizer
     }
 
     @objc private func undoTap() {
@@ -203,6 +213,28 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
     @objc private func pinch(_ recognizer: UIPinchGestureRecognizer) {
         controller.zoom(by: Double(recognizer.scale), around: Vec2(recognizer.location(in: self)))
         recognizer.scale = 1
+    }
+
+    @objc private func rotate(_ recognizer: UIRotationGestureRecognizer) {
+        switch recognizer.state {
+        case .began:
+            turnStart = controller.viewport.rotation
+            turnSlack = nil
+        case .changed:
+            let turned = Double(recognizer.rotation)
+            // Fingers that only pinch or pan always wobble a little.
+            if turnSlack == nil, abs(turned) > .pi / 24 { turnSlack = turned }
+            guard let turnSlack else { return }
+            let angle = Viewport.snapped(turnStart + turned - turnSlack)
+            let location = recognizer.location(in: self)
+            let square = angle.remainder(dividingBy: .pi / 2) == 0
+            if square, controller.viewport.rotation.remainder(dividingBy: .pi / 2) != 0 {
+                alignment.alignmentOccurred(at: location)
+            }
+            controller.rotate(to: angle, around: Vec2(location))
+        default:
+            break
+        }
     }
 
     // MARK: Pencil

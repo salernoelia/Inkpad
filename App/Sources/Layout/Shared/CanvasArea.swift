@@ -17,10 +17,14 @@ struct CanvasArea: View {
             #else
             CanvasView(controller: model.canvas, menuProvider: { ContextMenu.menu(for: model) })
             #endif
-            if settings.rulersVisible {
+            // Straight rulers cannot measure a turned page.
+            if settings.rulersVisible, model.canvas.viewport.rotation == 0 {
                 Rulers(canvas: model.canvas, unit: settings.units)
             }
         }
+        #if os(iOS)
+        .overlay(alignment: .bottomTrailing) { StraightenButton(canvas: model.canvas) }
+        #endif
         .onDrop(of: [.image, .svg, .fileURL, .plainText], isTargeted: nil) { providers, location in
             drop(providers, at: model.canvas.viewport.toDocument(Vec2(location.x, location.y)))
         }
@@ -49,6 +53,36 @@ struct CanvasArea: View {
         return accepted
     }
 }
+
+#if os(iOS)
+/// How far the canvas is turned, there while it is; a tap puts it upright.
+private struct StraightenButton: View {
+    let canvas: CanvasController
+
+    var body: some View {
+        let degrees = Int((canvas.viewport.rotation * 180 / .pi).rounded())
+        if canvas.viewport.rotation != 0 {
+            Button {
+                canvas.rotate(to: 0)
+            } label: {
+                Label {
+                    Text(verbatim: "\(degrees)°").monospacedDigit()
+                } icon: {
+                    Image(systemName: "arrow.counterclockwise")
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background { Capsule().fill(.background).shadow(color: .black.opacity(0.14), radius: 12, y: 3) }
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(20)
+            .accessibilityLabel("Straighten canvas")
+        }
+    }
+}
+#endif
 
 extension Color {
     /// The area around the page.

@@ -61,12 +61,14 @@ public enum DocumentFiles {
         case .librePath: try DrawingArchive(entries: Zip.unpack(data)).thumbnail
         default: nil
         }
-        if let stored, let asset = ImageAsset(encoded: stored),
-           max(asset.pixelSize.width, asset.pixelSize.height) >= maxDimension,
+        // A stored picture is used even when smaller than asked for. File browsers
+        // give extensions little memory, and rendering a large drawing to sharpen
+        // an icon can get the extension killed, which leaves no icon at all.
+        if let stored,
            let source = CGImageSourceCreateWithData(stored as CFData, nil),
            let image = CGImageSourceCreateImageAtIndex(source, 0, nil) {
             return image
         }
-        return try DrawingExporter().thumbnail(read(data), maxDimension: maxDimension)
+        return try DrawingExporter().thumbnail(read(data), maxDimension: min(maxDimension, 1024))
     }
 }

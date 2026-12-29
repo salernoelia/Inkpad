@@ -114,6 +114,13 @@ public final class CanvasController {
         viewportDidChange()
     }
 
+    /// Turns the canvas; the drawing itself is untouched.
+    public func rotate(to angle: Double, around anchor: Vec2? = nil) {
+        followsView = false
+        viewport.rotate(to: angle, around: anchor ?? Vec2(viewport.size.width, viewport.size.height) / 2)
+        viewportDidChange()
+    }
+
     public func pan(by delta: Vec2) {
         followsView = false
         viewport.offset += delta
@@ -213,9 +220,17 @@ public final class CanvasController {
     // MARK: Changes
 
     private func editorDidChange(_ change: ChangeSet) {
+        // Tiles, floating picture and handles reach the screen together.
+        // Committed one by one, an object taken out of the tiles is missing
+        // until its floating picture has been drawn.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         if change.documentChanged || change.redrawAll {
             hidden = Set(editor.preview.replacements.keys)
             rebuildSnapshot()
+            // A dragged picture stays until the tiles show the same thing.
+            if lifted != nil, editor.preview.isEmpty { holdLift() }
             tiles.invalidate(change.redrawAll || change.dirty == nil ? nil : change.dirty)
             layoutContent()
             updateTiles()
@@ -254,18 +269,22 @@ public final class CanvasController {
             }
             hidden = replaced
             rebuildSnapshot()
+            // Never leave a moved object half erased from the tiles.
+            holdLift()
             tiles.invalidate(dirty ?? .zero)
             tiles.update(visible: visibleTileArea)
         }
 
         guard !preview.isEmpty, let snapshot = tiles.snapshot else {
-            lift.contents = nil
-            lifted = nil
+            if !tiles.isHolding { dropLift() }
             return
         }
 
-        // A plain move slides one cached picture of the original objects.
-        let offsetting = preview.offset != nil && !replaced.isEmpty
+        // Moving, resizing and turning reuse one cached picture of the
+        // original objects.
+        let rigid: Transform? = replaced.isEmpty ? nil
+            : preview.transform ?? preview.offset.map { .translation($0) }
+        let offsetting = rigid != nil
         let elements: [Element] = offsetting
             ? editor.drawing.elements(withIDs: replaced)
             : editor.drawing.allElements.compactMap { preview.replacements[$0.id] } + preview.additions
@@ -299,7 +318,24 @@ public final class CanvasController {
             lift.bounds = CGRect(origin: .zero, size: rect.size.cgSize)
             liftOrigin = rect.origin
         }
-        lift.position = (liftOrigin + (offsetting ? preview.offset! : .zero)).cgPoint
+        let placed = rigid ?? .identity
+        lift.setAffineTransform(CGAffineTransform(a: placed.a, b: placed.b, c: placed.c, d: placed.d, tx: 0, ty: 0))
+        lift.position = placed.apply(liftOrigin).cgPoint
+    }
+
+    private func holdLift() {
+        tiles.holdUntilReady { [weak self] in
+            guard let self, self.editor.preview.isEmpty else { return }
+            self.dropLift()
+        }
+    }
+
+    private func dropLift() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        lift.contents = nil
+        lifted = nil
+        CATransaction.commit()
     }
 
     // MARK: Input

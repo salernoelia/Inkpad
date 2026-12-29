@@ -41,7 +41,10 @@ struct ToolOptionsBar: View {
         HStack(spacing: 8) {
             Text(title)
             Slider(value: Binding(get: { model.options[keyPath: path] }, set: { model.options[keyPath: path] = $0 }),
-                   in: range)
+                   in: range) { dragging in
+                // One drag reshaping the last shape is one step to undo.
+                model.setInteracting(dragging, name: "Adjust Shape")
+            }
                 .frame(width: 160)
                 .accessibilityLabel(Text(title))
             Text(model.options[keyPath: path], format: .number.precision(.fractionLength(fraction)))

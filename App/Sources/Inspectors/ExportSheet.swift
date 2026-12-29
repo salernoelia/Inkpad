@@ -13,7 +13,8 @@ struct ExportSheet: View {
     @State private var preview: CGImage?
     @State private var scope = Scope.artboard
     @State private var layer: LayerID?
-    @State private var trim = false
+    /// Off fits the page to what is exported instead.
+    @State private var trimToArtboard = true
 
     private enum Scope: Hashable { case artboard, selection, layer }
 
@@ -27,7 +28,7 @@ struct ExportSheet: View {
 
     /// The part of the drawing that will be written.
     private var drawing: Drawing {
-        model.editor.drawing.scoped(to: exportScope, trim: trim, textEngine: model.editor.textEngine)
+        model.editor.drawing.scoped(to: exportScope, trim: !trimToArtboard, textEngine: model.editor.textEngine)
     }
 
     private var item: ExportedDrawing {
@@ -51,7 +52,7 @@ struct ExportSheet: View {
                         }
                     }
                     if scope != .selection {
-                        Toggle("Trim to Contents", isOn: $trim)
+                        Toggle("Trim to Artboard", isOn: $trimToArtboard)
                     }
                 }
                 Picker("Format", selection: $format) {
@@ -96,16 +97,29 @@ struct ExportSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .task(id: [AnyHashable(exportScope), AnyHashable(trim)]) {
+            .task(id: [AnyHashable(exportScope), AnyHashable(trimToArtboard)]) {
                 preview = try? DrawingExporter().thumbnail(drawing, maxDimension: 640)
             }
             .navigationTitle("Export")
             .hidingDocumentBackButton()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                // Leaving exports nothing, so it says and looks like it.
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(.red) }
             }
             .fileExporter(isPresented: $saving, document: file, contentType: format.type, defaultFilename: name) { result in
-                if case .failure(let error) = result { model.errorMessage = error.localizedDescription }
+                switch result {
+                case .success(let url):
+                    #if os(macOS)
+                    let folder = FileManager.default.displayName(atPath: url.deletingLastPathComponent().path)
+                    model.confirm(String(localized: "Saved to \(folder)"))
+                    #else
+                    // Folders picked through Files often have internal names.
+                    model.confirm(String(localized: "Saved to Files"))
+                    #endif
+                    dismiss()
+                case .failure(let error):
+                    model.errorMessage = error.localizedDescription
+                }
             }
         }
         .frame(minWidth: 340, minHeight: 360)

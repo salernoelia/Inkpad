@@ -220,6 +220,8 @@ struct ExportedDrawing: Transferable {
 
 struct DataFile: FileDocument {
     static let readableContentTypes: [UTType] = [.data]
+    /// Naming every format keeps the file's extension when it is saved.
+    static let writableContentTypes: [UTType] = ExportFormat.allCases.map(\.type)
     let data: Data
 
     init(data: Data) { self.data = data }
@@ -264,6 +266,7 @@ extension EditorModel {
                 try await PHPhotoLibrary.shared().performChanges {
                     PHAssetCreationRequest.forAsset().addResource(with: .photo, data: png, options: nil)
                 }
+                confirm(String(localized: "Saved to Photos"))
             } catch {
                 errorMessage = error.localizedDescription
             }

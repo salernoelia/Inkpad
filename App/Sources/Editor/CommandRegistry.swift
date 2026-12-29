@@ -108,9 +108,13 @@ enum CommandRegistry {
     static let path = [
         AppCommand("addAnchors", "Add Anchors", "plus.circle", .addAnchors),
         AppCommand("deleteAnchors", "Delete Anchors", "minus.circle", .deleteAnchors),
+        AppCommand("smoothAnchors", "Make Curve", "point.topleft.down.curvedto.point.bottomright.up", .smoothAnchors),
+        AppCommand("cornerAnchors", "Make Corner", "chevron.up", .cornerAnchors),
+        AppCommand("insertAnchor", "Add Point After", "plus", .insertAnchor),
+        AppCommand("splitAtAnchor", "Split at Point", "scissors", .splitAtAnchor),
         AppCommand("join", "Join Paths", "link", .joinPaths, shortcut: command("j")),
         AppCommand("reverse", "Reverse Path Direction", "arrow.left.arrow.right", .reversePathDirection),
-        AppCommand("outlineStroke", "Outline Stroke", "circle.dotted.circle", .outlineStroke),
+        AppCommand("outlineStroke", "Stroke to Shape", "circle.dotted.circle", .outlineStroke),
     ]
 
     static let booleans = [
@@ -118,6 +122,7 @@ enum CommandRegistry {
         AppCommand("intersect", "Intersect", "square.on.square.intersection.dashed", .combine(.intersection)),
         AppCommand("subtract", "Subtract Front", "square.fill.on.square", .combine(.subtract)),
         AppCommand("exclude", "Exclude", "square.on.square", .combine(.exclude)),
+        AppCommand("cutShapes", "Cut with Path", "square.split.diagonal", .cutWithFront),
     ]
 
     static let text = [

@@ -102,25 +102,25 @@
 		1209BEC488DEFB855C759548 /* FontLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontLibrary.swift; sourceTree = "<group>"; };
 		21C0969DFB58F759B6D1E13C /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
 		2538F11A274558629C6BDADC /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
-		2A44A3015EDDA2752498C11F /* Boring.inkpad */ = {isa = PBXFileReference; path = Boring.inkpad; sourceTree = "<group>"; };
+		2A44A3015EDDA2752498C11F /* Boring.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = Boring.inkpad; sourceTree = "<group>"; };
 		374334C22DEA15F5DB7D5C71 /* Transfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
 		494D0ADE49306FB188D84D70 /* LibrePathApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrePathApp.swift; sourceTree = "<group>"; };
-		4968E219CA6180A844C33807 /* Marker.inkpad */ = {isa = PBXFileReference; path = Marker.inkpad; sourceTree = "<group>"; };
-		4D0E98E621A0E9C62C3AC0E4 /* Space.inkpad */ = {isa = PBXFileReference; path = Space.inkpad; sourceTree = "<group>"; };
+		4968E219CA6180A844C33807 /* Marker.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = Marker.inkpad; sourceTree = "<group>"; };
+		4D0E98E621A0E9C62C3AC0E4 /* Space.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = Space.inkpad; sourceTree = "<group>"; };
 		51C43F212D7E5AC95128BDE2 /* LibrePathCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LibrePathCore; path = Packages/LibrePathCore; sourceTree = SOURCE_ROOT; };
 		57CF2B04AB03439BEB11886E /* ObjectInspectors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectInspectors.swift; sourceTree = "<group>"; };
 		5D2054A6B475CB3D32CA2CE8 /* PaintInspectors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintInspectors.swift; sourceTree = "<group>"; };
 		63B8AA11FE31B9FEA46E90C6 /* Rulers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rulers.swift; sourceTree = "<group>"; };
-		718AF89C7B20E10430356CAF /* Devilish.inkpad */ = {isa = PBXFileReference; path = Devilish.inkpad; sourceTree = "<group>"; };
-		71BD750B6D705621F6B09736 /* Mushroom Breakdown.inkpad */ = {isa = PBXFileReference; path = "Mushroom Breakdown.inkpad"; sourceTree = "<group>"; };
+		718AF89C7B20E10430356CAF /* Devilish.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = Devilish.inkpad; sourceTree = "<group>"; };
+		71BD750B6D705621F6B09736 /* Mushroom Breakdown.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = "Mushroom Breakdown.inkpad"; sourceTree = "<group>"; };
 		74C9A6E47B7CFDC69CE7047C /* CommandRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRegistry.swift; sourceTree = "<group>"; };
-		7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LibrePathThumbnails.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LibrePathThumbnails.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E40818FD5E863AB018CC33F /* LibrePathTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LibrePathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		80EB7E69CBFEEDC49E78FD7A /* SampleDrawings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleDrawings.swift; sourceTree = "<group>"; };
 		9741B8DEFF3C673938D39E18 /* EditorScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorScreen.swift; sourceTree = "<group>"; };
 		9CCCC0C7D20E49244B0B3215 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		9E015C324639F2F641859CE0 /* LibrePath.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LibrePath.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9FCEE3C13B7756C1D907C25E /* LibrePathPreview.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LibrePathPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9E015C324639F2F641859CE0 /* LibrePath.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LibrePath.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FCEE3C13B7756C1D907C25E /* LibrePathPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LibrePathPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3608C0E5937202F4A954228 /* CommandViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandViews.swift; sourceTree = "<group>"; };
 		A81245FC91D1F76EAE16A663 /* CanvasArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasArea.swift; sourceTree = "<group>"; };
 		A985A9F5144FA296F5B63943 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -135,7 +135,7 @@
 		D5AD50E32DBC858FE957C695 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		D6F6CEF64E2AFCBB5110E127 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E0694FDA3A3189912D9A5A1E /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		F670F2E64BE7CE7825D8DC87 /* Toucan in the Shade.inkpad */ = {isa = PBXFileReference; path = "Toucan in the Shade.inkpad"; sourceTree = "<group>"; };
+		F670F2E64BE7CE7825D8DC87 /* Toucan in the Shade.inkpad */ = {isa = PBXFileReference; lastKnownFileType = file.bplist; path = "Toucan in the Shade.inkpad"; sourceTree = "<group>"; };
 		F9148782B22915DBCAAA33C8 /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -468,18 +468,6 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
-					481D286D08F1348B8E590B24 = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
-					4D9927CBBA1616DD66908A32 = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
-					E7D5FEB9B4CC74912D517247 = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
 				};
 			};
 			buildConfigurationList = 645B73A58FA8FA29C9C243B8 /* Build configuration list for PBXProject "LibrePath" */;
@@ -703,7 +691,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Extensions/Extension.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				INFOPLIST_FILE = Extensions/Thumbnails/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -711,6 +701,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath.thumbnails;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -724,7 +715,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Extensions/Extension.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				INFOPLIST_FILE = Extensions/Thumbnails/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -732,6 +725,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath.thumbnails;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -745,7 +739,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Extensions/Extension.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				INFOPLIST_FILE = Extensions/QuickLook/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -753,6 +749,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath.preview;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -768,8 +765,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = App/LibrePath.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -777,6 +776,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -792,8 +792,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = App/LibrePath.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -801,6 +803,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -814,7 +817,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Extensions/Extension.entitlements;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9LKY7MBW4C;
 				INFOPLIST_FILE = Extensions/QuickLook/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -822,6 +827,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.salernoelia.librepath.preview;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;

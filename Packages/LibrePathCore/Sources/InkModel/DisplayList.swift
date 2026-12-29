@@ -49,8 +49,10 @@ public struct DisplayListBuilder: Sendable {
 
     public func append(layer: InkLayer, elements: [Element], to list: inout DisplayList) {
         guard !elements.isEmpty else { return }
-        let grouped = !outlineMode && layer.opacity != 1
-        if grouped { list.ops.append(.pushGroup(opacity: layer.opacity, blend: .normal, shadow: nil, isolated: true)) }
+        let grouped = !outlineMode && (layer.opacity != 1 || layer.blendMode != .normal)
+        if grouped {
+            list.ops.append(.pushGroup(opacity: layer.opacity, blend: layer.blendMode, shadow: nil, isolated: true))
+        }
         for element in elements { append(element, to: &list) }
         if grouped { list.ops.append(.popGroup) }
     }

@@ -74,7 +74,7 @@ public final class RenderSnapshot: Sendable {
         ctx.scaleBy(x: scale, y: -scale)
         ctx.translateBy(x: -rect.minX, y: -rect.minY)
         DisplayListRenderer(images: drawing.images, cache: cache)
-            .render(list, in: ctx, environment: RenderEnvironment(scale: scale))
+            .render(list, in: ctx, environment: RenderEnvironment(scale: scale, fitsImagesToScale: true))
         return ctx.makeImage()
     }
 }

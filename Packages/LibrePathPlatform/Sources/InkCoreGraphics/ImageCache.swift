@@ -13,6 +13,8 @@ public final class ImageCache: Sendable {
     }
 
     private let storage = Mutex<[Key: CGImage]>([:])
+    /// Tiles drawn in parallel would otherwise each decode the same photo.
+    private let decoding = Mutex<Void>(())
 
     public init() {}
 
@@ -20,6 +22,12 @@ public final class ImageCache: Sendable {
     public func image(_ id: ImageID, asset: ImageAsset, maxPixel: Int = 0) -> CGImage? {
         let key = Key(id: id, maxPixel: maxPixel)
         if let hit = storage.withLock({ $0[key] }) { return hit }
+        return decoding.withLock { _ in decode(key, asset: asset) }
+    }
+
+    private func decode(_ key: Key, asset: ImageAsset) -> CGImage? {
+        if let hit = storage.withLock({ $0[key] }) { return hit }
+        let maxPixel = key.maxPixel
         guard let source = CGImageSourceCreateWithData(asset.data as CFData, nil) else { return nil }
         let longest = Int(max(asset.pixelSize.width, asset.pixelSize.height))
         // Going through the thumbnail call applies the EXIF orientation.

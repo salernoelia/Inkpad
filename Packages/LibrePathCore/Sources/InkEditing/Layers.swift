@@ -77,6 +77,10 @@ extension Editor {
         modifyLayer(id, "Layer Opacity") { $0.opacity = min(1, max(0, opacity)) }
     }
 
+    public func setLayer(_ id: LayerID, blendMode: InkBlendMode) {
+        modifyLayer(id, "Layer Blend Mode") { $0.blendMode = blendMode }
+    }
+
     public func activateLayer(_ id: LayerID) {
         guard drawing.layerIndex(id) != nil, drawing.activeLayerID != id else { return }
         finishPenPath()

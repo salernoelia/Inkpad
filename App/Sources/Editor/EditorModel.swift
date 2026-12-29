@@ -22,8 +22,12 @@ final class EditorModel {
     var textTarget: ElementID?
     var sheet: EditorSheet?
     var errorMessage: String?
+    /// A passing confirmation, such as that an export was saved.
+    private(set) var notice: String?
+    private(set) var noticeSymbol = "checkmark"
+    @ObservationIgnored private var noticeTimeout: Task<Void, Never>?
 
-    @ObservationIgnored private var lastSelection = Selection()
+    @ObservationIgnored private var lastSelection: [Selection] = []
     @ObservationIgnored private var previousTool = ToolKind.select
     @ObservationIgnored private var coalescing: Task<Void, Never>?
 
@@ -40,7 +44,23 @@ final class EditorModel {
             switch request {
             case .editText(let id): textTarget = id
             case .pickedStyle: selectionRevision += 1
+            case .explainBlockedLayer:
+                let locked = editor.drawing.activeLayer.locked
+                confirm(locked ? String(localized: "Layer Is Locked") : String(localized: "Layer Is Hidden"),
+                        symbol: locked ? "lock.fill" : "eye.slash")
             }
+        }
+    }
+
+    /// Shows `message` for a moment.
+    func confirm(_ message: String, symbol: String = "checkmark") {
+        noticeTimeout?.cancel()
+        notice = message
+        noticeSymbol = symbol
+        AccessibilityNotification.Announcement(message).post()
+        noticeTimeout = Task {
+            try? await Task.sleep(for: .seconds(1.8))
+            if !Task.isCancelled { notice = nil }
         }
     }
 
@@ -49,8 +69,10 @@ final class EditorModel {
             document.drawing = editor.drawing
             documentRevision += 1
         }
-        if editor.selection != lastSelection {
-            lastSelection = editor.selection
+        // What is shown as selected can lag the selection while a finger rests.
+        let selection = [editor.selection, editor.displayedSelection]
+        if selection != lastSelection {
+            lastSelection = selection
             selectionRevision += 1
         }
     }

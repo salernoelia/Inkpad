@@ -168,6 +168,9 @@ public struct Preview: Equatable, Sendable {
     /// Set when every replacement is the original moved by this much, so a view
     /// can slide one cached picture instead of redrawing.
     public var offset: Vec2?
+    /// The same for a resize or turn: every replacement is the original
+    /// transformed by this.
+    public var transform: Transform?
 
     public init() {}
     public var isEmpty: Bool { replacements.isEmpty && additions.isEmpty }
@@ -195,4 +198,16 @@ public enum OverlayPrimitive: Equatable, Sendable {
 public enum EditorRequest: Equatable, Sendable {
     case editText(ElementID)
     case pickedStyle
+    /// Something was to be drawn while the active layer is locked or hidden.
+    case explainBlockedLayer
+}
+
+extension ToolKind {
+    /// Adds a new object with every use. Text also edits, so it is not here.
+    var draws: Bool {
+        switch self {
+        case .pen, .freehand, .closedFreehand, .rectangle, .oval, .star, .polygon, .line, .spiral: true
+        default: false
+        }
+    }
 }

@@ -26,7 +26,11 @@ public enum Command: Hashable, Sendable {
     case align(AlignmentEdge), distribute(Axis), flip(Axis)
     case nudge(Vec2)
     case addAnchors, deleteAnchors, joinPaths, reversePathDirection, outlineStroke
+    /// These act on the selected anchors rather than on whole objects.
+    case smoothAnchors, cornerAnchors, insertAnchor, splitAtAnchor
     case combine(BooleanOperation)
+    /// The front path slices the closed shapes below it into pieces.
+    case cutWithFront
     case placeTextOnPath, createTextOutlines, resetTextTransform
     case blendColors(ColorBlendOrder), desaturate, invertColors
 }
@@ -74,6 +78,14 @@ extension Editor {
             return selected.contains { !$0.contours.isEmpty }
         case .deleteAnchors:
             return !selection.nodes.isEmpty
+        case .smoothAnchors:
+            return selectedNodes.contains { $0.node.isCorner }
+        case .cornerAnchors:
+            return selectedNodes.contains { $0.node.hasInPoint || $0.node.hasOutPoint }
+        case .insertAnchor:
+            return singleAnchor.map { $0.path.segmentCount > 0 } ?? false
+        case .splitAtAnchor:
+            return singleAnchor.map { $0.path.splitting(atNode: $0.ref.node) != [$0.path] } ?? false
         case .joinPaths:
             let open = selected.filter { isOpenPath($0) }
             return open.count > 1 || (open.count == 1 && open[0].path!.nodes.count > 2)
@@ -81,6 +93,8 @@ extension Editor {
             return selected.contains { isShape($0) && $0.style?.visibleStroke != nil }
         case .combine:
             return top.filter(isShape).count > 1
+        case .cutWithFront:
+            return cutParts() != nil
         case .placeTextOnPath:
             return textAndPath() != nil
         case .createTextOutlines, .resetTextTransform:
@@ -156,9 +170,14 @@ extension Editor {
         case .addAnchors: addAnchors()
         case .deleteAnchors: deleteAnchors()
         case .joinPaths: joinPaths()
+        case .smoothAnchors: convertAnchors(smooth: true)
+        case .cornerAnchors: convertAnchors(smooth: false)
+        case .insertAnchor: insertAnchor()
+        case .splitAtAnchor: splitAtAnchor()
         case .reversePathDirection: reverseDirection()
         case .outlineStroke: outlineStroke()
         case .combine(let operation): combine(operation)
+        case .cutWithFront: cutWithFront()
         case .placeTextOnPath: placeTextOnPath()
         case .createTextOutlines: createTextOutlines()
         case .resetTextTransform: resetTextTransform()
@@ -483,6 +502,53 @@ extension Editor {
         }
     }
 
+    private var selectedNodes: [(ref: NodeRef, node: BezierNode)] {
+        selection.nodes.compactMap { ref in
+            guard let contours = drawing.find(ref.element)?.contours, contours.indices.contains(ref.contour),
+                  contours[ref.contour].nodes.indices.contains(ref.node) else { return nil }
+            return (ref, contours[ref.contour].nodes[ref.node])
+        }
+    }
+
+    /// The selected anchor and its contour, when exactly one is selected.
+    private var singleAnchor: (ref: NodeRef, path: PathData)? {
+        guard selectedNodes.count == 1, let ref = selectedNodes.first?.ref,
+              let contour = drawing.find(ref.element)?.contours[ref.contour] else { return nil }
+        return (ref, contour)
+    }
+
+    private func convertAnchors(smooth: Bool) {
+        edit(smooth ? "Make Curve" : "Make Corner") {
+            for (ref, node) in selectedNodes {
+                drawing.modify(ref.element) { element in
+                    var contours = element.contours
+                    if !smooth {
+                        contours[ref.contour].nodes[ref.node] = node.removingHandles()
+                    } else if node.isCorner {
+                        contours[ref.contour].nodes[ref.node] = node.removingHandles()
+                        contours[ref.contour] = contours[ref.contour].convertingNode(ref.node, handle: nil)
+                    }
+                    element.setContours(contours)
+                }
+            }
+        }
+    }
+
+    /// Halfway to the next anchor, or back from the end of an open path.
+    private func insertAnchor() {
+        guard let (ref, path) = singleAnchor else { return }
+        let segment = min(ref.node, path.segmentCount - 1)
+        let inserted = path.insertingNode(segment: segment, at: 0.5)
+        edit("Add Anchor") {
+            drawing.modify(ref.element) { element in
+                var contours = element.contours
+                contours[ref.contour] = inserted.path
+                element.setContours(contours)
+            }
+            selection.nodes = [NodeRef(element: ref.element, contour: ref.contour, node: inserted.nodeIndex)]
+        }
+    }
+
     private func joinPaths() {
         let open = selectedElements.filter { isOpenPath($0) }
         guard let top = open.last, var joined = top.path else { return }
@@ -514,7 +580,7 @@ extension Editor {
 
     private func outlineStroke() {
         let members = selectedElements.filter { isShape($0) && $0.style?.visibleStroke != nil }
-        edit("Outline Stroke") {
+        edit("Stroke to Shape") {
             var results: Set<ElementID> = []
             for element in members {
                 guard let style = element.style, let stroke = style.visibleStroke else { continue }
@@ -538,26 +604,99 @@ extension Editor {
         }
     }
 
+    /// What a cut slices, and what it slices with.
+    ///
+    /// Lines cut the shapes selected with them however the two are stacked;
+    /// where the selection is all shapes, the front one cuts the rest.
+    private func cutParts() -> (targets: [Element], blades: [Element])? {
+        let members = selectedTopLevel.filter(isShape)
+        guard members.count > 1 else { return nil }
+        var blades = members.filter { isOpenPath($0) }
+        if blades.count == members.count { blades = members.filter { !coversArea($0) } }
+        if blades.isEmpty { blades = [members[members.count - 1]] }
+        let bladeIDs = Set(blades.map(\.id))
+        let targets = members.filter { !bladeIDs.contains($0.id) && coversArea($0) && $0.style?.masked == nil }
+        return targets.isEmpty ? nil : (targets, blades)
+    }
+
+    /// Whether there is something to slice: a closed shape, or one left open
+    /// that still reads as a shape because it is filled or its ends meet.
+    private func coversArea(_ element: Element) -> Bool {
+        guard case .path(let path, let style) = element.content else { return isShape(element) }
+        if path.closed { return true }
+        guard let first = path.nodes.first?.anchor, let last = path.nodes.last?.anchor,
+              let bounds = path.bounds else { return false }
+        // A straight line encloses nothing, however it is painted.
+        let chord = last - first
+        let points = path.nodes.flatMap { [$0.inPoint, $0.anchor, $0.outPoint] }
+        if points.allSatisfy({ abs(chord.cross($0 - first)) <= 1e-6 * max(chord.length, 1) }) { return false }
+        return style.fill != nil || chord.length <= 0.02 * max(bounds.width, bounds.height)
+    }
+
+    private func cutWithFront() {
+        guard let (targets, blades) = cutParts() else { return }
+        let cuts = targets
+            .map { (target: $0, pieces: pieces(of: $0, cutBy: blades)) }
+            .filter { $0.pieces.count > 1 }
+        // A blade that misses everything is left where it is.
+        guard !cuts.isEmpty else { return }
+        edit("Cut") {
+            var results: Set<ElementID> = []
+            for (target, pieces) in cuts {
+                guard var style = target.style else { continue }
+                style.fillRule = .evenOdd
+                var previous = target.id
+                for contours in pieces {
+                    var piece = target
+                    piece.content = contours.count == 1
+                        ? .path(contours[0], style) : .compoundPath(contours, style)
+                    piece = drawing.assigningNewIDs(to: piece)
+                    drawing.insert(piece, after: previous)
+                    previous = piece.id
+                    results.insert(piece.id)
+                }
+            }
+            drawing.removeAnywhere(Set(cuts.map(\.target.id) + blades.map(\.id)))
+            selection = Selection(elements: results)
+        }
+    }
+
+    /// The separate parts `target` falls into along the outlines of `blades`:
+    /// either lines, or a single shape.
+    private func pieces(of target: Element, cutBy blades: [Element]) -> [[PathData]] {
+        guard let blade = blades.first,
+              let rule = target.style?.fillRule, let bladeRule = blade.style?.fillRule else { return [] }
+        let shape = (contours: target.contours, rule: rule)
+        let parts: [[PathData]]
+        if isOpenPath(blade) {
+            // A line has no area, so cut out a hairline along it.
+            let knife = booleanEngine.outlineStroke(blades.flatMap(\.contours),
+                                                    LineStyle(width: 0.01, cap: .butt, join: .round))
+            parts = [booleanEngine.combine([shape, (knife, .nonZero)], .subtract)]
+        } else {
+            let area = (contours: blade.contours, rule: bladeRule)
+            parts = [booleanEngine.combine([shape, area], .intersection),
+                     booleanEngine.combine([shape, area], .subtract)]
+        }
+        return parts.flatMap { booleanEngine.pieces($0) }
+    }
+
     private func combine(_ operation: BooleanOperation) {
         let members = selectedTopLevel.filter(isShape)
         guard members.count > 1, let bottom = members.first, let top = members.last else { return }
         let shapes = members.map { (contours: $0.contours, rule: $0.style!.fillRule) }
         let contours = booleanEngine.combine(shapes, operation)
 
-        var result: Element
-        var style: Style
-        if operation == .subtract {
-            result = bottom
-            style = bottom.style!
-            style.masked = nil
-            style.stroke = style.stroke?.withoutArrows
-        } else {
-            result = Element(content: top.content, opacity: defaults.opacity, blendMode: defaults.blendMode,
-                             shadow: defaults.activeShadow)
-            style = Style(fill: defaults.fill, stroke: defaults.activeStroke?.withoutArrows)
-            if let gradient = style.fill?.gradient, let bounds = Rect.union(contours.map(\.bounds)) {
-                style.fillTransform = .default(for: bounds, centered: gradient.kind == .radial)
-            }
+        // The result looks like one of its sources: what is cut from keeps its
+        // look, otherwise the front shape gives it.
+        var result = operation == .subtract ? bottom : top
+        var style = result.style!
+        style.masked = nil
+        style.stroke = style.stroke?.withoutArrows
+        // A gradient was laid out on the old outline; fit it to the new one.
+        if operation != .subtract, let gradient = style.fill?.gradient,
+           let bounds = Rect.union(contours.map(\.bounds)) {
+            style.fillTransform = .default(for: bounds, centered: gradient.kind == .radial)
         }
         style.fillRule = .evenOdd
         if contours.count == 1 {

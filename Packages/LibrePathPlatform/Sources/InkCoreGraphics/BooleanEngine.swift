@@ -25,6 +25,12 @@ public struct CGPathBooleanEngine: PathBooleanEngine {
         return Self.cleaned(result?.pathData ?? [])
     }
 
+    public func pieces(_ contours: [PathData]) -> [[PathData]] {
+        CGPath.make(contours.map(Self.closed)).componentsSeparated(using: .evenOdd)
+            .map { Self.cleaned($0.pathData) }
+            .filter { !$0.isEmpty }
+    }
+
     public func outlineStroke(_ paths: [PathData], _ style: LineStyle) -> [PathData] {
         var shortened: [PathData] = []
         var arrows: [PathData] = []

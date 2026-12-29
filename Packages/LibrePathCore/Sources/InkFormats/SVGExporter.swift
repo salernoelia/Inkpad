@@ -159,6 +159,10 @@ private struct Session {
         if !layer.visible { node["visibility"] = "hidden" }
         if layer.locked { node["inkpad:locked"] = "true" }
         if layer.opacity != 1 { node["opacity"] = F.number(layer.opacity) }
+        if layer.blendMode != .normal {
+            node["inkpad:blendMode"] = layer.blendMode.inkpadName
+            node["style"] = "mix-blend-mode:\(layer.blendMode.svgName)"
+        }
         node["inkpad:highlightColor"] = layer.highlightColor.hexString
         if layer.id == drawing.activeLayerID { node["inkpad:active"] = "true" }
         for element in layer.elements {

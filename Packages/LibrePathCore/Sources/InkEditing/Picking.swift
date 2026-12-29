@@ -10,6 +10,10 @@ public enum PickPart: Hashable, Sendable {
     case textWidth(left: Bool)
     /// The knob that slides text along its path.
     case textStart
+    /// A corner of the frame around a picture, for resizing it.
+    case frameCorner(Int)
+    /// The knob that turns a picture.
+    case frameRotate
 }
 
 public struct Pick: Hashable, Sendable {
@@ -25,6 +29,25 @@ extension Editor {
     public static let tolerance = 12.0
     public static let nodeTolerance = 25.0
 
+    /// How far the turning knob stands off the frame, in screen points.
+    static let knobDistance = 32.0
+
+    /// Handles for resizing and turning a picture, which has no anchors to
+    /// drag. Only while it is the one thing selected.
+    func transformFrame() -> (element: ElementID, corners: [Vec2], edge: Vec2, knob: Vec2)? {
+        let selection = displayedSelection
+        guard tool.isSelection, selection.count == 1, let id = selection.elements.first,
+              let element = drawing.find(id), case .image = element.content,
+              drawing.layers.contains(where: { $0.isEditable && $0.elements.contains { $0.find(id) != nil } }),
+              var corners = geometry.frameCorners(of: element), corners.count == 4 else { return nil }
+        // While dragging, the frame follows the preview.
+        if let transform = preview.transform { corners = corners.map(transform.apply) }
+        if let offset = preview.offset { corners = corners.map { $0 + offset } }
+        let edge = (corners[0] + corners[1]) * 0.5
+        let out = (edge - (corners[2] + corners[3]) * 0.5).normalized
+        return (id, corners, edge, edge + out * (Self.knobDistance / viewScale))
+    }
+
     /// Anchors, handles and widgets of the current selection.
     func pickControl(at point: Vec2) -> Pick? {
         guard !selection.isEmpty else { return nil }
@@ -37,7 +60,16 @@ extension Editor {
             }
         }
 
-        for element in selectedElements.reversed() {
+        if let frame = transformFrame() {
+            for (i, corner) in frame.corners.enumerated() {
+                offer(frame.element, .frameCorner(i), at: corner)
+            }
+            offer(frame.element, .frameRotate, at: frame.knob)
+        }
+
+        let selected = selectedElements
+        let grabsAnchors = showsAnchors(selected)
+        for element in selected.reversed() {
             if selection.count == 1, let style = element.style, style.fill?.gradient != nil,
                let ft = style.fillTransform, tool.isSelection {
                 offer(element.id, .gradientStart, at: ft.transformedStart)
@@ -55,14 +87,17 @@ extension Editor {
             default:
                 break
             }
-            for (c, contour) in element.contours.enumerated() {
-                for (n, node) in contour.nodes.enumerated() {
-                    let ref = NodeRef(element: element.id, contour: c, node: n)
-                    offer(element.id, .node(ref), at: node.anchor)
-                    // Handles only show, and can only be grabbed, on selected nodes.
-                    if selection.nodes.contains(ref) {
-                        if node.hasInPoint { offer(element.id, .handle(ref, .in), at: node.inPoint, bias: -reach / 2) }
-                        if node.hasOutPoint { offer(element.id, .handle(ref, .out), at: node.outPoint, bias: -reach / 2) }
+            guard grabsAnchors else { continue }
+            for leaf in leaves(element).reversed() {
+                for (c, contour) in leaf.contours.enumerated() {
+                    for (n, node) in contour.nodes.enumerated() {
+                        let ref = NodeRef(element: leaf.id, contour: c, node: n)
+                        offer(leaf.id, .node(ref), at: node.anchor)
+                        // Handles only show, and can only be grabbed, on selected nodes.
+                        if selection.nodes.contains(ref) {
+                            if node.hasInPoint { offer(leaf.id, .handle(ref, .in), at: node.inPoint, bias: -reach / 2) }
+                            if node.hasOutPoint { offer(leaf.id, .handle(ref, .out), at: node.outPoint, bias: -reach / 2) }
+                        }
                     }
                 }
             }

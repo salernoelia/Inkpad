@@ -37,18 +37,21 @@ struct ValueSlider: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title)
+                    .font(.subheadline)
                     .contentShape(Rectangle())
                     .gesture(scrub)
                 Spacer()
                 TextField(title, value: Binding(get: { value }, set: { onChange(min(range.upperBound, max(range.lowerBound, $0))) }),
                           format: format)
-                    .multilineTextAlignment(.trailing)
-                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.center)
+                    .textFieldStyle(.plain)
+                    .font(.subheadline.monospacedDigit())
                     .labelsHidden()
-                    .frame(width: 72)
+                    .frame(width: 60, height: 28)
+                    .background(.fill.tertiary, in: Capsule())
                     #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
                     #endif

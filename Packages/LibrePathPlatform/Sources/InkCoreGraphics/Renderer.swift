@@ -11,11 +11,26 @@ public struct RenderEnvironment: Sendable {
     public var baseIsFlipped: Bool
     /// Limits decoded image size for previews.
     public var maxImagePixel: Int
+    /// Draws images from a copy close to their size on screen, so that photos
+    /// stay quick. Not for output that may be enlarged later, such as PDF.
+    public var fitsImagesToScale: Bool
 
-    public init(scale: Double, baseIsFlipped: Bool = false, maxImagePixel: Int = 0) {
+    public init(scale: Double, baseIsFlipped: Bool = false, maxImagePixel: Int = 0,
+                fitsImagesToScale: Bool = false) {
         self.scale = scale
         self.baseIsFlipped = baseIsFlipped
         self.maxImagePixel = maxImagePixel
+        self.fitsImagesToScale = fitsImagesToScale
+    }
+
+    func imagePixelLimit(_ size: Size2, _ transform: Transform) -> Int {
+        guard fitsImagesToScale else { return maxImagePixel }
+        let longest = max(size.width, size.height)
+        let needed = longest * max(hypot(transform.a, transform.b), hypot(transform.c, transform.d)) * scale
+        // Powers of two, so zooming decodes only a handful of copies.
+        var level = 512.0
+        while level < needed, level < longest { level *= 2 }
+        return level < longest ? Int(level) : 0
     }
 }
 
@@ -79,13 +94,15 @@ public struct DisplayListRenderer: Sendable {
             ctx.restoreGState()
 
         case .image(let id, let transform):
-            guard let asset = images[id], let image = cache.image(id, asset: asset, maxPixel: environment.maxImagePixel) else { return }
+            guard let asset = images[id] else { return }
+            let limit = environment.imagePixelLimit(asset.pixelSize, transform)
+            guard let image = cache.image(id, asset: asset, maxPixel: limit) else { return }
             let size = asset.pixelSize
             ctx.saveGState()
             ctx.concatenate(transform.cgAffineTransform)
             ctx.translateBy(x: 0, y: size.height)
             ctx.scaleBy(x: 1, y: -1)
-            ctx.interpolationQuality = .high
+            ctx.interpolationQuality = environment.fitsImagesToScale ? .medium : .high
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
             ctx.restoreGState()
 

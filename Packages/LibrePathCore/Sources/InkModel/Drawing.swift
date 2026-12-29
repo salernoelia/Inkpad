@@ -115,17 +115,20 @@ public struct InkLayer: Identifiable, Hashable, Sendable, Codable {
     public var visible: Bool
     public var locked: Bool
     public var opacity: Double
+    /// How the layer as a whole mixes with the layers below it.
+    public var blendMode: InkBlendMode
     public var highlightColor: InkColor
     /// Back to front.
     public var elements: [Element]
 
     public init(id: LayerID, name: String, visible: Bool = true, locked: Bool = false, opacity: Double = 1,
-                highlightColor: InkColor = InkColor(red: 0.1, green: 0.5, blue: 1), elements: [Element] = []) {
+                blendMode: InkBlendMode = .normal, highlightColor: InkColor = InkColor(red: 0.1, green: 0.5, blue: 1), elements: [Element] = []) {
         self.id = id
         self.name = name
         self.visible = visible
         self.locked = locked
         self.opacity = opacity
+        self.blendMode = blendMode
         self.highlightColor = highlightColor
         self.elements = elements
     }

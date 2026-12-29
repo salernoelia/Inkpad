@@ -40,6 +40,15 @@ struct EditorScreen: View {
         @Bindable var model = model
         layout(model)
             .focusedSceneValue(\.editorModel, model)
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    if let notice = model.notice { NoticePill(text: notice, symbol: model.noticeSymbol) }
+                }
+                // Clear of the tool options along the bottom.
+                .padding(.bottom, 80)
+                .animation(.snappy, value: model.notice)
+                .allowsHitTesting(false)
+            }
             .sheet(item: $model.sheet) { sheet in
                 switch sheet {
                 case .documentSettings: DocumentSettingsSheet(model: model)
@@ -66,6 +75,22 @@ struct EditorScreen: View {
         #else
         MacEditorView(model: model, name: name)
         #endif
+    }
+}
+
+/// A short confirmation, solid and edged like the floating bars.
+private struct NoticePill: View {
+    let text: String
+    let symbol: String
+
+    var body: some View {
+        Label(text, systemImage: symbol)
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 18)
+            .frame(height: 40)
+            .background { Capsule().fill(.background).shadow(color: .black.opacity(0.14), radius: 12, y: 3) }
+            .overlay { Capsule().strokeBorder(.separator, lineWidth: 0.5) }
+            .transition(.opacity)
     }
 }
 

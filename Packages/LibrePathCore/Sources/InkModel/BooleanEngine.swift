@@ -11,6 +11,9 @@ public protocol PathBooleanEngine: Sendable {
     /// The result's contours never cross, so it fills correctly with even-odd.
     func combine(_ shapes: [(contours: [PathData], rule: FillRule)], _ operation: BooleanOperation) -> [PathData]
 
+    /// Splits an area into its separate pieces, each with its own holes.
+    func pieces(_ contours: [PathData]) -> [[PathData]]
+
     /// The area painted by stroking `paths`, including dashes and arrowheads.
     func outlineStroke(_ paths: [PathData], _ style: LineStyle) -> [PathData]
 }
@@ -20,4 +23,5 @@ public struct UnavailablePathBooleanEngine: PathBooleanEngine {
     public init() {}
     public func combine(_ shapes: [(contours: [PathData], rule: FillRule)], _ operation: BooleanOperation) -> [PathData] { [] }
     public func outlineStroke(_ paths: [PathData], _ style: LineStyle) -> [PathData] { [] }
+    public func pieces(_ contours: [PathData]) -> [[PathData]] { [] }
 }

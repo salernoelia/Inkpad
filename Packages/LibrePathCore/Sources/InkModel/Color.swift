@@ -72,6 +72,36 @@ public struct InkColor: Hashable, Sendable, Codable {
         return String(format: "#%02x%02x%02x", byte(c.red), byte(c.green), byte(c.blue))
     }
 
+    /// Reads `#rrggbb`, `rrggbb` or the three digit short form.
+    public init?(hex: String, alpha: Double = 1) {
+        var digits = hex.trimmingCharacters(in: .whitespaces)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        if digits.count == 3 { digits = digits.map { "\($0)\($0)" }.joined() }
+        guard digits.count == 6, digits.allSatisfy(\.isHexDigit), let value = UInt32(digits, radix: 16) else { return nil }
+        self.init(red: Double(value >> 16 & 0xff) / 255, green: Double(value >> 8 & 0xff) / 255,
+                  blue: Double(value & 0xff) / 255, alpha: alpha)
+    }
+
+    /// Where saturation and brightness lie on a disc of one hue, in the unit
+    /// circle with y down: white upper left, the pure hue upper right and black
+    /// below. A square squeezed into a circle, so that no shade is left out.
+    public var shadePoint: (x: Double, y: Double) {
+        let x = saturation * 2 - 1, y = 1 - brightness * 2
+        return (x * (1 - y * y / 2).squareRoot(), y * (1 - x * x / 2).squareRoot())
+    }
+
+    /// The colour at a point of that disc. Points outside are pulled onto its rim.
+    public init(hue: Double, shadeX: Double, shadeY: Double, alpha: Double = 1) {
+        let length = max(1, (shadeX * shadeX + shadeY * shadeY).squareRoot())
+        let u = shadeX / length, v = shadeY / length
+        let difference = u * u - v * v, root = 2 * 2.0.squareRoot()
+        func side(_ base: Double, _ t: Double) -> Double {
+            (max(0, base + root * t).squareRoot() - max(0, base - root * t).squareRoot()) / 2
+        }
+        let x = side(2 + difference, u), y = side(2 - difference, v)
+        self.init(hue: hue, saturation: (x + 1) / 2, brightness: (1 - y) / 2, alpha: alpha)
+    }
+
     public func withAlpha(_ alpha: Double) -> InkColor {
         InkColor(hue: hue, saturation: saturation, brightness: brightness, alpha: alpha)
     }

@@ -78,6 +78,31 @@ import Testing
 
 @MainActor @Suite struct CanvasControllerTests {
     /// Windows pass through small sizes while they are first laid out.
+    @Test func turningKeepsThePointUnderTheFingers() {
+        var viewport = Viewport(scale: 2, offset: Vec2(40, 10), size: Size2(800, 600))
+        let anchor = Vec2(300, 200)
+        let held = viewport.toDocument(anchor)
+        viewport.rotate(to: .pi / 2, around: anchor)
+        #expect(viewport.toView(held).distance(to: anchor) < 1e-9)
+        // A step to the right in the document now goes down the screen.
+        #expect(viewport.toView(held + Vec2(10, 0)).distance(to: anchor + Vec2(0, 20)) < 1e-9)
+        #expect(viewport.toDocument(viewport.toView(Vec2(7, -3))).distance(to: Vec2(7, -3)) < 1e-9)
+        let applied = Vec2(7, -3).cgPoint.applying(viewport.transform)
+        #expect(Vec2(applied).distance(to: viewport.toView(Vec2(7, -3))) < 1e-9)
+        // Tiles are picked from the upright box around what is in view.
+        #expect(abs(viewport.visibleDocumentRect.width - 300) < 1e-9)
+        #expect(abs(viewport.visibleDocumentRect.height - 400) < 1e-9)
+
+        viewport.fit(Rect(x: 0, y: 0, width: 100, height: 100))
+        #expect(viewport.rotation == 0)
+    }
+
+    @Test func nearlySquareAnglesSnap() {
+        #expect(Viewport.snapped(0.04) == 0)
+        #expect(Viewport.snapped(.pi / 2 - 0.05) == .pi / 2)
+        #expect(Viewport.snapped(0.3) == 0.3)
+    }
+
     @Test func thePageStaysFittedUntilTheUserZooms() {
         let controller = CanvasController(editor: Editor(drawing: Drawing(size: Size2(1000, 500))))
         controller.setViewSize(Size2(100, 100))

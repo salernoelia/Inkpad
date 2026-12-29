@@ -13,6 +13,9 @@ struct Gesture {
         case gradient(ElementID, isEnd: Bool)
         case textWidth(ElementID, left: Bool)
         case textStart(ElementID)
+        /// Resizing about the corner that stays put.
+        case frameScale(anchor: Vec2)
+        case frameRotate(center: Vec2)
         case shape
         case stroke([Vec2])
         case pen(node: Int)
@@ -29,6 +32,8 @@ struct Gesture {
     /// True once the pointer has travelled beyond the tap slop.
     var moved = false
     var starRadius: Double?
+    /// True for a finger, as opposed to a mouse or Pencil.
+    var touch = false
     /// The path the pen was extending before this touch.
     var penTarget: ElementID?
 }
@@ -90,6 +95,12 @@ extension Editor {
         cancelGesture()
         var g = Gesture(kind: .none, start: event.location, current: event.location, before: snapshot)
         g.penTarget = penTarget
+        g.touch = event.device == .touch
+        // Nothing new goes into a layer that cannot then be touched.
+        if tool.draws, !drawing.activeLayer.isEditable {
+            onRequest?(.explainBlockedLayer)
+            return
+        }
         switch tool {
         case .select, .groupSelect:
             g.kind = beganSelection(event)
@@ -102,9 +113,13 @@ extension Editor {
         case .rectangle, .oval, .star, .polygon, .line, .spiral:
             g.start = snap(event.location)
             g.kind = .shape
+            liveShape = nil
         case .text:
             if let pick = pickElement(at: event.location), drawing.find(pick.leaf)?.hasEditableText == true {
                 g.kind = .tap
+            } else if !drawing.activeLayer.isEditable {
+                onRequest?(.explainBlockedLayer)
+                return
             } else {
                 g.start = snap(event.location)
                 g.kind = .textBox
@@ -120,7 +135,8 @@ extension Editor {
     }
 
     private func beganSelection(_ event: PointerEvent) -> Gesture.Kind {
-        let extending = event.modifiers.contains(.shift) || event.modifiers.contains(.secondaryTouch)
+        let toggling = addsToSelection || event.modifiers.contains(.shift)
+        let extending = toggling || event.modifiers.contains(.secondaryTouch)
 
         if let control = pickControl(at: event.location) {
             switch control.part {
@@ -128,6 +144,12 @@ extension Editor {
             case .gradientEnd: return .gradient(control.leaf, isEnd: true)
             case .textWidth(let left): return .textWidth(control.leaf, left: left)
             case .textStart: return .textStart(control.leaf)
+            case .frameCorner(let i):
+                if let frame = transformFrame() { return .frameScale(anchor: frame.corners[(i + 2) % 4]) }
+            case .frameRotate:
+                if let frame = transformFrame() {
+                    return .frameRotate(center: (frame.corners[0] + frame.corners[2]) * 0.5)
+                }
             case .handle(let ref, let handle):
                 let reflection = drawing.find(ref.element)?.contours[ref.contour].nodes[ref.node].reflectionMode ?? .independent
                 return .handle(ref, handle, reflection)
@@ -152,9 +174,10 @@ extension Editor {
                 return .none
             }
             if selection.contains(target) {
-                if event.modifiers.contains(.shift) {
+                if toggling {
                     selection.elements.remove(target)
-                    selection.nodes = selection.nodes.filter { $0.element != target }
+                    let removed = drawing.find(target)?.allIDs ?? [target]
+                    selection.nodes = selection.nodes.filter { !removed.contains($0.element) }
                     notifySelection()
                     return .none
                 }
@@ -266,6 +289,10 @@ extension Editor {
                 run.startOffset = offset + path.segment(nearest.segment).length(upTo: nearest.t)
                 element.content = .textOnPath(path, run, style)
             }
+        case .frameScale(let anchor):
+            next = framePreview(resize(g, about: anchor))
+        case .frameRotate(let center):
+            next = framePreview(turn(g, about: center, event))
         case .shape:
             if let element = shape(from: g.start, to: snap(g.current), event: event) { next.additions = [element] }
         case .stroke(let points):
@@ -275,7 +302,9 @@ extension Editor {
         case .pen(let index):
             next = penPreview(index: index, to: snap(g.current), independent: event.modifiers.contains(.option))
         case .transform(let pivot):
-            next = transformPreview(transform(for: g, around: pivot, event: event))
+            let t = transform(for: g, around: pivot, event: event)
+            next = transformPreview(t)
+            if selection.nodes.isEmpty { next.transform = t }
         case .textBox:
             break
         }
@@ -286,6 +315,35 @@ extension Editor {
         change.selectionChanged = true
         if selectionChanged { change.selectionChanged = true }
         notify(change)
+    }
+
+    private func framePreview(_ t: Transform) -> Preview {
+        var result = transformPreview(t)
+        result.transform = t
+        return result
+    }
+
+    /// Keeps proportions: the drag is measured along the line from the fixed
+    /// corner to where the finger came down.
+    private func resize(_ g: Gesture, about anchor: Vec2) -> Transform {
+        let from = g.start - anchor
+        guard from.lengthSquared > 0 else { return .identity }
+        // Never so small that the corners cannot be told apart again.
+        let smallest = 12 / viewScale / from.length
+        let factor = max(smallest, (g.current - anchor).dot(from) / from.lengthSquared)
+        return .scale(factor, factor, around: anchor)
+    }
+
+    private func turn(_ g: Gesture, about center: Vec2, _ event: PointerEvent) -> Transform {
+        var angle = (g.current - center).angle - (g.start - center).angle
+        // Settles on upright positions; Shift steps by fifteen degrees.
+        if event.modifiers.constrains {
+            angle = (angle / (.pi / 12)).rounded() * (.pi / 12)
+        } else {
+            let quarter = (angle / (.pi / 2)).rounded() * (.pi / 2)
+            if abs(angle - quarter) < 0.05 { angle = quarter }
+        }
+        return .rotation(angle, around: center)
     }
 
     private func moveDelta(_ g: Gesture, _ event: PointerEvent) -> Vec2 {
@@ -336,7 +394,8 @@ extension Editor {
         for ref in selection.nodes { nodes[ref.element, default: []].insert(ref) }
         for var top in selectedTopLevel {
             var targets = top.allIDs.intersection(selection.elements)
-            if nodesOnly { targets = targets.filter { nodes[$0] != nil } }
+            // Selected anchors may belong to members of a selected group.
+            if nodesOnly { targets = top.allIDs.filter { nodes[$0] != nil } }
             guard !targets.isEmpty else { continue }
             for id in targets {
                 top.modify(id) { element in
@@ -374,6 +433,9 @@ extension Editor {
             if let position = drawing.position(of: id) { drawing[position] = element }
         }
         preview.replacements = [:]
+        // The model has moved now, so chrome must not move it again.
+        preview.offset = nil
+        preview.transform = nil
     }
 
     // MARK: Ended
@@ -408,6 +470,10 @@ extension Editor {
                     applyPreview()
                     commit("Move", from: g.before)
                 }
+            } else if !selection.nodes.isEmpty, !addsToSelection {
+                // A tap on the object itself goes back from its points to it.
+                selection.nodes = []
+                notifySelection()
             }
         case .nodes(let ref, let wasSelected):
             if g.moved {
@@ -438,12 +504,25 @@ extension Editor {
         case .textStart:
             applyPreview()
             commit("Move Text", from: g.before)
+        case .frameScale:
+            if g.moved {
+                applyPreview()
+                commit("Resize", from: g.before)
+            }
+        case .frameRotate:
+            if g.moved {
+                applyPreview()
+                commit("Rotate", from: g.before)
+            }
         case .shape:
             preview = Preview()
-            if g.moved, let element = shape(from: g.start, to: snap(g.current), event: event) {
+            let end = snap(g.current)
+            if g.moved, let element = shape(from: g.start, to: end, event: event) {
                 let id = drawing.append(element)
                 selection = Selection(elements: [id])
                 commit("Add Shape", from: g.before)
+                liveShape = LiveShape(id: id, tool: tool, start: g.start, end: end,
+                                      constrain: event.modifiers.constrains, contours: element.contours)
             }
         case .stroke(let points):
             preview = Preview()
@@ -503,34 +582,49 @@ extension Editor {
     private func shape(from start: Vec2, to end: Vec2, event: PointerEvent) -> Element? {
         let constrain = event.modifiers.constrains
         guard start.distance(to: end) > 0.5 / viewScale else { return nil }
-        switch tool {
-        case .rectangle:
-            let rect = PathData.dragRect(from: start, to: end, square: constrain)
-            guard !rect.isEmpty else { return nil }
-            return styled(.roundedRectangle(rect, cornerRadius: options.cornerRadius), fill: true)
-        case .oval:
-            let rect = PathData.dragRect(from: start, to: end, square: constrain)
-            guard !rect.isEmpty else { return nil }
-            return styled(.oval(in: rect), fill: true)
-        case .line:
-            let target = constrain ? start + (end - start).constrainedTo45Degrees : end
-            return styled(.line(from: start, to: target), fill: false, keepArrows: true)
-        case .polygon:
-            return styled(.polygon(center: start, vertex: end, sides: options.polygonSides), fill: true)
-        case .star:
+        // A constrained drag keeps the inner radius while the outer one changes.
+        if tool == .star {
             let outer = start.distance(to: end)
-            // A constrained drag keeps the inner radius while the outer one changes.
             if constrain, let previous = gesture?.starRadius {
                 options.starInnerRatio = min(2, max(0.05, options.starInnerRatio * previous / outer))
             }
             gesture?.starRadius = outer
-            return styled(.star(center: start, tip: end, points: options.starPoints, innerRatio: options.starInnerRatio),
-                          fill: true)
+        }
+        guard let path = outline(of: tool, from: start, to: end, constrain: constrain) else { return nil }
+        return styled(path, fill: tool != .line, keepArrows: tool == .line)
+    }
+
+    private func outline(of tool: ToolKind, from start: Vec2, to end: Vec2, constrain: Bool) -> PathData? {
+        switch tool {
+        case .rectangle, .oval:
+            let rect = PathData.dragRect(from: start, to: end, square: constrain)
+            guard !rect.isEmpty else { return nil }
+            return tool == .oval ? .oval(in: rect) : .roundedRectangle(rect, cornerRadius: options.cornerRadius)
+        case .line:
+            return .line(from: start, to: constrain ? start + (end - start).constrainedTo45Degrees : end)
+        case .polygon:
+            return .polygon(center: start, vertex: end, sides: options.polygonSides)
+        case .star:
+            return .star(center: start, tip: end, points: options.starPoints, innerRatio: options.starInnerRatio)
         case .spiral:
-            return styled(.spiral(center: start, end: end, decay: options.spiralDecay), fill: true)
+            return .spiral(center: start, end: end, decay: options.spiralDecay)
         default:
             return nil
         }
+    }
+
+    /// Redraws the shape just made with changed tool settings.
+    func reshapeLiveShape() {
+        guard gesture == nil, var live = liveShape, live.tool == tool, selection.elements == [live.id],
+              drawing.find(live.id)?.contours == live.contours,
+              let path = outline(of: live.tool, from: live.start, to: live.end, constrain: live.constrain),
+              [path] != live.contours else { return }
+        edit("Adjust Shape") {
+            drawing.modify(live.id) { $0.setContours([path]) }
+            selection.nodes = []
+        }
+        live.contours = [path]
+        liveShape = live
     }
 
     // MARK: Freehand

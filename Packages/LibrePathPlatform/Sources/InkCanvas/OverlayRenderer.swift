@@ -63,8 +63,11 @@ final class OverlayRenderer {
                 line.addLine(to: view(p))
                 path(Paint(stroke: .white, fill: color, width: 1.5)).addEllipse(in: square(p, handleSize))
             case .marquee(let rect):
-                let r = CGRect(view(rect.origin), view(Vec2(rect.maxX, rect.maxY)))
-                path(Paint(stroke: Self.accent, fill: Self.accent.withAlpha(0.08))).addRect(r)
+                // Its sides follow the page, which may be turned.
+                let box = path(Paint(stroke: Self.accent, fill: Self.accent.withAlpha(0.08)))
+                box.addLines(between: [rect.origin, Vec2(rect.maxX, rect.minY), Vec2(rect.maxX, rect.maxY),
+                                       Vec2(rect.minX, rect.maxY)].map(view))
+                box.closeSubpath()
             case .guide(let a, let b):
                 let line = path(Paint(stroke: Self.guideColor))
                 line.move(to: view(a))
@@ -129,12 +132,6 @@ final class OverlayRenderer {
         }
         used += 1
         return pool[used - 1]
-    }
-}
-
-private extension CGRect {
-    init(_ a: CGPoint, _ b: CGPoint) {
-        self.init(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
 }
 

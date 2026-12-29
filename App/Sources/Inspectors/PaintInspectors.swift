@@ -16,7 +16,7 @@ struct FillInspector: View {
         case .color: .color
         case .gradient: .gradient
         }
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Picker("Fill", selection: Binding(get: { kind }, set: { setKind($0, from: fill) })) {
                 Text("None").tag(Kind.none)
                 Text("Color").tag(Kind.color)
@@ -27,8 +27,9 @@ struct FillInspector: View {
 
             switch fill {
             case .color(let color):
-                InkColorPicker(title: "Color", color: color) { model.applyContinuously(.fill(.color($0))) }
-                SwatchGrid(current: color) { model.apply(.fill(.color($0))) }
+                PaintColor(color: color, onEditing: { model.setInteracting($0, name: "Change Color") }) {
+                    model.apply(.fill(.color($0)))
+                }
             case .gradient(let gradient):
                 GradientEditor(model: model, gradient: gradient)
             case nil:
@@ -61,7 +62,7 @@ struct GradientEditor: View {
     private var index: Int { min(selected, gradient.stops.count - 1) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Picker("Type", selection: Binding(get: { gradient.kind }, set: { kind in
                 var updated = gradient
                 updated.kind = kind
@@ -71,34 +72,43 @@ struct GradientEditor: View {
                 Text("Radial").tag(InkGradient.Kind.radial)
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
 
             bar
 
-            InkColorPicker(title: "Stop Color", color: gradient.stops[index].color) { color in
-                var stops = gradient.stops
-                stops[index].color = color
-                model.applyContinuously(.fill(.gradient(gradient.replacingStops(stops))))
-            }
-            SwatchGrid(current: gradient.stops[index].color) { color in
-                var stops = gradient.stops
-                stops[index].color = color
-                update(gradient.replacingStops(stops))
-            }
-            HStack {
-                Button("Delete Stop", systemImage: "minus") {
+            HStack(spacing: 8) {
+                action("Delete Stop", "minus") {
                     update(gradient.removingStop(at: index))
                     selected = max(0, index - 1)
                 }
                 .disabled(gradient.stops.count <= 2)
-                Spacer()
-                Button("Reverse", systemImage: "arrow.left.arrow.right") { update(gradient.reversed()) }
-                Button("Distribute", systemImage: "distribute.horizontal") { update(gradient.distributedEvenly()) }
+                action("Reverse", "arrow.left.arrow.right") { update(gradient.reversed()) }
+                action("Distribute", "distribute.horizontal") { update(gradient.distributedEvenly()) }
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.bordered)
 
+            PaintColor(color: gradient.stops[index].color,
+                       onEditing: { model.setInteracting($0, name: "Change Color") }) { color in
+                var stops = gradient.stops
+                stops[index].color = color
+                update(gradient.replacingStops(stops))
+            }
+            // Each stop has its own colour to go back to.
+            .id(index)
+
+            Text("Saved Gradients")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
             GradientSwatchGrid(current: gradient) { update($0) }
         }
+    }
+
+    private func action(_ title: LocalizedStringKey, _ symbol: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: 22)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .accessibilityLabel(Text(title))
     }
 
     private func update(_ gradient: InkGradient) {
@@ -112,8 +122,8 @@ struct GradientEditor: View {
             ZStack(alignment: .leading) {
                 LinearGradient(stops: gradient.stops.map { .init(color: $0.color.color, location: $0.ratio) },
                                startPoint: .leading, endPoint: .trailing)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary.opacity(0.5)))
+                    .clipShape(Capsule())
+                    .overlay(Capsule().strokeBorder(.primary.opacity(0.15)))
                     .padding(.horizontal, 10)
                     .onTapGesture(coordinateSpace: .local) { location in
                         let ratio = min(1, max(0, location.x / max(1, width)))
@@ -160,45 +170,144 @@ struct GradientEditor: View {
 struct StrokeInspector: View {
     let model: EditorModel
 
-    private static let dashes: [(LocalizedStringKey, [Double])] = [
-        ("Solid", []), ("Dashed", [8, 4]), ("Long Dash", [16, 6]), ("Dotted", [0, 4]), ("Dash Dot", [12, 4, 2, 4]),
+    private enum Page: Hashable { case off, color, style }
+    @State private var page = Page.color
+
+    /// Name, the pattern applied and the one that fits the small sample.
+    private static let dashes: [(name: LocalizedStringKey, pattern: [Double], sample: [CGFloat])] = [
+        ("Solid", [], []), ("Dashed", [8, 4], [7, 4]), ("Long Dash", [16, 6], [13, 4]),
+        ("Dotted", [0, 4], [0.1, 6]), ("Dash Dot", [12, 4, 2, 4], [10, 4, 2, 4]),
     ]
 
     var body: some View {
         let style = model.style
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle("Stroke", isOn: Binding(get: { style.strokeVisible }, set: { model.apply(.strokeVisible($0)) }))
-            Group {
-                InkColorPicker(title: "Color", color: style.stroke.color) { model.applyContinuously(.strokeColor($0)) }
-                SwatchGrid(current: style.stroke.color) { model.apply(.strokeColor($0)) }
+        let shown = style.strokeVisible ? page : .off
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Stroke", selection: Binding(get: { shown }, set: { show($0, visible: style.strokeVisible) })) {
+                Text("None").tag(Page.off)
+                Text("Color").tag(Page.color)
+                Text("Style").tag(Page.style)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if shown != .off {
                 ValueSlider(title: "Width", value: style.stroke.width, range: 0...100, exponent: 2,
                             onEditing: { model.setInteracting($0, name: "Change Stroke") }) {
                     model.apply(.strokeWidth($0))
                 }
-                Picker("Cap", selection: Binding(get: { style.stroke.cap }, set: { model.apply(.strokeCap($0)) })) {
-                    Text("Butt").tag(LineCap.butt)
-                    Text("Round").tag(LineCap.round)
-                    Text("Square").tag(LineCap.square)
-                }
-                .pickerStyle(.segmented)
-                Picker("Join", selection: Binding(get: { style.stroke.join }, set: { model.apply(.strokeJoin($0)) })) {
-                    Text("Miter").tag(LineJoin.miter)
-                    Text("Round").tag(LineJoin.round)
-                    Text("Bevel").tag(LineJoin.bevel)
-                }
-                .pickerStyle(.segmented)
-                Picker("Dash", selection: Binding(get: { style.stroke.dash }, set: { model.apply(.dash($0)) })) {
-                    ForEach(Self.dashes, id: \.1) { name, pattern in Text(name).tag(pattern) }
-                    if !Self.dashes.contains(where: { $0.1 == style.stroke.dash }) {
-                        Text("Custom").tag(style.stroke.dash)
+                if shown == .color {
+                    PaintColor(color: style.stroke.color,
+                               onEditing: { model.setInteracting($0, name: "Change Color") }) {
+                        model.apply(.strokeColor($0))
                     }
+                } else {
+                    line(style.stroke)
                 }
-                DashEditor(dash: style.stroke.dash) { model.apply(.dash($0)) }
-                ArrowPicker(title: "Start", selection: style.stroke.startArrow, atStart: true) { model.apply(.startArrow($0)) }
-                ArrowPicker(title: "End", selection: style.stroke.endArrow, atStart: false) { model.apply(.endArrow($0)) }
             }
-            .disabled(!style.strokeVisible)
         }
+    }
+
+    private func show(_ new: Page, visible: Bool) {
+        if new != .off { page = new }
+        if (new != .off) != visible { model.apply(.strokeVisible(new != .off)) }
+    }
+
+    @ViewBuilder private func line(_ stroke: LineStyle) -> some View {
+        InspectorRow("Cap") {
+            ChoiceRow(choices: LineCap.allCases, selection: stroke.cap, name: capName,
+                      onPick: { model.apply(.strokeCap($0)) }) { CapSample(cap: $0) }
+                .frame(width: 210)
+        }
+        InspectorRow("Corner") {
+            ChoiceRow(choices: LineJoin.allCases, selection: stroke.join, name: joinName,
+                      onPick: { model.apply(.strokeJoin($0)) }) { JoinSample(join: $0) }
+                .frame(width: 210)
+        }
+        ChoiceRow(choices: Self.dashes.map(\.pattern), selection: stroke.dash,
+                  name: { pattern in Self.dashes.first { $0.pattern == pattern }?.name ?? "Custom" },
+                  onPick: { model.apply(.dash($0)) }) { pattern in
+            DashSample(pattern: Self.dashes.first { $0.pattern == pattern }?.sample ?? [])
+        }
+        DashEditor(dash: stroke.dash) { model.apply(.dash($0)) }
+        HStack(spacing: 10) {
+            ArrowPicker(title: "Start", selection: stroke.startArrow, atStart: true) { model.apply(.startArrow($0)) }
+            ArrowPicker(title: "End", selection: stroke.endArrow, atStart: false) { model.apply(.endArrow($0)) }
+        }
+    }
+
+    private func capName(_ cap: LineCap) -> LocalizedStringKey {
+        switch cap {
+        case .butt: "Butt"
+        case .round: "Round"
+        case .square: "Square"
+        }
+    }
+
+    private func joinName(_ join: LineJoin) -> LocalizedStringKey {
+        switch join {
+        case .miter: "Miter"
+        case .round: "Round"
+        case .bevel: "Bevel"
+        }
+    }
+}
+
+/// A thick line between two marked points, showing how far it reaches past them.
+private struct CapSample: View {
+    let cap: LineCap
+
+    var body: some View {
+        let style: CGLineCap = switch cap {
+        case .butt: .butt
+        case .round: .round
+        case .square: .square
+        }
+        ZStack {
+            Path { path in
+                path.move(to: CGPoint(x: 8, y: 8))
+                path.addLine(to: CGPoint(x: 24, y: 8))
+            }
+            .stroke(.primary, style: StrokeStyle(lineWidth: 10, lineCap: style))
+            Path { path in
+                path.addEllipse(in: CGRect(x: 6, y: 6, width: 4, height: 4))
+                path.addEllipse(in: CGRect(x: 22, y: 6, width: 4, height: 4))
+            }
+            .fill(.background)
+        }
+        .frame(width: 32, height: 16)
+    }
+}
+
+private struct JoinSample: View {
+    let join: LineJoin
+
+    var body: some View {
+        let style: CGLineJoin = switch join {
+        case .miter: .miter
+        case .round: .round
+        case .bevel: .bevel
+        }
+        Path { path in
+            path.move(to: CGPoint(x: 8, y: 15))
+            path.addLine(to: CGPoint(x: 16, y: 6))
+            path.addLine(to: CGPoint(x: 24, y: 15))
+        }
+        .stroke(.primary, style: StrokeStyle(lineWidth: 6, lineJoin: style))
+        .frame(width: 32, height: 18)
+    }
+}
+
+private struct DashSample: View {
+    let pattern: [CGFloat]
+
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 2, y: 2))
+            path.addLine(to: CGPoint(x: 40, y: 2))
+        }
+        .stroke(.primary, style: StrokeStyle(lineWidth: 3, lineCap: pattern.first == 0.1 ? .round : .butt, dash: pattern))
+        .frame(width: 42, height: 4)
     }
 }
 
@@ -208,19 +317,32 @@ private struct DashEditor: View {
     let onChange: ([Double]) -> Void
 
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             ForEach(0..<4, id: \.self) { index in
-                TextField("0", value: Binding(
-                    get: { index < dash.count ? dash[index] : 0 },
-                    set: { value in
-                        var values = (0..<4).map { $0 < dash.count ? dash[$0] : 0 }
-                        values[index] = max(0, value)
-                        while values.last == 0 { values.removeLast() }
-                        onChange(values)
-                    }), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .accessibilityLabel(index % 2 == 0 ? Text("Dash length") : Text("Gap length"))
+                let title: LocalizedStringKey = index % 2 == 0 ? "Dash" : "Gap"
+                VStack(spacing: 3) {
+                    TextField(title, value: Binding(
+                        get: { index < dash.count ? dash[index] : 0 },
+                        set: { value in
+                            var values = (0..<4).map { $0 < dash.count ? dash[$0] : 0 }
+                            values[index] = max(0, value)
+                            while values.last == 0 { values.removeLast() }
+                            onChange(values)
+                        }), format: .number)
+                        .textFieldStyle(.plain)
+                        .labelsHidden()
+                        .multilineTextAlignment(.center)
+                        .font(.subheadline.monospacedDigit())
+                        .frame(height: 30)
+                        .background(.fill.tertiary, in: Capsule())
+                        #if os(iOS)
+                        .keyboardType(.numbersAndPunctuation)
+                        #endif
+                    Text(title)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
             }
         }
     }
@@ -233,31 +355,44 @@ private struct ArrowPicker: View {
     let onPick: (ArrowheadKind?) -> Void
 
     var body: some View {
-        LabeledContent(title) {
-            Menu {
-                Button("None") { onPick(nil) }
-                ForEach(ArrowheadKind.allCases, id: \.self) { kind in
-                    Button {
-                        onPick(kind)
-                    } label: {
-                        Label {
-                            Text(verbatim: kind.rawValue.capitalized)
-                        } icon: {
-                            Image(decorative: ArrowPreview.image(kind, atStart: atStart), scale: 2)
-                                .renderingMode(.template)
-                        }
+        Menu {
+            Button("None") { onPick(nil) }
+            ForEach(ArrowheadKind.allCases, id: \.self) { kind in
+                Button {
+                    onPick(kind)
+                } label: {
+                    Label {
+                        Text(verbatim: kind.rawValue.capitalized)
+                    } icon: {
+                        preview(kind)
                     }
                 }
-            } label: {
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
                 if let selection {
-                    Image(decorative: ArrowPreview.image(selection, atStart: atStart), scale: 2)
-                        .renderingMode(.template)
-                        .accessibilityLabel(Text(verbatim: selection.rawValue))
+                    preview(selection)
                 } else {
                     Text("None")
                 }
             }
+            .font(.subheadline)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .frame(maxWidth: .infinity)
+            .background(.fill.tertiary, in: Capsule())
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(verbatim: selection?.rawValue ?? ""))
+    }
+
+    private func preview(_ kind: ArrowheadKind) -> Image {
+        Image(decorative: ArrowPreview.image(kind, atStart: atStart), scale: 2)
+            .renderingMode(.template)
     }
 }
 

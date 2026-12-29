@@ -2,10 +2,16 @@ import InkGeometry
 import InkModel
 
 extension Editor {
+    /// Most anchors drawn at once. Beyond this a selection only gets outlines,
+    /// which keeps a select-all in a huge drawing responsive.
+    public static let anchorLimit = 5000
+
     /// Editing chrome for the current selection and gesture, in paint order.
     public func overlay() -> [OverlayPrimitive] {
         var result: [OverlayPrimitive] = []
         let geometry = self.geometry
+
+        let selection = displayedSelection
 
         var colors: [ElementID: InkColor] = [:]
         if !selection.isEmpty {
@@ -18,7 +24,7 @@ extension Editor {
         let activeColor = drawing.activeLayer.highlightColor
 
         // While dragging, chrome follows the preview.
-        var shown = selectedElements
+        var shown = elements(of: selection)
         if !preview.replacements.isEmpty {
             shown = shown.map { element in
                 for top in preview.replacements.values {
@@ -28,20 +34,21 @@ extension Editor {
             }
         }
 
-        // Large selections only get outlines; hundreds of anchors are noise.
-        let showAnchors = shown.count <= 24
+        let showAnchors = showsAnchors(shown)
         for element in shown {
             let color = colors[element.id] ?? activeColor
             appendOutline(element, color: color, geometry: geometry, to: &result)
             guard showAnchors else { continue }
-            for (c, contour) in element.contours.enumerated() {
-                for (n, node) in contour.nodes.enumerated() {
-                    let selected = selection.nodes.contains(NodeRef(element: element.id, contour: c, node: n))
-                    if selected {
-                        if node.hasInPoint { result.append(.controlHandle(node.inPoint, from: node.anchor, color)) }
-                        if node.hasOutPoint { result.append(.controlHandle(node.outPoint, from: node.anchor, color)) }
+            for leaf in leaves(element) {
+                for (c, contour) in leaf.contours.enumerated() {
+                    for (n, node) in contour.nodes.enumerated() {
+                        let selected = selection.nodes.contains(NodeRef(element: leaf.id, contour: c, node: n))
+                        if selected {
+                            if node.hasInPoint { result.append(.controlHandle(node.inPoint, from: node.anchor, color)) }
+                            if node.hasOutPoint { result.append(.controlHandle(node.outPoint, from: node.anchor, color)) }
+                        }
+                        result.append(.anchor(node.anchor, selected: selected, color))
                     }
-                    result.append(.anchor(node.anchor, selected: selected, color))
                 }
             }
             switch element.content {
@@ -58,6 +65,12 @@ extension Editor {
                 result.append(.gradientHandle(ft.transformedStart, color))
                 result.append(.gradientHandle(ft.transformedEnd, color))
             }
+        }
+
+        if let frame = transformFrame() {
+            let color = colors[frame.element] ?? activeColor
+            result.append(.controlHandle(frame.knob, from: frame.edge, color))
+            for corner in frame.corners { result.append(.textHandle(corner, color)) }
         }
 
         if gesture == nil, let id = hovered.element, !selection.contains(id), let element = drawing.find(id),

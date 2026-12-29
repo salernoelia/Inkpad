@@ -166,8 +166,9 @@ struct SVGConverter {
     /// A group directly under the root that has a name or identifier.
     private func isLayer(_ node: SVGNode) -> Bool {
         guard node.name == "g", node["inkpad:layerName"] != nil || node["id"] != nil else { return false }
-        return ["inkpad:mask", "inkpad:d", "inkpad:group", "clip-path", "inkpad:blendMode", "mix-blend-mode",
-                "inkpad:shadowColor"]
+        // A group that blends is artwork, unless it says it is a layer.
+        let blending = node["inkpad:layerName"] == nil ? ["inkpad:blendMode", "mix-blend-mode"] : []
+        return (["inkpad:mask", "inkpad:d", "inkpad:group", "clip-path", "inkpad:shadowColor"] + blending)
             .allSatisfy { node[$0] == nil }
     }
 
@@ -204,6 +205,8 @@ struct SVGConverter {
             layer.visible = node["visibility"] != "hidden" && node["display"] != "none"
             layer.locked = node["inkpad:locked"] == "true"
             layer.opacity = opacity(node["opacity"])
+            layer.blendMode = node["inkpad:blendMode"].flatMap { InkBlendMode(inkpadName: $0) }
+                ?? node["mix-blend-mode"].flatMap { InkBlendMode(svgName: $0) } ?? .normal
             if let color = node["inkpad:highlightColor"].flatMap(SVGValues.color) { layer.highlightColor = color }
             if node["inkpad:active"] == "true" { active = layers.count }
             layers.append(layer)

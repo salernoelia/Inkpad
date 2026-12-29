@@ -20,7 +20,10 @@ public final class Editor {
             notify(change)
         }
     }
-    public var options = ToolOptions()
+    public var options = ToolOptions() {
+        didSet { if options != oldValue { reshapeLiveShape() } }
+    }
+    var liveShape: LiveShape?
     public var defaults = StyleDefaults()
     /// Screen points per document point, so that tolerances feel the same at
     /// every zoom level.
@@ -37,6 +40,8 @@ public final class Editor {
     public var onRequest: ((EditorRequest) -> Void)?
 
     var gesture: Gesture?
+    /// Taps add to the selection, or take away from it, as with Shift held.
+    public var addsToSelection = false
     var guides: [(Vec2, Vec2)] = []
     var lastTransform: Transform = .identity
     var hovered = Hover()
@@ -45,6 +50,17 @@ public final class Editor {
     var boundsCache = BoundsCache()
     private var interactionStart: Snapshot?
     private var interactionName = ""
+
+    /// The shape drawn last, which still takes the tool's settings until it is
+    /// deselected or edited.
+    struct LiveShape {
+        var id: ElementID
+        var tool: ToolKind
+        var start: Vec2
+        var end: Vec2
+        var constrain: Bool
+        var contours: [PathData]
+    }
 
     struct Snapshot {
         var drawing: Drawing
@@ -190,11 +206,13 @@ public final class Editor {
         for layer in drawing.layers {
             guard let previous = oldLayers[layer.id] else { continue }
             if previous.name != layer.name || previous.visible != layer.visible || previous.locked != layer.locked
-                || previous.opacity != layer.opacity || previous.highlightColor != layer.highlightColor
+                || previous.opacity != layer.opacity || previous.blendMode != layer.blendMode
+                || previous.highlightColor != layer.highlightColor
                 || previous.elements.count != layer.elements.count {
                 change.layersChanged = true
             }
-            if previous.visible != layer.visible || previous.opacity != layer.opacity { change.redrawAll = true }
+            if previous.visible != layer.visible || previous.opacity != layer.opacity
+                || previous.blendMode != layer.blendMode { change.redrawAll = true }
             guard previous.elements != layer.elements else { continue }
             change.layersChanged = true
 
@@ -235,16 +253,40 @@ public final class Editor {
         }
         selection.elements = valid
         if !selection.nodes.isEmpty {
+            // Anchors of a group's members can be selected along with the group.
+            let owners = valid.reduce(into: valid) { $0.formUnion(drawing.find($1)?.allIDs ?? []) }
             selection.nodes = selection.nodes.filter { ref in
-                guard valid.contains(ref.element), let element = drawing.find(ref.element) else { return false }
+                guard owners.contains(ref.element), let element = drawing.find(ref.element) else { return false }
                 let contours = element.contours
                 return contours.indices.contains(ref.contour) && contours[ref.contour].nodes.indices.contains(ref.node)
             }
         }
     }
 
+    /// The element itself, or what a group is made of.
+    func leaves(_ element: Element) -> [Element] {
+        element.children?.flatMap(leaves) ?? [element]
+    }
+
+    /// Whether anchors are drawn, and can be grabbed, for these elements.
+    func showsAnchors(_ elements: [Element]) -> Bool {
+        elements.flatMap(leaves).reduce(0) { sum, leaf in
+            sum + leaf.contours.reduce(0) { $0 + $1.nodes.count }
+        } <= Self.anchorLimit
+    }
+
+    /// What controls and chrome should show as selected.
+    public var displayedSelection: Selection {
+        // A finger that has not moved yet may be the first of a pinch, so the
+        // old selection stays up until it moves or lifts.
+        if let gesture, gesture.touch, !gesture.moved, tool.isSelection { return gesture.before.selection }
+        return selection
+    }
+
     /// Selected elements, back to front.
-    public var selectedElements: [Element] {
+    public var selectedElements: [Element] { elements(of: selection) }
+
+    func elements(of selection: Selection) -> [Element] {
         guard !selection.isEmpty else { return [] }
         var result: [Element] = []
         func visit(_ element: Element) {

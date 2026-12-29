@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import InkCoreGraphics
 import InkGeometry
 
@@ -11,6 +12,8 @@ public struct Viewport: Equatable, Sendable {
     public var scale: Double
     /// Where the document origin lands in the view.
     public var offset: Vec2
+    /// How far the canvas is turned, in radians, clockwise on screen.
+    public var rotation: Double = 0
     public var size: Size2
 
     public init(scale: Double = 1, offset: Vec2 = .zero, size: Size2 = .zero) {
@@ -19,15 +22,45 @@ public struct Viewport: Equatable, Sendable {
         self.size = size
     }
 
-    public func toView(_ p: Vec2) -> Vec2 { p * scale + offset }
-    public func toDocument(_ p: Vec2) -> Vec2 { (p - offset) / scale }
+    public func toView(_ p: Vec2) -> Vec2 { Self.turned(p * scale, by: rotation) + offset }
+    public func toDocument(_ p: Vec2) -> Vec2 { Self.turned(p - offset, by: -rotation) / scale }
 
+    /// The part of the document the view can show, as an upright rectangle.
     public var visibleDocumentRect: Rect {
-        Rect(toDocument(.zero), toDocument(Vec2(size.width, size.height)))
+        Self.bounds(of: Rect(origin: .zero, size: size), mappedBy: toDocument)
     }
 
     public var transform: CGAffineTransform {
-        CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: offset.x, ty: offset.y)
+        let x = Self.turned(Vec2(scale, 0), by: rotation)
+        return CGAffineTransform(a: x.x, b: x.y, c: -x.y, d: x.x, tx: offset.x, ty: offset.y)
+    }
+
+    private static func turned(_ p: Vec2, by angle: Double) -> Vec2 {
+        guard angle != 0 else { return p }
+        let (sine, cosine) = (sin(angle), cos(angle))
+        return Vec2(p.x * cosine - p.y * sine, p.x * sine + p.y * cosine)
+    }
+
+    private static func bounds(of rect: Rect, mappedBy map: (Vec2) -> Vec2) -> Rect {
+        let corners = [rect.origin, Vec2(rect.maxX, rect.minY), Vec2(rect.maxX, rect.maxY), Vec2(rect.minX, rect.maxY)]
+            .map(map)
+        let xs = corners.map(\.x), ys = corners.map(\.y)
+        return Rect(Vec2(xs.min()!, ys.min()!), Vec2(xs.max()!, ys.max()!))
+    }
+
+    /// Turns to `angle` while keeping the document point under `anchor` where it is.
+    public mutating func rotate(to angle: Double, around anchor: Vec2) {
+        guard angle.isFinite else { return }
+        let fixed = toDocument(anchor)
+        rotation = angle.remainder(dividingBy: 2 * .pi)
+        offset += anchor - toView(fixed)
+    }
+
+    /// Pulls an angle that is nearly square onto the quarter turn.
+    public static func snapped(_ angle: Double) -> Double {
+        let quarter = Double.pi / 2
+        let nearest = (angle / quarter).rounded() * quarter
+        return abs(angle - nearest) < .pi / 36 ? nearest : angle
     }
 
     /// Zooms while keeping the document point under `anchor` where it is.
@@ -38,18 +71,19 @@ public struct Viewport: Equatable, Sendable {
         offset = anchor - fixed * scale
     }
 
-    /// Centres `rect` with a margin, without magnifying past `maximum`.
+    /// Centres `rect` upright with a margin, without magnifying past `maximum`.
     public mutating func fit(_ rect: Rect, margin: Double = 40, maximum: Double = 4) {
         guard rect.width > 0, rect.height > 0, size.width > 0, size.height > 0 else { return }
         let available = Size2(max(1, size.width - margin * 2), max(1, size.height - margin * 2))
         scale = min(maximum, max(Self.minimumScale, min(available.width / rect.width, available.height / rect.height)))
+        rotation = 0
         offset = Vec2(size.width, size.height) / 2 - rect.center * scale
     }
 
     /// Keeps at least a corner of `content` on screen.
     public mutating func constrain(to content: Rect, keeping: Double = 60) {
         guard size.width > 0, size.height > 0 else { return }
-        let onScreen = Rect(toView(content.origin), toView(Vec2(content.maxX, content.maxY)))
+        let onScreen = Self.bounds(of: content, mappedBy: toView)
         if onScreen.maxX < keeping { offset.x += keeping - onScreen.maxX }
         if onScreen.minX > size.width - keeping { offset.x -= onScreen.minX - (size.width - keeping) }
         if onScreen.maxY < keeping { offset.y += keeping - onScreen.maxY }

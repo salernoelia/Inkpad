@@ -61,6 +61,14 @@ private func sample() -> Drawing {
         }
     }
 
+    /// Rendering afresh costs memory that thumbnail extensions do not have.
+    @Test func aStoredPictureIsNotRenderedAgainForALargerRequest() throws {
+        let data = try DocumentFiles.write(sample())
+        let small = try DocumentFiles.thumbnail(of: data, maxDimension: 128)
+        let large = try DocumentFiles.thumbnail(of: data, maxDimension: 4096)
+        #expect(large.width == small.width && large.height == small.height)
+    }
+
     @Test func junkIsRejected() {
         #expect(throws: DocumentFiles.FileError.unrecognized) { try DocumentFiles.read(Data("hello".utf8)) }
         #expect(throws: (any Error).self) { try DocumentFiles.read(Data("bplist00 nonsense".utf8)) }

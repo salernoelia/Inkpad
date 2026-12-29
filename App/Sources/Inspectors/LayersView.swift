@@ -12,6 +12,9 @@ struct LayersView: View {
     var body: some View {
         let drawing = model.observe { $0.drawing }
         VStack(spacing: 0) {
+            // Also keeps the first row clear of the panel's rounded corners.
+            header(activeID: drawing.activeLayerID)
+
             List {
                 ForEach(drawing.layers.reversed()) { layer in
                     row(layer, active: layer.id == drawing.activeLayerID)
@@ -23,30 +26,27 @@ struct LayersView: View {
             .listStyle(.plain)
 
             Divider()
-            HStack {
-                Button("Add Layer", systemImage: "plus") { model.editor.addLayer() }
-                Button("Duplicate Layer", systemImage: "plus.square.on.square") {
-                    model.editor.duplicateLayer(drawing.activeLayerID)
+            // Both belong to the selected layer.
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Blend Mode")
+                    Spacer()
+                    Picker("Blend Mode", selection: Binding(
+                        get: { drawing.activeLayer.blendMode },
+                        set: { model.editor.setLayer(drawing.activeLayerID, blendMode: $0) })) {
+                        ForEach(InkBlendMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                Button("Move Selection Here", systemImage: "arrow.down.to.line") {
-                    model.editor.moveSelection(toLayer: drawing.activeLayerID)
+                ValueSlider(title: "Opacity", value: drawing.activeLayer.opacity * 100, range: 0...100,
+                            onEditing: { model.setInteracting($0, name: "Layer Opacity") }) {
+                    model.editor.setLayer(drawing.activeLayerID, opacity: $0 / 100)
                 }
-                .disabled(model.observe { $0.selection.isEmpty })
-                Spacer()
-                Button("Delete Layer", systemImage: "trash", role: .destructive) {
-                    model.editor.deleteLayer(drawing.activeLayerID)
-                }
-                .disabled(drawing.layers.count < 2)
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .padding(10)
-
-            ValueSlider(title: "Layer Opacity", value: drawing.activeLayer.opacity * 100, range: 0...100,
-                        onEditing: { model.setInteracting($0, name: "Layer Opacity") }) {
-                model.editor.setLayer(drawing.activeLayerID, opacity: $0 / 100)
-            }
-            .padding([.horizontal, .bottom], 10)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
         .alert("Rename Layer", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $name)
@@ -57,41 +57,108 @@ struct LayersView: View {
         }
     }
 
+    private func header(activeID: LayerID) -> some View {
+        HStack(spacing: 4) {
+            Text("Layers").font(.headline)
+            Spacer()
+            if model.observe({ !$0.selection.isEmpty }) {
+                Button("Move Selection Here", systemImage: "arrow.down.to.line") {
+                    model.editor.moveSelection(toLayer: activeID)
+                }
+                .help("Move Selection Here")
+            }
+            Button("Add Layer", systemImage: "plus") { model.editor.addLayer() }
+                .help("Add Layer")
+        }
+        .labelStyle(BarIconLabel())
+        .buttonStyle(.borderless)
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    /// Visibility stays on the row; the rest is a swipe or a long press away.
     private func row(_ layer: InkLayer, active: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
+            LayerThumbnail(layer: layer, model: model)
+            Text(verbatim: layer.name)
+                .lineLimit(1)
+                .foregroundStyle(layer.visible ? .primary : .secondary)
+            // The colour this layer's selections are outlined in.
+            Circle().fill(layer.highlightColor.color).frame(width: 7, height: 7)
+            Spacer()
+            if layer.locked {
+                Button { toggleLock(layer) } label: {
+                    Image(systemName: "lock.fill").frame(width: 32, height: 32)
+                }
+                .accessibilityLabel(Text("Unlock layer"))
+            }
             Button {
                 model.editor.setLayer(layer.id, visible: !layer.visible)
             } label: {
-                Image(systemName: layer.visible ? "eye" : "eye.slash").frame(width: 22)
+                Image(systemName: layer.visible ? "eye" : "eye.slash").frame(width: 32, height: 32)
             }
             .accessibilityLabel(layer.visible ? Text("Hide layer") : Text("Show layer"))
-            Button {
-                model.editor.setLayer(layer.id, locked: !layer.locked)
-            } label: {
-                Image(systemName: layer.locked ? "lock.fill" : "lock.open").frame(width: 22)
-            }
-            .accessibilityLabel(layer.locked ? Text("Unlock layer") : Text("Lock layer"))
-            Circle().fill(layer.highlightColor.color).frame(width: 9, height: 9)
-            LayerThumbnail(layer: layer, model: model)
-            Text(verbatim: layer.name).lineLimit(1)
-            Spacer()
-            Text(verbatim: "\(layer.elements.count)").foregroundStyle(.secondary).monospacedDigit()
         }
         .buttonStyle(.borderless)
-        .contentShape(Rectangle())
+        .tint(.secondary)
+        // The pill is part of the row itself, not of the cell behind it, so
+        // that pressing and swiping pick up the pill and nothing around it.
+        .padding(.vertical, 6)
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .background {
+            if active { Capsule().fill(Color.accentColor.opacity(0.14)) }
+        }
+        .contentShape(Capsule())
+        .pickedUpAsPill()
         .onTapGesture { model.editor.activateLayer(layer.id) }
-        .listRowBackground(active ? Color.accentColor.opacity(0.18) : Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+        .listRowBackground(Color.clear)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(active ? .isSelected : [])
-        .contextMenu {
-            Button("Rename…") {
-                name = layer.name
-                renaming = layer.id
-            }
-            Button("Duplicate") { model.editor.duplicateLayer(layer.id) }
-            Button("Delete", role: .destructive) { model.editor.deleteLayer(layer.id) }
-                .disabled(!model.editor.canDeleteLayer)
+        .swipeActions(edge: .trailing) {
+            // Neutral but for the one that destroys.
+            if model.editor.canDeleteLayer { deleteButton(layer).labelStyle(.titleOnly).tint(.red) }
+            duplicateButton(layer).labelStyle(.titleOnly).tint(.gray)
         }
+        .swipeActions(edge: .leading) {
+            lockButton(layer).labelStyle(.titleOnly).tint(.gray)
+            renameButton(layer).labelStyle(.titleOnly).tint(.gray)
+        }
+        .contextMenu {
+            renameButton(layer)
+            lockButton(layer)
+            duplicateButton(layer)
+            // The row's grey tint would otherwise reach into the menu.
+            deleteButton(layer).tint(.red).disabled(!model.editor.canDeleteLayer)
+        }
+    }
+
+    private func renameButton(_ layer: InkLayer) -> some View {
+        Button("Rename", systemImage: "pencil") {
+            name = layer.name
+            renaming = layer.id
+        }
+    }
+
+    private func lockButton(_ layer: InkLayer) -> some View {
+        Button(layer.locked ? "Unlock" : "Lock",
+               systemImage: layer.locked ? "lock.open" : "lock") { toggleLock(layer) }
+    }
+
+    private func duplicateButton(_ layer: InkLayer) -> some View {
+        Button("Duplicate", systemImage: "plus.square.on.square") { model.editor.duplicateLayer(layer.id) }
+    }
+
+    private func deleteButton(_ layer: InkLayer) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) { model.editor.deleteLayer(layer.id) }
+    }
+
+    private func toggleLock(_ layer: InkLayer) {
+        model.editor.setLayer(layer.id, locked: !layer.locked)
     }
 
     /// The list shows layers reversed, so translate its indices.
@@ -102,7 +169,32 @@ struct LayersView: View {
     }
 }
 
+/// An icon with room around it to be hit.
+private struct BarIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.icon
+            #if os(iOS)
+            .font(.title3)
+            .frame(width: 44, height: 40)
+            #else
+            .frame(width: 24, height: 22)
+            #endif
+            .contentShape(Rectangle())
+    }
+}
+
 /// A small picture of one layer's contents on the page.
+private extension View {
+    /// The preview lifted by a long press is the same pill as the row.
+    @ViewBuilder func pickedUpAsPill() -> some View {
+        #if os(iOS)
+        contentShape([.contextMenuPreview, .dragPreview], Capsule())
+        #else
+        self
+        #endif
+    }
+}
+
 private struct LayerThumbnail: View {
     let layer: InkLayer
     let model: EditorModel
@@ -117,6 +209,8 @@ private struct LayerThumbnail: View {
                 Color.white.aspectRatio(size.width / max(1, size.height), contentMode: .fit)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.quaternary) }
         .frame(width: 40, height: 32)
         .accessibilityHidden(true)
         // Restarting cancels the sleep, so a drag renders once, at its end.
@@ -128,6 +222,7 @@ private struct LayerThumbnail: View {
             var only = layer
             only.visible = true
             only.opacity = 1
+            only.blendMode = .normal
             drawing.layers = [only]
             image = await Self.render(drawing)
         }

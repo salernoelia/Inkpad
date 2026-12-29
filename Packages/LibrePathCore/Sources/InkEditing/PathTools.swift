@@ -186,38 +186,56 @@ extension Editor {
         }
         guard pieces != [contour] else { return }
         let before = snapshot
+        guard cut(pick.leaf, contour: c, into: pieces) else { return }
+        commit("Cut Path", from: before)
+    }
 
+    func splitAtAnchor() {
+        guard selection.nodes.count == 1, let ref = selection.nodes.first,
+              let element = drawing.find(ref.element) else { return }
+        let pieces = element.contours[ref.contour].splitting(atNode: ref.node)
+        guard pieces != [element.contours[ref.contour]] else { return }
+        let before = snapshot
+        guard cut(ref.element, contour: ref.contour, into: pieces) else { return }
+        selection.nodes = []
+        commit("Split Path", from: before)
+    }
+
+    /// Replaces contour `c` of the element `id` with the parts it was cut into.
+    private func cut(_ id: ElementID, contour c: Int, into pieces: [PathData]) -> Bool {
+        guard let element = drawing.find(id) else { return false }
         switch element.content {
         case .path(_, let style):
-            guard let position = drawing.locate(pick.leaf)?.position else { return }
+            guard let position = drawing.locate(id)?.position else { return false }
             var first = element
             first.content = .path(pieces[0], style)
             if pieces.count == 1 {
-                drawing.modify(pick.leaf) { $0 = first }
-                selection = Selection(elements: [pick.leaf])
+                drawing.modify(id) { $0 = first }
+                selection = Selection(elements: [id])
             } else {
                 var rest = first
                 var restStyle = style.appearance
                 restStyle.masked = nil
                 rest.content = .path(pieces[1], restStyle)
                 rest = drawing.assigningNewIDs(to: rest)
-                if drawing[position].id == pick.leaf {
-                    drawing.modify(pick.leaf) { $0 = first }
+                if drawing[position].id == id {
+                    drawing.modify(id) { $0 = first }
                     drawing.layers[position.layer].elements.insert(rest, at: position.index + 1)
                 } else {
-                    drawing.insert(rest, after: pick.leaf)
-                    drawing.modify(pick.leaf) { $0 = first }
+                    drawing.insert(rest, after: id)
+                    drawing.modify(id) { $0 = first }
                 }
                 selection = Selection(elements: [first.id, rest.id])
             }
         case .compoundPath:
+            var contours = element.contours
             contours.replaceSubrange(c...c, with: pieces)
-            drawing.modify(pick.leaf) { $0.setContours(contours) }
-            selection = Selection(elements: [pick.leaf])
+            drawing.modify(id) { $0.setContours(contours) }
+            selection = Selection(elements: [id])
         default:
-            return
+            return false
         }
-        commit("Cut Path", from: before)
+        return true
     }
 
     // MARK: Eraser

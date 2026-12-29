@@ -25,14 +25,19 @@ extension ToolKind {
         }
     }
 
-    var symbol: String {
+    /// SF Symbols has no pen nib, so the pen tool brings its own.
+    var icon: Image {
+        self == .pen ? Image(symbol) : Image(systemName: symbol)
+    }
+
+    private var symbol: String {
         switch self {
         case .select: "cursorarrow"
         case .groupSelect: "cursorarrow.and.square.on.square.dashed"
-        case .pen: "pencil.tip"
+        case .pen: "tool.nib"
         case .addAnchor: "plus.circle"
         case .scissors: "scissors"
-        case .freehand: "scribble"
+        case .freehand: "pencil.tip"
         case .closedFreehand: "lasso"
         case .eraser: "eraser"
         case .rectangle: "rectangle"
@@ -71,8 +76,9 @@ extension ToolKind {
     /// Tools that share one button.
     static let groups: [[ToolKind]] = [
         [.select, .groupSelect],
-        [.pen, .addAnchor, .scissors],
+        [.pen, .addAnchor],
         [.freehand, .closedFreehand],
+        [.scissors],
         [.eraser],
         [.rectangle, .oval, .line, .polygon, .star, .spiral],
         [.text],

@@ -51,6 +51,8 @@ public struct DrawingArchive: Hashable, Sendable {
         var visible: Bool
         var locked: Bool
         var opacity: Double
+        /// Left out when normal, so older files and readers are unaffected.
+        var blendMode: InkBlendMode?
         var highlightColor: InkColor
         var elements: [ElementRecord]
     }
@@ -75,7 +77,9 @@ public struct DrawingArchive: Hashable, Sendable {
                 let records = try ElementRecords.flatten(layer.elements)
                 referenced.formUnion(records.compactMap(\.image))
                 return LayerRecord(id: layer.id, name: layer.name, visible: layer.visible, locked: layer.locked,
-                                   opacity: layer.opacity, highlightColor: layer.highlightColor, elements: records)
+                                   opacity: layer.opacity,
+                                   blendMode: layer.blendMode == .normal ? nil : layer.blendMode,
+                                   highlightColor: layer.highlightColor, elements: records)
             }
             var images: [ImageRecord] = []
             for id in referenced.sorted(by: { $0.sha256 < $1.sha256 }) {
@@ -156,6 +160,7 @@ public struct DrawingArchive: Hashable, Sendable {
             layers = try document.layers.map {
                 InkLayer(id: $0.id, name: $0.name, visible: $0.visible, locked: $0.locked,
                          opacity: min(1, max(0, ModelSanitizer.number($0.opacity, fallback: 1))),
+                         blendMode: $0.blendMode ?? .normal,
                          highlightColor: ModelSanitizer.color($0.highlightColor),
                          elements: try ElementRecords.build($0.elements))
             }

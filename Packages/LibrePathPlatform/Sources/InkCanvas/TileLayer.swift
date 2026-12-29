@@ -19,6 +19,9 @@ final class TileGrid {
         var version = 0
         var renderedVersion = -1
         var requestedVersion = -1
+        /// Drawn, and waiting for the rest before it is shown.
+        var held: (image: CGImage?, version: Int)?
+        var readyVersion: Int { held?.version ?? renderedVersion }
     }
 
     let root = CALayer()
@@ -38,10 +41,19 @@ final class TileGrid {
     /// Small updates are drawn immediately so that nothing flickers.
     var synchronousLimit = 12
     var snapshot: RenderSnapshot?
+    private var onReady: (() -> Void)?
+
+    /// Changes to the grid must never fade: a fade reads as a flicker.
+    private static let still: [String: any CAAction] = [
+        "contents": NSNull(), "sublayers": NSNull(), "onOrderIn": NSNull(), "onOrderOut": NSNull(),
+        "position": NSNull(), "bounds": NSNull(),
+    ]
 
     init() {
         root.addSublayer(backdrop)
         root.addSublayer(front)
+        backdrop.actions = Self.still
+        front.actions = Self.still
     }
 
     var tileSpan: Double { Self.tilePixels / pixelScale }
@@ -52,12 +64,24 @@ final class TileGrid {
 
     var tileCount: Int { tiles.count }
     var isUpToDate: Bool { tiles.values.allSatisfy { $0.renderedVersion == $0.version } }
+    var isHolding: Bool { onReady != nil }
+
+    /// Shows the next changes all together, then runs `ready` in the same
+    /// frame. Used to swap a dragged object in and out of the tiles.
+    func holdUntilReady(_ ready: @escaping () -> Void) {
+        onReady = ready
+    }
 
     /// Switches resolution, keeping the old tiles on screen meanwhile.
     func setPixelScale(_ scale: Double) {
         guard scale != pixelScale, scale > 0 else { return }
-        if isUpToDate, !tiles.isEmpty {
-            backdrop.sublayers = tiles.values.map(\.layer)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        // Whatever is on screen stays there, even from a level left half done.
+        let shown = tiles.values.map(\.layer).filter { $0.contents != nil }
+        if !shown.isEmpty {
+            backdrop.sublayers = (backdrop.sublayers ?? []) + shown
         }
         front.sublayers = nil
         tiles = [:]
@@ -70,13 +94,19 @@ final class TileGrid {
         for (key, tile) in tiles where dirty.map({ $0.intersects(rect(key)) }) ?? true {
             tile.version += 1
         }
-        // Old resolution tiles would show stale content.
-        backdrop.sublayers = nil
     }
 
     /// Creates and renders what is needed to cover `visible`.
     func update(visible: Rect?) {
         guard pixelScale > 0, snapshot != nil else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        if let visible {
+            for layer in backdrop.sublayers ?? [] where !layer.frame.intersects(visible.cgRect) {
+                layer.removeFromSuperlayer()
+            }
+        }
         var wanted: Set<Key> = []
         if let visible, visible.width > 0, visible.height > 0 {
             let columns = Int((visible.minX / tileSpan).rounded(.down))...Int((visible.maxX / tileSpan).rounded(.down))
@@ -101,7 +131,7 @@ final class TileGrid {
                 tile = Tile()
                 tile.layer.frame = rect(key).cgRect
                 tile.layer.magnificationFilter = .linear
-                tile.layer.actions = ["contents": NSNull()]
+                tile.layer.actions = Self.still
                 // Neighbouring tiles must meet exactly: softened edges let the
                 // page show through as a hairline.
                 tile.layer.edgeAntialiasingMask = []
@@ -113,7 +143,7 @@ final class TileGrid {
             }
         }
         render(pending)
-        dropBackdropIfComplete()
+        showIfComplete()
     }
 
     private func render(_ pending: [(Key, Tile)]) {
@@ -145,13 +175,39 @@ final class TileGrid {
         guard generation == self.generation, let tile = tiles[key], version >= tile.renderedVersion else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        tile.layer.contents = image
-        tile.renderedVersion = version
-        dropBackdropIfComplete()
+        // Over an old level a tile would paint translucent objects twice, so
+        // it waits until that level can be taken away.
+        if isHolding || isCovered(key) {
+            tile.held = (image, version)
+        } else {
+            tile.layer.contents = image
+            tile.renderedVersion = version
+        }
+        showIfComplete()
         CATransaction.commit()
     }
 
-    private func dropBackdropIfComplete() {
-        if backdrop.sublayers != nil, isUpToDate { backdrop.sublayers = nil }
+    private func isCovered(_ key: Key) -> Bool {
+        let area = rect(key).cgRect.insetBy(dx: 0.01, dy: 0.01)
+        return backdrop.sublayers?.contains { $0.frame.intersects(area) } ?? false
+    }
+
+    /// Once every tile is drawn, shows the held ones and drops the old level.
+    private func showIfComplete() {
+        guard !tiles.isEmpty || onReady != nil,
+              tiles.values.allSatisfy({ $0.readyVersion == $0.version }) else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        for tile in tiles.values {
+            guard let held = tile.held else { continue }
+            tile.layer.contents = held.image
+            tile.renderedVersion = held.version
+            tile.held = nil
+        }
+        backdrop.sublayers = nil
+        let ready = onReady
+        onReady = nil
+        ready?()
     }
 }

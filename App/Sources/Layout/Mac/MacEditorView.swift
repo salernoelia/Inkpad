@@ -90,16 +90,16 @@ private struct MacToolButton: View {
         let shown = selected ? model.tool : chosen ?? group[0]
         Group {
             if group.count == 1 {
-                Button { model.tool = shown } label: { Image(systemName: shown.symbol) }
+                Button { model.tool = shown } label: { shown.icon }
             } else {
                 Menu {
                     ForEach(group, id: \.self) { tool in
                         Button { model.tool = tool } label: {
-                            Label { Text(tool.title) } icon: { Image(systemName: tool.symbol) }
+                            Label { Text(tool.title) } icon: { tool.icon }
                         }
                     }
                 } label: {
-                    Image(systemName: shown.symbol)
+                    shown.icon
                 } primaryAction: {
                     model.tool = shown
                 }
