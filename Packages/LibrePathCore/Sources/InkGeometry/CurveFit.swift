@@ -18,6 +18,14 @@ public enum CurveFit {
         return result
     }
 
+    /// The same with given directions at the ends, both pointing into the curve.
+    static func segments(for points: [Vec2], error: Double, startTangent: Vec2, endTangent: Vec2) -> [BezierSegment] {
+        guard points.count > 1 else { return [] }
+        var result: [BezierSegment] = []
+        fit(points[...], startTangent, endTangent, max(error, 1e-4), &result, depth: 0)
+        return result
+    }
+
     /// The one cubic that leaves the first point along `startTangent` and arrives from `endTangent`,
     /// or nil when no such curve stays within `error` of every point. Both tangents point into the curve.
     static func segment(for points: ArraySlice<Vec2>, error: Double, startTangent: Vec2, endTangent: Vec2) -> BezierSegment? {
