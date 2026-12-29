@@ -197,7 +197,8 @@ struct ToolOptionsBar: View {
     /// What is `pinned` stays in reach.
     private func fitted(@ViewBuilder _ content: () -> some View,
                         @ViewBuilder pinned: () -> some View = { EmptyView() }) -> some View {
-        let row = HStack(spacing: 8) { content() }
+        // Never squeezed, which would break words in two: it fits or it scrolls.
+        let row = HStack(spacing: 8) { content() }.lineLimit(1).fixedSize()
         return HStack(spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 row
@@ -640,7 +641,7 @@ struct CountControl: View {
             }
             Button("Fewer", systemImage: "minus") { set(value - 1) }
                 .disabled(value <= range.lowerBound)
-            Text(verbatim: label).monospacedDigit().frame(minWidth: 30)
+            Text(verbatim: label).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 30)
             Button("More", systemImage: "plus") { set(value + 1) }
                 .disabled(value >= range.upperBound)
         }

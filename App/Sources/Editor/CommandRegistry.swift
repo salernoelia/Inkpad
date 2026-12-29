@@ -126,7 +126,7 @@ enum CommandRegistry {
         case .deleteAnchors: AppCommand(action, "Delete Points", "minus.circle")
         case .selectAllAnchors: AppCommand(action, "Select All Points", "circle.grid.2x2")
         case .simplify: AppCommand(action, "Simplify Path", "scribble.variable")
-        case .traceImage: AppCommand(action, "Trace Image", "photo.on.rectangle.angled")
+        case .traceImage: AppCommand(action, "Trace Image", "pencil.and.outline")
         case .addAnchors: AppCommand(action, "Subdivide", "plus.circle")
         case .join: AppCommand(action, "Join Paths", "link", shortcut: keys("j"))
         case .reverse: AppCommand(action, "Reverse Path", "arrow.left.arrow.right")

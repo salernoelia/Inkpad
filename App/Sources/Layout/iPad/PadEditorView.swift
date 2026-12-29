@@ -13,6 +13,8 @@ struct PadEditorView: View {
     @AppStorage("toolRailTrailing") private var railTrailing = false
     @State private var showLayers = false
     @State private var railWidth: CGFloat = 56
+    /// Whether the tools reach down to the bar along the bottom, as on a low screen.
+    @State private var railIsLow = false
     @State private var bottomHeight: CGFloat = 0
     /// How far down the layers reach.
     @State private var layersBottom: CGFloat = 0
@@ -37,6 +39,9 @@ struct PadEditorView: View {
                     GeometryReader { space in
                         ToolRail(model: model, trailing: $railTrailing, room: space.size.height)
                             .onGeometryChange(for: CGFloat.self, of: \.size.width) { railWidth = $0 }
+                            .onGeometryChange(for: Bool.self) { rail in
+                                (space.size.height - rail.size.height) / 2 < 72
+                            } action: { railIsLow = $0 }
                             .frame(maxWidth: .infinity, maxHeight: .infinity,
                                    alignment: railTrailing ? .trailing : .leading)
                     }
@@ -71,6 +76,7 @@ struct PadEditorView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.leading, ruler)
+                .padding(railTrailing ? .trailing : .leading, railIsLow && !compact ? railWidth + 12 : 0)
                 .padding(.bottom, compact ? 4 : 12)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { bottomHeight = $0 }
             }

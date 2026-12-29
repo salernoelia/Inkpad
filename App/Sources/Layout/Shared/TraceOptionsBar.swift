@@ -74,7 +74,7 @@ extension TracePreset {
 
     var symbol: String {
         switch self {
-        case .automatic: "wand.and.sparkles"
+        case .automatic: "a.circle"
         case .logo: "seal"
         case .sketch: "pencil.and.scribble"
         case .photo: "photo"
@@ -130,38 +130,39 @@ struct TraceOptionsBar: View {
         .accessibilityValue(preset.map { Text($0.title) } ?? Text("Custom"))
     }
 
-    /// The colours found and how much there is to edit, or that there is nothing.
-    @ViewBuilder private var outcome: some View {
-        HStack(spacing: 8) {
-            if let result = session.result {
-                HStack(spacing: -5) {
-                    ForEach(Array(result.layers.enumerated()), id: \.offset) { _, layer in
-                        Circle()
-                            .fill(Color(red: layer.color.red, green: layer.color.green, blue: layer.color.blue))
-                            .strokeBorder(.background, lineWidth: 1.5)
-                            .frame(width: 18, height: 18)
-                    }
+    /// How much there is to edit, or that there is nothing. The colours are there to see on the canvas.
+    private var outcome: some View {
+        HStack(spacing: 6) {
+            ZStack {
+                if session.isBusy || model.isFinishingTrace {
+                    ProgressView().controlSize(.small)
+                } else if session.isHeavy {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                } else if session.result != nil {
+                    Image(systemName: "smallcircle.filled.circle")
                 }
-                .accessibilityHidden(true)
-                HStack(spacing: 4) {
-                    if session.isHeavy {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                            .accessibilityLabel(Text("Many anchors; editing may be slow"))
-                    }
-                    Text("\(result.anchorCount) anchors")
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(result.anchorCount)))
-                }
-                .foregroundStyle(.secondary)
-            } else if !session.isBusy {
-                Text("Nothing to trace").foregroundStyle(.secondary)
             }
-            ProgressView().controlSize(.small)
-                .opacity(session.isBusy || model.isFinishingTrace ? 1 : 0)
-                .accessibilityHidden(!session.isBusy)
+            // The same size for each, so that the bar does not jump.
+            .frame(width: 20, height: 20)
+            if let result = session.result {
+                Text(result.anchorCount, format: .number)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(result.anchorCount)))
+            } else if !session.isBusy {
+                Text("Nothing to trace")
+            }
         }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
         .fixedSize()
+        .padding(.horizontal, 4)
         .animation(.snappy(duration: 0.2), value: session.result?.anchorCount)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(session.result.map { Text("\($0.anchorCount) anchors") } ?? Text("Nothing to trace"))
+        .accessibilityValue(session.isHeavy ? Text("Many anchors; editing may be slow") : Text(verbatim: ""))
+        .help(session.isHeavy ? Text("Many anchors; editing may be slow")
+              : session.result.map { Text("\($0.anchorCount) anchors") } ?? Text(verbatim: ""))
     }
 
     private func change(_ body: (inout TraceOptions) -> Void) {
