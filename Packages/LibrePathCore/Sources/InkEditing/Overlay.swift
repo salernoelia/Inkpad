@@ -164,7 +164,9 @@ extension Editor {
     }
 
     private func appendKeyTile(color: InkColor, to result: inout [OverlayPrimitive]) {
-        guard !tool.replicates, let key = keyTile else { return }
+        guard !tool.replicates else { return }
+        if let grip = brushGrip() { result.append(.puck(grip.point)) }
+        guard let key = keyTile else { return }
         // One tint for the tile and its grips, apart from the layer's colour.
         result.append(.quad(key.corners, InkColor(red: 0.176, green: 0.373, blue: 0.937)))
         for item in tileHandles(key) {

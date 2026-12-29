@@ -310,7 +310,10 @@ extension Style {
         result.fillTransform = fillTransform?.applying(t)
         result.masked = masked?.map { $0.transformed(t) }
         // In a mirror, left becomes right.
-        if t.determinant < 0, let profile = stroke?.profile { result.stroke?.profile = profile.mirrored }
+        if t.determinant < 0, let stroke {
+            result.stroke?.profile = stroke.profile?.mirrored
+            result.stroke?.brush?.flips.toggle()
+        }
         return result
     }
 }

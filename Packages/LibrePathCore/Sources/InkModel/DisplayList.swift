@@ -76,6 +76,8 @@ public struct DisplayListBuilder: Sendable {
             return
         }
 
+        let brushed = geometry.brushed(element)
+
         // A single paint operation can take alpha, blend and shadow directly;
         // anything that paints more than once needs to composite as a unit.
         let needsState = element.opacity != 1 || element.shadow != nil || element.blendMode != .normal
@@ -85,7 +87,7 @@ public struct DisplayListBuilder: Sendable {
             guard style.paintsAnything else { return }
             isolated = style.masked != nil || (style.fill != nil && style.visibleStroke != nil)
                 || (style.fill?.gradient != nil && element.shadow != nil)
-                || (style.fill?.pattern != nil && needsState)
+                || ((style.fill?.pattern != nil || brushed != nil) && needsState)
         case .image:
             isolated = false
         case .group, .replica:
@@ -98,9 +100,9 @@ public struct DisplayListBuilder: Sendable {
 
         switch element.content {
         case .path(let path, let style):
-            appendShape(fill: [path], stroke: [path], clip: [path], style: style, to: &list)
+            appendShape(fill: [path], stroke: [path], clip: [path], style: style, brushed: brushed, to: &list)
         case .compoundPath(let paths, let style):
-            appendShape(fill: paths, stroke: paths, clip: paths, style: style, to: &list)
+            appendShape(fill: paths, stroke: paths, clip: paths, style: style, brushed: brushed, to: &list)
         case .text(let box, let style):
             let contours = geometry.textEngine.layout(box).contours
             appendShape(fill: contours, stroke: contours, clip: contours, style: style, glyphs: true, to: &list)
@@ -119,7 +121,7 @@ public struct DisplayListBuilder: Sendable {
     }
 
     private func appendShape(fill: [PathData], stroke: [PathData], clip: [PathData], style: Style,
-                             glyphs: Bool = false, to list: inout DisplayList) {
+                             glyphs: Bool = false, brushed: BrushedStroke? = nil, to list: inout DisplayList) {
         // Glyph outlines are always filled with the non-zero rule.
         let rule = glyphs ? FillRule.nonZero : style.fillRule
         if let paint = style.fill, !fill.isEmpty {
@@ -135,7 +137,12 @@ public struct DisplayListBuilder: Sendable {
             list.ops.append(.popClip)
         }
         if let line = style.visibleStroke, !stroke.isEmpty {
-            if line.profile != nil, !glyphs {
+            if let brushed, let brush = line.brush {
+                // Tiles never use the pattern they belong to.
+                var inner = self
+                inner.geometry.patterns[brush.pattern] = nil
+                for tile in brushed.elements { inner.append(tile, to: &list) }
+            } else if line.profile != nil, !glyphs {
                 let pieces = StrokeCache.shared.pieces(of: stroke, line, tolerance: geometry.tolerance)
                 if !pieces.isEmpty { list.ops.append(.fill(pieces, .color(line.color), nil, .nonZero)) }
             } else if line.hasArrow, !glyphs {

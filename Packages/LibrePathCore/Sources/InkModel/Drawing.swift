@@ -243,14 +243,28 @@ public struct Drawing: Hashable, Sendable {
     public mutating func assigningNewIDs(to element: Element) -> Element {
         var result = element
         result.id = makeElementID()
-        if let children = result.children {
-            result.setChildren(children.map { assigningNewIDs(to: $0) })
-        }
-        if var style = result.style, let masked = style.masked {
-            style.masked = masked.map { assigningNewIDs(to: $0) }
-            result.style = style
-        }
+        // Groups nest deeply, so the way down is kept free of large frames.
+        if let children = element.children { replaceChildren(of: &result, with: newIDs(children)) }
+        if let masked = Self.masked(of: element) { replaceMasked(of: &result, with: newIDs(masked)) }
         return result
+    }
+
+    private mutating func newIDs(_ elements: [Element]) -> [Element] {
+        var result = elements
+        for i in result.indices { renew(&result[i]) }
+        return result
+    }
+
+    @inline(never) private mutating func renew(_ element: inout Element) { element = assigningNewIDs(to: element) }
+
+    @inline(never) private func replaceChildren(of element: inout Element, with children: [Element]) {
+        element.setChildren(children)
+    }
+
+    @inline(never) private static func masked(of element: Element) -> [Element]? { element.style?.masked }
+
+    @inline(never) private func replaceMasked(of element: inout Element, with masked: [Element]) {
+        element.style?.masked = masked
     }
 
     public static func highlightColor(at index: Int) -> InkColor {

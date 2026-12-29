@@ -87,9 +87,12 @@ public struct LineStyle: Hashable, Sendable, Codable {
     public var endArrow: ArrowheadKind?
     /// How the width changes along the path. Such a stroke has round joins and neither dashes nor arrows.
     public var profile: WidthProfile?
+    /// Tiles along the path in place of the colour, again without dashes and arrows.
+    @OutOfLine public var brush: PathBrush?
 
     public init(width: Double = 1, cap: LineCap = .butt, join: LineJoin = .round, color: InkColor = .black,
-                dash: [Double] = [], startArrow: ArrowheadKind? = nil, endArrow: ArrowheadKind? = nil, profile: WidthProfile? = nil) {
+                dash: [Double] = [], startArrow: ArrowheadKind? = nil, endArrow: ArrowheadKind? = nil, profile: WidthProfile? = nil,
+                brush: PathBrush? = nil) {
         self.width = width
         self.cap = cap
         self.join = join
@@ -98,6 +101,7 @@ public struct LineStyle: Hashable, Sendable, Codable {
         self.startArrow = startArrow
         self.endArrow = endArrow
         self.profile = profile
+        self.brush = brush
     }
 
     public static let miterLimit = 10.0
@@ -116,12 +120,13 @@ public struct LineStyle: Hashable, Sendable, Codable {
     public var plain: LineStyle {
         var copy = withoutArrows
         copy.profile = nil
+        copy.brush = nil
         return copy
     }
 
     /// What is painted: a changing width leaves no room for dashes and arrows, which are only remembered.
     public var painted: LineStyle {
-        guard profile != nil else { return self }
+        guard profile != nil || brush != nil else { return self }
         var copy = withoutArrows
         copy.dash = []
         copy.join = .round
@@ -237,6 +242,9 @@ public struct Style: Hashable, Sendable, Codable {
         guard let stroke, stroke.willRender else { return nil }
         return stroke.painted
     }
+
+    /// The patterns this style refers to.
+    public var patternIDs: [PatternID] { [fill?.pattern?.pattern, stroke?.brush?.pattern].compactMap(\.self) }
 
     public var paintsAnything: Bool { fill != nil || visibleStroke != nil || masked != nil }
 

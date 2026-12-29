@@ -535,7 +535,7 @@ extension Editor {
         edit("Expand") {
             var released = selection.elements
             for element in targets {
-                guard let plain = element.replicator != nil ? drawing.expanded(element) : expandedPattern(element)
+                guard let plain = element.replicator != nil ? drawing.expanded(element) : expandedPatterns(element)
                 else { continue }
                 let written = drawing.assigningNewIDs(to: plain)
                 drawing.modify(element.id) { $0 = written }

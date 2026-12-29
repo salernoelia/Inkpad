@@ -57,6 +57,16 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "0" : {
       "localizations" : {
         "de" : {
@@ -771,6 +781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Biegung"
+          }
+        }
+      }
+    },
+    "Bend tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kacheln biegen"
           }
         }
       }
@@ -3171,6 +3191,16 @@
         }
       }
     },
+    "Fit between corners" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischen Ecken einpassen"
+          }
+        }
+      }
+    },
     "Flag" : {
       "localizations" : {
         "de" : {
@@ -4296,6 +4326,16 @@
         }
       }
     },
+    "Keep shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Form behalten"
+          }
+        }
+      }
+    },
     "Keep the image" : {
       "localizations" : {
         "de" : {
@@ -5274,6 +5314,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画布方向"
+          }
+        }
+      }
+    },
+    "Other side up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Seite nach oben"
           }
         }
       }
@@ -7093,6 +7143,16 @@
         }
       }
     },
+    "Showing %lld of %lld tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Kacheln sichtbar"
+          }
+        }
+      }
+    },
     "Shuffle" : {
       "localizations" : {
         "de" : {
@@ -7981,6 +8041,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umdrehen"
+          }
+        }
+      }
+    },
+    "Turn with path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Pfad drehen"
           }
         }
       }

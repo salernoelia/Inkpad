@@ -470,14 +470,8 @@ struct SVGConverter {
            let saved = try? ArchiveJSON.decoder().decode(PatternFill.self, from: Data(json.utf8)),
            let tile = document.ids[String(link.dropFirst())] {
             var use = ModelSanitizer.pattern(saved)
-            if let id = tileCache[ObjectIdentifier(tile)] {
-                use.pattern = id
-            } else {
-                let width = tile["inkpad:width"].flatMap { Double($0) } ?? 0
-                let height = tile["inkpad:height"].flatMap { Double($0) } ?? 0
-                guard addTile(use.pattern, from: tile, name: tile["inkpad:tileName"] ?? "Pattern",
-                              size: Size2(width, height), in: context) else { return nil }
-            }
+            guard let id = savedTile(tile, as: use.pattern, in: context) else { return nil }
+            use.pattern = id
             return placed(use, own.concatenating(context.transform))
         }
 
@@ -512,6 +506,15 @@ struct SVGConverter {
         }
         return placed(PatternFill(pattern: id),
                       Transform.translation(origin).concatenating(own).concatenating(context.transform))
+    }
+
+    /// A tile written by LibrePath, under the name it has in this drawing.
+    private mutating func savedTile(_ tile: SVGNode, as id: PatternID, in context: SVGContext) -> PatternID? {
+        if let known = tileCache[ObjectIdentifier(tile)] { return known }
+        let width = tile["inkpad:width"].flatMap { Double($0) } ?? 0
+        let height = tile["inkpad:height"].flatMap { Double($0) } ?? 0
+        return addTile(id, from: tile, name: tile["inkpad:tileName"] ?? "Pattern", size: Size2(width, height),
+                       in: context) ? id : nil
     }
 
     private mutating func addTile(_ id: PatternID, from node: SVGNode, name: String, size: Size2,
@@ -895,7 +898,18 @@ struct SVGConverter {
             }
             stroke.width *= inner.scale
             stroke.dash = stroke.dash.map { $0 * inner.scale }
-            if inner.transform.determinant < 0 { stroke.profile = stroke.profile?.mirrored }
+            if inner.transform.determinant < 0 {
+                stroke.profile = stroke.profile?.mirrored
+                stroke.brush?.flips.toggle()
+            }
+            if let brush = stroke.brush {
+                let tile = group["inkpad:tile"].flatMap { document.ids[String($0.dropFirst())] }
+                if let id = tile.flatMap({ savedTile($0, as: brush.pattern, in: context) }) {
+                    stroke.brush?.pattern = id
+                } else {
+                    stroke.brush = nil
+                }
+            }
             return stroke
         }
         guard let line = group.children.first(where: { $0.name == "path" && $0["stroke"] != nil }),

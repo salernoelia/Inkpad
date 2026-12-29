@@ -125,7 +125,7 @@ extension Editor {
         case .desaturate, .invertColors:
             return selectionHasColor
         case .expand:
-            return selected.contains { $0.replicator != nil || $0.style?.fill?.pattern != nil }
+            return selected.contains { $0.replicator != nil || $0.style?.patternIDs.isEmpty == false }
         case .releaseCopies:
             return selected.contains { $0.replicator != nil }
         case .expandEffects, .copyEffects, .clearEffects:
@@ -266,10 +266,11 @@ extension Editor {
         var pending = elements
         while let element = pending.popLast() {
             element.forEachDescendant {
-                guard let id = $0.style?.fill?.pattern?.pattern, result[id] == nil,
-                      let tile = drawing.patterns[id] else { return }
-                result[id] = tile
-                pending += tile.elements
+                for id in $0.style?.patternIDs ?? [] where result[id] == nil {
+                    guard let tile = drawing.patterns[id] else { continue }
+                    result[id] = tile
+                    pending += tile.elements
+                }
             }
         }
         return result
@@ -676,6 +677,15 @@ extension Editor {
             var results: Set<ElementID> = []
             for element in members {
                 guard let style = element.style, let stroke = style.visibleStroke else { continue }
+                if let tiles = geometry.brushed(element) {
+                    let group = drawing.assigningNewIDs(to: ElementGeometry.replacingStroke(of: element, with: tiles.elements))
+                    drawing.modify(element.id) {
+                        $0 = group
+                        $0.id = element.id
+                    }
+                    results.insert(element.id)
+                    continue
+                }
                 let outline = booleanEngine.strokeArea(element.contours, stroke)
                 guard !outline.isEmpty else { continue }
                 var result = element

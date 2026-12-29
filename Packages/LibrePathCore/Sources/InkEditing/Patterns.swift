@@ -3,6 +3,8 @@ import InkGeometry
 import InkModel
 
 public enum TileHandle: Hashable, Sendable {
+    /// Moves the tiles along a path.
+    case brush
     case offset, scale, rotate, gapX, gapY
 }
 
@@ -53,6 +55,7 @@ private extension Element {
                 fill.pattern = other
                 style.fill = .pattern(fill)
             }
+            if style.stroke?.brush?.pattern == id { style.stroke?.brush?.pattern = other }
             result.style = style
         }
         if let children = result.children { result.setChildren(children.map { $0.replacingPattern(id, with: other) }) }
@@ -106,6 +109,7 @@ extension Editor {
             fill.pattern = copy
             defaults.fill = .pattern(fill)
         }
+        if defaults.stroke.brush?.pattern == id { defaults.stroke.brush?.pattern = copy }
         publishToolState()
         return copy
     }
@@ -127,6 +131,7 @@ extension Editor {
                     style.fill = grey
                     style.fillTransform = nil
                 }
+                if style.stroke?.brush?.pattern == id { style.stroke?.brush = nil }
                 style.masked = style.masked?.map(stripped)
                 result.style = style
             }
@@ -134,6 +139,7 @@ extension Editor {
             return result
         }
         if defaults.fill?.pattern?.pattern == id { defaults.fill = grey }
+        if defaults.stroke.brush?.pattern == id { defaults.stroke.brush = nil }
         edit("Delete Pattern") {
             drawing.patterns[id] = nil
             for l in drawing.layers.indices { drawing.layers[l].elements = drawing.layers[l].elements.map(stripped) }
@@ -143,8 +149,9 @@ extension Editor {
     /// Adds the ready-made tiles that `element` refers to.
     func adoptPatterns(of element: Element) {
         element.forEachDescendant {
-            guard let id = $0.style?.fill?.pattern?.pattern, drawing.patterns[id] == nil else { return }
-            drawing.patterns[id] = PatternTile.preset(id)
+            for id in $0.style?.patternIDs ?? [] where drawing.patterns[id] == nil {
+                drawing.patterns[id] = PatternTile.preset(id)
+            }
         }
     }
 
@@ -226,12 +233,14 @@ extension Editor {
     /// The element with its pattern moved by a drag of `handle`.
     func dragTile(_ handle: TileHandle, of element: Element, from start: Vec2, to point: Vec2,
                   constrain: Bool) -> Element {
+        if handle == .brush { return dragBrush(element, to: point) }
         guard let key = keyTile(of: element), var style = element.style,
               let inverse = key.placement.inverted() else { return element }
         var fill = key.fill
         var placement = key.placement
         let center = key.center
         switch handle {
+        case .brush: break
         case .offset:
             var delta = point - start
             if constrain { delta = delta.constrainedTo45Degrees }
@@ -269,6 +278,49 @@ extension Editor {
         var result = element
         result.style = style
         return result
+    }
+
+    // MARK: Tiles along a path
+
+    /// The one selected shape with tiles along its line.
+    private var brushedElement: (element: Element, brush: PathBrush, stroke: BrushedStroke)? {
+        let selection = displayedSelection
+        guard tileEdit == nil, selection.count == 1, let id = selection.elements.first,
+              let element = preview.replacements.values.lazy.compactMap({ $0.find(id) }).first ?? drawing.find(id),
+              element.effects == nil, let brush = element.style?.visibleStroke?.brush,
+              let stroke = geometry.brushed(element) else { return nil }
+        return (element, brush, stroke)
+    }
+
+    /// How many tiles the selected line shows and how many it would without a limit.
+    public var brushCount: (shown: Int, total: Int)? { brushedElement.map { ($0.stroke.shown, $0.stroke.total) } }
+
+    /// The middle of the first tile, by which all of them can be moved along.
+    func brushGrip() -> (element: ElementID, point: Vec2)? {
+        guard tool.isSelection, let (element, brush, stroke) = brushedElement, let path = element.contours.first,
+              case let measure = PathMeasure(path), measure.length > 0 else { return nil }
+        var distance = stroke.start + (0.5 + brush.offset) * stroke.step
+        if distance > measure.length { distance -= measure.length }
+        return measure.place(at: distance / measure.length).map { (element.id, $0.point) }
+    }
+
+    private func dragBrush(_ element: Element, to point: Vec2) -> Element {
+        guard let stroke = geometry.brushed(element), stroke.step > 0, var brush = element.style?.stroke?.brush,
+              let path = element.contours.first, let near = path.nearest(to: point) else { return element }
+        let measure = PathMeasure(path)
+        let distance = measure.share(segment: near.segment, t: near.t) * measure.length
+        let offset = (distance - stroke.start) / stroke.step - 0.5
+        brush.offset = offset - offset.rounded(.down)
+        var result = element
+        result.style?.stroke?.brush = brush
+        return result
+    }
+
+    /// Changes the tiles along the selected lines.
+    public func setBrush(_ change: (inout PathBrush) -> Void) {
+        guard var brush = brushedElement?.brush ?? defaults.stroke.brush else { return }
+        change(&brush)
+        apply(.strokeBrush(brush))
     }
 
     // MARK: Numeric settings
@@ -313,6 +365,14 @@ extension Editor {
 
     /// The most tiles one shape is written out as.
     private static var maximumExpandedTiles: Int { 2000 }
+
+    /// A path with its patterned fill and brush written out, or nothing when it has neither.
+    func expandedPatterns(_ element: Element) -> Element? {
+        let filled = expandedPattern(element)
+        let base = filled ?? element
+        guard let tiles = geometry.brushed(base) else { return filled }
+        return ElementGeometry.replacingStroke(of: base, with: tiles.elements)
+    }
 
     /// A patterned path as a mask over real copies of its tile, or nothing for
     /// other objects and patterns too fine to write out.
@@ -445,6 +505,8 @@ extension Editor {
                 style.fill = .color(InkColor(white: 0.7))
                 style.fillTransform = nil
             }
+            seen = []
+            if let id = style.stroke?.brush?.pattern, reaches(id, &seen) { style.stroke?.brush = nil }
             style.masked = style.masked?.map { withoutCycles($0, tile: tile) }
             result.style = style
         }

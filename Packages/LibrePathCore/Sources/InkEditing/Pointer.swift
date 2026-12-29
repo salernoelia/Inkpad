@@ -767,11 +767,12 @@ extension Editor {
         case .effect:
             // Stays a preview until the session ends.
             refreshEffectPreview()
-        case .tile(let id, _):
+        case .tile(let id, let handle):
             if g.moved {
                 applyPreview()
                 commit("Change Pattern", from: g.before)
-                if let fill = drawing.find(id)?.style?.fill { defaults.fill = fill }
+                let style = drawing.find(id)?.style
+                if handle == .brush { defaults.stroke.brush = style?.stroke?.brush } else if let fill = style?.fill { defaults.fill = fill }
             }
         case .tap:
             var press = event

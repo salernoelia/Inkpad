@@ -22,10 +22,11 @@ public struct ElementFragment: Hashable, Sendable {
         while let element = pending.popLast() {
             element.forEachDescendant {
                 if case .image(let id, _) = $0.content { images[id] = drawing.images[id] }
-                guard let id = $0.style?.fill?.pattern?.pattern, patterns[id] == nil,
-                      let tile = drawing.patterns[id] else { return }
-                patterns[id] = tile
-                pending += tile.elements
+                for id in $0.style?.patternIDs ?? [] where patterns[id] == nil {
+                    guard let tile = drawing.patterns[id] else { continue }
+                    patterns[id] = tile
+                    pending += tile.elements
+                }
             }
         }
         self.init(elements: elements, images: images, patterns: patterns)

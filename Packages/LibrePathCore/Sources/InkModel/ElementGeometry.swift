@@ -71,9 +71,10 @@ public struct ElementGeometry: Sendable {
         var result: Rect?
         switch element.content {
         case .path(let path, let style):
-            result = strokeBounds([path], style.visibleStroke)
+            result = brushed(element).map { Rect.union($0.bounds, path.bounds) } ?? strokeBounds([path], style.visibleStroke)
         case .compoundPath(let paths, let style):
-            result = strokeBounds(paths, style.visibleStroke)
+            result = brushed(element).map { Rect.union([$0.bounds] + paths.map(\.bounds)) }
+                ?? strokeBounds(paths, style.visibleStroke)
         case .text(let box, let style):
             let layout = textEngine.layout(box)
             result = Rect.union(layout.glyphBounds.map { glyphOutset($0, style.visibleStroke) }, bounds(of: element))

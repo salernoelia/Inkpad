@@ -5,7 +5,7 @@ import SwiftUI
 
 extension EditorModel {
     var showsToolOptions: Bool {
-        !tool.settings.isEmpty || observe { $0.replicaSession != nil || $0.keyTile != nil
+        !tool.settings.isEmpty || observe { $0.replicaSession != nil || $0.keyTile != nil || $0.brushCount != nil
             || $0.effectSession != nil || $0.sourceEdit != nil || $0.simplifySession != nil || $0.traceSession != nil
             || $0.tool == .shapeBuilder }
     }
@@ -141,6 +141,11 @@ struct ToolOptionsBar: View {
             }
         } else if let key = model.observe({ $0.keyTile }) {
             fitted { PatternOptions(model: model, fill: key.fill) }
+        } else if let brush = model.style.stroke.brush, model.observe({ $0.brushCount != nil }) {
+            fitted {
+                BrushShape(model: model, brush: brush)
+                BrushPlacing(model: model, brush: brush)
+            }
         } else {
             toolSettings
         }

@@ -56,6 +56,7 @@
 		E4A0816B7DA5904CC3AE6167 /* WidthProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74449D11204FABE7A3532E80 /* WidthProfiles.swift */; };
 		EDA98B2E6F5C3492C686B917 /* ToolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDB45773F43BB1F91330D4F /* ToolCatalog.swift */; };
 		EE512FA758933A74F8286F5C /* LibrePathThumbnails.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7DB81FE34CC3E0A225DA5914 /* LibrePathThumbnails.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F0DCC3BE4E1A7E3CE3F5ECD4 /* BrushOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */; };
 		F5F513D39F24FF8B8D072CE9 /* LayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEC9A65275E164E31D01906 /* LayersView.swift */; };
 		F6625D78137BF4B01B94BFA1 /* Each.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2366AED7E413E4CBBAECE699 /* Each.swift */; };
 		F77A82876FA7A439772C8B5C /* Space.inkpad in Resources */ = {isa = PBXBuildFile; fileRef = 4D0E98E621A0E9C62C3AC0E4 /* Space.inkpad */; };
@@ -109,6 +110,7 @@
 		0ECCB1A4139EDDD5AA7D3406 /* ToolOptionsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolOptionsBar.swift; sourceTree = "<group>"; };
 		0EEC9A65275E164E31D01906 /* LayersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayersView.swift; sourceTree = "<group>"; };
 		1209BEC488DEFB855C759548 /* FontLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontLibrary.swift; sourceTree = "<group>"; };
+		2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushOptions.swift; sourceTree = "<group>"; };
 		21C0969DFB58F759B6D1E13C /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
 		2366AED7E413E4CBBAECE699 /* Each.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Each.swift; sourceTree = "<group>"; };
 		2538F11A274558629C6BDADC /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 		5882A08704627CA14159CA05 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */,
 				A81245FC91D1F76EAE16A663 /* CanvasArea.swift */,
 				A3608C0E5937202F4A954228 /* CommandViews.swift */,
 				9741B8DEFF3C673938D39E18 /* EditorScreen.swift */,
@@ -566,6 +569,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F0DCC3BE4E1A7E3CE3F5ECD4 /* BrushOptions.swift in Sources */,
 				458EA17D2716336FBAFC0511 /* CanvasArea.swift in Sources */,
 				A9AAA537196DABB76391C473 /* ColorControls.swift in Sources */,
 				CD75E7E96B23B4E52064B56D /* CommandRegistry.swift in Sources */,

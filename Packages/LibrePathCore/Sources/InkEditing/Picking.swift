@@ -108,6 +108,9 @@ extension Editor {
 
     /// Anchors, handles and widgets of the current selection.
     func pickControl(at point: Vec2) -> Pick? {
+        if let grip = brushGrip(), grip.point.distance(to: point) <= Self.nodeTolerance / 2 / viewScale {
+            return Pick(element: drawing.topLevelID(of: grip.element) ?? grip.element, leaf: grip.element, part: .tile(.brush))
+        }
         if let key = keyTile, let element = drawing.find(key.element),
            let handle = pickTileHandle(at: point, of: element) {
             return Pick(element: drawing.topLevelID(of: element.id) ?? element.id, leaf: element.id, part: .tile(handle))

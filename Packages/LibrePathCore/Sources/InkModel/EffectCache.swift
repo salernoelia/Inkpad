@@ -51,7 +51,8 @@ public final class EffectCache: Sendable {
         func visit(_ element: Element) {
             element.children?.forEach(visit)
             element.style?.masked?.forEach(visit)
-            if let id = element.style?.fill?.pattern?.pattern, result[id] == nil, let tile = geometry.patterns[id] {
+            for id in element.style?.patternIDs ?? [] where result[id] == nil {
+                guard let tile = geometry.patterns[id] else { continue }
                 result[id] = tile
                 tile.elements.forEach(visit)
             }

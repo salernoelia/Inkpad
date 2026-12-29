@@ -13,6 +13,7 @@ public enum StyleChange: Hashable, Sendable {
     case startArrow(ArrowheadKind?)
     case endArrow(ArrowheadKind?)
     case strokeProfile(WidthProfile?)
+    case strokeBrush(PathBrush?)
     case opacity(Double)
     case blendMode(InkBlendMode)
     case shadowVisible(Bool)
@@ -28,7 +29,7 @@ public enum StyleChange: Hashable, Sendable {
         switch self {
         case .fill: "Change Fill"
         case .strokeVisible, .strokeColor, .strokeWidth, .strokeCap, .strokeJoin, .dash, .startArrow, .endArrow,
-             .strokeProfile:
+             .strokeProfile, .strokeBrush:
             "Change Stroke"
         case .opacity: "Change Opacity"
         case .blendMode: "Change Blend Mode"
@@ -114,6 +115,13 @@ extension Editor {
         return .default(for: bounds, centered: centered)
     }
 
+    /// On a hairline nobody could make out the tiles, so the first brush makes a line wide enough.
+    private func brushWidth(_ stroke: LineStyle, taking brush: PathBrush?) -> Double {
+        guard stroke.brush == nil, let brush, let tile = drawing.patterns[brush.pattern] ?? PatternTile.preset(brush.pattern)
+        else { return stroke.width }
+        return max(stroke.width, min(40, tile.size.height))
+    }
+
     /// Applies to the selection and remembers the value for new objects.
     public func apply(_ change: StyleChange) {
         if shapeBuilder?.touched == true {
@@ -127,9 +135,12 @@ extension Editor {
         }
         cancelGesture()
         edit(change.name) {
-            if case .fill(let fill) = change, let id = fill?.pattern?.pattern, drawing.patterns[id] == nil {
-                drawing.patterns[id] = PatternTile.preset(id)
+            let used: PatternID? = switch change {
+            case .fill(let fill): fill?.pattern?.pattern
+            case .strokeBrush(let brush): brush?.pattern
+            default: nil
             }
+            if let used, drawing.patterns[used] == nil { drawing.patterns[used] = PatternTile.preset(used) }
             for element in selectedElements {
                 // Work on a copy: placing gradients reads the drawing.
                 var updated = element
@@ -155,6 +166,10 @@ extension Editor {
         case .startArrow(let a): defaults.stroke.startArrow = a
         case .endArrow(let a): defaults.stroke.endArrow = a
         case .strokeProfile(let p): defaults.stroke.profile = p
+        case .strokeBrush(let b):
+            defaults.stroke.width = brushWidth(defaults.stroke, taking: b)
+            defaults.stroke.brush = b
+            if b != nil { defaults.strokeVisible = true }
         case .opacity(let o): defaults.opacity = o
         case .blendMode(let b): defaults.blendMode = b
         case .shadowVisible(let v): defaults.shadowVisible = v
@@ -253,6 +268,10 @@ extension Editor {
             style.stroke = stroke
         case .strokeProfile(let profile):
             stroke.profile = profile
+            style.stroke = stroke
+        case .strokeBrush(let brush):
+            stroke.width = brushWidth(stroke, taking: brush)
+            stroke.brush = brush
             style.stroke = stroke
         default:
             return

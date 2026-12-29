@@ -33,7 +33,11 @@ struct FillInspector: View {
             .labelsHidden()
 
             if kind == .pattern {
-                PatternPicker(model: model)
+                PatternPicker(model: model, current: fill?.pattern?.pattern) { id in
+                    var use = fill?.pattern ?? PatternFill(pattern: id)
+                    use.pattern = id
+                    model.apply(.fill(.pattern(use)))
+                }
             } else { switch fill {
             case .color(let color):
                 PaintColor(color: color, onEditing: { model.setInteracting($0, name: "Change Color") }) {
@@ -70,10 +74,11 @@ struct FillInspector: View {
 /// The tiles of this drawing and the ready-made ones.
 private struct PatternPicker: View {
     let model: EditorModel
+    let current: PatternID?
+    let pick: (PatternID) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let current = model.style.fill?.pattern
         let own = model.observe { $0.drawing.patterns }
         let tiles = PatternTile.presets.map { (id: $0.id, tile: own[$0.id] ?? $0.tile) }
             + own.filter { PatternTile.preset($0.key) == nil }
@@ -82,16 +87,14 @@ private struct PatternPicker: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 10)], spacing: 10) {
             ForEach(tiles, id: \.id) { item in
                 Button {
-                    var use = current ?? PatternFill(pattern: item.id)
-                    use.pattern = item.id
-                    model.apply(.fill(.pattern(use)))
+                    pick(item.id)
                 } label: {
                     PatternSwatch(tile: item.tile)
                         .frame(width: 46, height: 46)
                         .clipShape(Circle())
                         .overlay {
-                            Circle().strokeBorder(current?.pattern == item.id ? Color.accentColor : .primary.opacity(0.18),
-                                                  lineWidth: current?.pattern == item.id ? 2.5 : 1)
+                            Circle().strokeBorder(current == item.id ? Color.accentColor : .primary.opacity(0.18),
+                                                  lineWidth: current == item.id ? 2.5 : 1)
                         }
                 }
                 .buttonStyle(.plain)
@@ -119,7 +122,7 @@ private struct PatternPicker: View {
         }
         // While it is open its colours are changed on the canvas.
         .disabled(model.observe { $0.tileEdit != nil })
-        if let id = current?.pattern, let tile = own[id] ?? PatternTile.preset(id),
+        if let id = current, let tile = own[id] ?? PatternTile.preset(id),
            model.observe({ $0.tileEdit == nil }) {
             PatternColors(model: model, id: id, tile: tile) { edit(id) }.id(id)
         }
@@ -354,7 +357,7 @@ struct GradientEditor: View {
 struct StrokeInspector: View {
     let model: EditorModel
 
-    private enum Page: Hashable { case off, color, style }
+    private enum Page: Hashable { case off, color, pattern, style }
     @State private var page = Page.color
 
     /// Name, the pattern applied and the one that fits the small sample.
@@ -365,11 +368,13 @@ struct StrokeInspector: View {
 
     var body: some View {
         let style = model.style
-        let shown = style.strokeVisible ? page : .off
+        let brush = style.stroke.brush
+        let shown = !style.strokeVisible ? .off : brush != nil && page == .color ? .pattern : page
         VStack(alignment: .leading, spacing: 14) {
             Picker("Stroke", selection: Binding(get: { shown }, set: { show($0, visible: style.strokeVisible) })) {
                 Text("None").tag(Page.off)
                 Text("Color").tag(Page.color)
+                Text("Pattern").tag(Page.pattern)
                 Text("Style").tag(Page.style)
             }
             .pickerStyle(.segmented)
@@ -385,6 +390,22 @@ struct StrokeInspector: View {
                                onEditing: { model.setInteracting($0, name: "Change Color") }) {
                         model.apply(.strokeColor($0))
                     }
+                } else if shown == .pattern {
+                    PatternPicker(model: model, current: brush?.pattern) { id in
+                        var use = brush ?? PathBrush(pattern: id)
+                        use.pattern = id
+                        model.apply(.strokeBrush(use))
+                    }
+                    if let brush {
+                        // Two rows where one is too narrow.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { BrushShape(model: model, brush: brush); BrushPlacing(model: model, brush: brush) }
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack(spacing: 8) { BrushShape(model: model, brush: brush) }
+                                HStack(spacing: 8) { BrushPlacing(model: model, brush: brush) }
+                            }
+                        }
+                    }
                 } else {
                     line(style.stroke)
                 }
@@ -394,6 +415,8 @@ struct StrokeInspector: View {
 
     private func show(_ new: Page, visible: Bool) {
         if new != .off { page = new }
+        // As with fills, one replaces the other. Style belongs to both.
+        if new == .color, model.style.stroke.brush != nil { model.apply(.strokeBrush(nil)) }
         if (new != .off) != visible { model.apply(.strokeVisible(new != .off)) }
     }
 
@@ -404,12 +427,15 @@ struct StrokeInspector: View {
                       onPick: { model.apply(.strokeCap($0)) }) { CapSample(cap: $0) }
                 .frame(width: 210)
         }
+        .disabled(stroke.brush != nil)
+        .opacity(stroke.brush != nil ? 0.35 : 1)
+        let bare = stroke.profile == nil && stroke.brush == nil
         Group { plain(stroke) }
-            .disabled(stroke.profile != nil)
-            .opacity(stroke.profile != nil ? 0.35 : 1)
+            .disabled(!bare)
+            .opacity(bare ? 1 : 0.35)
     }
 
-    /// What a line of changing width has no room for.
+    /// What a line of changing width or of tiles has no room for.
     @ViewBuilder private func plain(_ stroke: LineStyle) -> some View {
         InspectorRow("Corner") {
             ChoiceRow(choices: LineJoin.allCases, selection: stroke.join, name: joinName,

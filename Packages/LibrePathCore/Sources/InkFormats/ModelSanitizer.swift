@@ -59,6 +59,10 @@ enum ModelSanitizer {
             stroke.color = color(stroke.color)
             stroke.dash = stroke.dash.map { size($0) }
             stroke.profile = stroke.profile.flatMap(profile)
+            stroke.brush = stroke.brush.map { b in
+                PathBrush(pattern: b.pattern, spacing: number(b.spacing), offset: number(b.offset), bends: b.bends,
+                          turns: b.turns, stopsAtCorners: b.stopsAtCorners, flips: b.flips)
+            }
             result.stroke = stroke
         }
         result.masked = nil
@@ -153,7 +157,7 @@ enum ModelSanitizer {
             var result: Set<PatternID> = []
             for element in tile.elements {
                 element.forEachDescendant {
-                    if let id = $0.style?.fill?.pattern?.pattern { result.insert(id) }
+                    result.formUnion($0.style?.patternIDs ?? [])
                 }
             }
             return result

@@ -330,25 +330,26 @@ private struct Session {
         return id
     }
 
-    private mutating func addPattern(_ use: PatternFill, placement: Transform) -> String? {
-        guard let tile = drawing.patterns[use.pattern], !openTiles.contains(use.pattern) else { return nil }
-        let tileID: String
-        if let existing = tileIDs[use.pattern] {
-            tileID = existing
-        } else {
-            openTiles.insert(use.pattern)
-            defer { openTiles.remove(use.pattern) }
-            let id = uniqueID("Tile")
-            let node = XMLNode("g", ["id": id, "inkpad:tileName": tile.name,
-                                     "inkpad:width": F.number(tile.size.width),
-                                     "inkpad:height": F.number(tile.size.height)])
-            for element in tile.elements {
-                if let child = elementNode(element) { node.add(child) }
-            }
-            definitions.add(node)
-            tileIDs[use.pattern] = id
-            tileID = id
+    /// The artwork of a tile, written once.
+    private mutating func addTile(_ pattern: PatternID) -> String? {
+        guard let tile = drawing.patterns[pattern], !openTiles.contains(pattern) else { return nil }
+        if let existing = tileIDs[pattern] { return existing }
+        openTiles.insert(pattern)
+        defer { openTiles.remove(pattern) }
+        let id = uniqueID("Tile")
+        let node = XMLNode("g", ["id": id, "inkpad:tileName": tile.name,
+                                 "inkpad:width": F.number(tile.size.width),
+                                 "inkpad:height": F.number(tile.size.height)])
+        for element in tile.elements {
+            if let child = elementNode(element) { node.add(child) }
         }
+        definitions.add(node)
+        tileIDs[pattern] = id
+        return id
+    }
+
+    private mutating func addPattern(_ use: PatternFill, placement: Transform) -> String? {
+        guard let tile = drawing.patterns[use.pattern], let tileID = addTile(use.pattern) else { return nil }
 
         let block = use.repeatingBlock(size: tile.size)
         let id = uniqueID("Pattern")
@@ -411,7 +412,10 @@ private struct Session {
         var arrows: [PathData] = []
         // Other programs get the finished outline of a stroke that SVG has no word for.
         let pieces = style.visibleStroke?.variablePieces(of: contours, tolerance: ElementGeometry.fineTolerance)
-        if pieces == nil, let stroke = style.stroke, stroke.hasArrow {
+        // A tile that is being written itself cannot be its own brush.
+        let brushTile = style.visibleStroke?.brush.flatMap { addTile($0.pattern) }
+        let tiles = brushTile == nil ? nil : effects.brushed(element)
+        if pieces == nil, tiles == nil, let stroke = style.visibleStroke?.painted, stroke.hasArrow {
             for contour in contours {
                 let result = contour.arrowedStroke(stroke)
                 shortened.append(result.path)
@@ -421,7 +425,7 @@ private struct Session {
         // Arrows that do not fit are not drawn; the style still remembers them.
         let drawsArrows = !arrows.isEmpty
 
-        if style.masked == nil, !drawsArrows, pieces == nil {
+        if style.masked == nil, !drawsArrows, pieces == nil, tiles == nil {
             addEffects(element, to: geometry)
             addFill(style, bounds: bounds, toLocal: .identity, to: geometry)
             addStroke(style.stroke, scale: 1, to: geometry)
@@ -460,7 +464,14 @@ private struct Session {
             }
         }
 
-        if let pieces, let stroke = style.stroke {
+        if let tiles, let brushTile, let stroke = style.stroke {
+            let strokeGroup = XMLNode("g", ["inkpad:role": "stroke", "inkpad:stroke": F.json(stroke),
+                                            "inkpad:tile": "#" + brushTile])
+            for tile in tiles.elements {
+                if let child = elementNode(tile) { strokeGroup.add(child) }
+            }
+            group.add(strokeGroup)
+        } else if let pieces, let stroke = style.stroke {
             let strokeGroup = XMLNode("g", ["inkpad:role": "stroke", "inkpad:stroke": F.json(stroke)])
             let area = XMLNode("path", ["d": F.pathData(pieces), "fill": stroke.color.hexString])
             if stroke.color.alpha != 1 { area["fill-opacity"] = F.number(stroke.color.alpha) }

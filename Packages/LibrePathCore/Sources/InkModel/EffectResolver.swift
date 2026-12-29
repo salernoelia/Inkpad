@@ -139,7 +139,7 @@ extension Effect.Kind {
 }
 
 extension Element {
-    fileprivate func regrouped(_ children: [Element]) -> Element {
+    func regrouped(_ children: [Element]) -> Element {
         var result = self
         result.content = .group(children)
         return result
@@ -254,11 +254,14 @@ struct EffectResolver {
     }
 
     /// Turns strokes into filled shapes, so that they are distorted as well.
-    private func outliningStrokes(_ element: Element) -> Element {
+    func outliningStrokes(_ element: Element) -> Element {
         var result = element
         if let children = element.children {
             result.setChildren(children.map(outliningStrokes))
             return result
+        }
+        if let (expanded, inner) = geometry.expandedBrush(element) {
+            return EffectResolver(geometry: inner).outliningStrokes(expanded)
         }
         guard var style = element.style else { return element }
         style.masked = style.masked?.map(outliningStrokes)
