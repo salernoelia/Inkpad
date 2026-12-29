@@ -50,19 +50,22 @@ Repository layout:
 | `Packages/LibrePathPlatform` | Core Graphics rendering, the canvas, legacy import and the `librepath-render` tool. |
 | `App`, `Extensions` | The SwiftUI app, thumbnails and Quick Look. |
 | `Fixtures/Goldens` | Documents, renders and exports produced by the Objective-C app, used as test references. |
-| `Legacy` | The Objective-C app, kept until the new one is signed off. |
 | `docs/REWRITE_PLAN.md` | Design of the rewrite. |
 
 Tests:
 
 ```sh
-swift test --package-path Packages/LibrePathCore
-swift test --package-path Packages/LibrePathPlatform
-xcodebuild -project LibrePath.xcodeproj -scheme LibrePath -destination 'platform=macOS' test
+Scripts/check.sh
 ```
 
-Signing is set in `project.yml`. Without access to that team, add
-`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=` to run locally.
+This runs all tests and builds for iPad. There is no CI: a hook runs it before every push to `master`
+instead, and stops the push if anything fails. Turn it on once in each clone:
+
+```sh
+git config core.hooksPath Scripts/hooks
+```
+
+Signing is set in `project.yml`; the script does without it.
 
 Performance measurements (optimized build):
 

@@ -1,0 +1,22 @@
+#!/bin/zsh
+# Lets nothing onto master that does not pass Scripts/check.sh.
+# Turned on once per clone with: git config core.hooksPath Scripts/hooks
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [[ $remote_ref == refs/heads/master ]] || continue
+    # Deleting it brings nothing to check.
+    [[ $local_sha =~ '^0+$' ]] && continue
+
+    if [[ $local_sha != $(git rev-parse HEAD) ]]; then
+        echo "Check out what you are pushing to master first, so that it can be tested."
+        exit 1
+    fi
+    # Otherwise the tests would be about something else than what is pushed.
+    if [[ -n $(git status --porcelain -- App Extensions Packages LibrePath.xcodeproj project.yml ':!App/Resources/Samples') ]]; then
+        echo "Commit or stash your changes to the code before pushing to master."
+        exit 1
+    fi
+    echo "Checking before the push to master…"
+    "$(git rev-parse --show-toplevel)/Scripts/check.sh" < /dev/null || exit 1
+    exit 0
+done
+exit 0
