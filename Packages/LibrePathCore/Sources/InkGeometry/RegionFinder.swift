@@ -46,6 +46,17 @@ public struct RegionFinder: Sendable {
         var points: [Vec2]
         var area: Double
         var component: Int
+        var bounds: Rect
+
+        init(steps: [(edge: Int, forward: Bool)], points: [Vec2], area: Double, component: Int) {
+            self.steps = steps
+            self.points = points
+            self.area = area
+            self.component = component
+            bounds = Rect.bounding(points) ?? Rect(x: 0, y: 0, width: 0, height: 0)
+        }
+
+        func encloses(_ point: Vec2) -> Bool { bounds.contains(point) && RegionFinder.encloses(points, point) }
     }
 
     private let lines: [Line]
@@ -53,6 +64,8 @@ public struct RegionFinder: Sendable {
     private var nodes: [Vec2] = []
     private var edges: [Edge] = []
     private var loops: [Loop] = []
+    /// The edges at every node in order of their direction, without those that lead nowhere.
+    private var around: [[(edge: Int, node: Int)]] = []
 
     /// How close two points must be to count as one.
     private static let weld = 0.001
@@ -68,17 +81,143 @@ public struct RegionFinder: Sendable {
     public func region(at point: Vec2) -> Region? {
         // Loops wound this way bound an area; the other way round is the
         // outside of a connected bunch of lines.
-        let around = loops.filter { $0.area > 0 && Self.encloses($0.points, point) }
-        guard let outer = around.min(by: { $0.area < $1.area }) else { return nil }
-        let inside = loops.filter {
-            $0.area < 0 && $0.component != outer.component && -$0.area < outer.area
-                && Self.encloses(outer.points, $0.points[0])
+        let enclosing = loops.filter { $0.area > 0 && $0.encloses(point) }
+        guard let outer = enclosing.min(by: { $0.area < $1.area }) else { return nil }
+        return Region(outer: path(outer), holes: holes(in: outer, of: outsides).map { path(loops[$0]) }, lines: usedLines(outer))
+    }
+
+    /// The outsides of what stands free inside a loop.
+    private func holes(in outer: Loop, of outsides: [Int]) -> [Int] {
+        let inside = outsides.filter {
+            loops[$0].component != outer.component && -loops[$0].area < outer.area
+                && outer.encloses(loops[$0].points[0])
         }
-        let holes = inside.filter { hole in
-            !inside.contains { $0.component != hole.component && Self.encloses($0.points, hole.points[0]) }
+        return inside.filter { hole in
+            !inside.contains {
+                loops[$0].component != loops[hole].component && loops[$0].encloses(loops[hole].points[0])
+            }
         }
-        let used = outer.steps.map { chords[edges[$0.edge].chord].line }.filter { $0 >= 0 }
-        return Region(outer: path(outer), holes: holes.map(path), lines: Set(used))
+    }
+
+    /// The loops around the outside of each connected bunch of lines.
+    private var outsides: [Int] { loops.indices.filter { loops[$0].area < 0 } }
+
+    private func usedLines(_ loop: Loop) -> Set<Int> {
+        Set(loop.steps.map { chords[edges[$0.edge].chord].line }.filter { $0 >= 0 })
+    }
+
+    // MARK: All areas
+
+    /// How many areas the lines close off.
+    public var areaCount: Int { loops.count { $0.area > 0 } }
+
+    /// Everything the lines close off, taken apart so that no two areas overlap.
+    public struct Areas: Sendable {
+        public var regions: [Region]
+        /// A place well inside each region.
+        public var points: [Vec2]
+        /// The region on the left and on the right of every edge, or -1 for the outside.
+        fileprivate var sides: [(left: Int, right: Int)]
+        /// The edges around each region.
+        fileprivate var borders: [[Int]]
+        fileprivate var finder: RegionFinder
+        fileprivate var polygons: [[[Vec2]]]
+        fileprivate var boxes: [Rect]
+
+        public var count: Int { regions.count }
+
+        public func index(at point: Vec2) -> Int? {
+            polygons.indices.first { i in
+                boxes[i].contains(point) && RegionFinder.encloses(polygons[i][0], point)
+                    && !polygons[i].dropFirst().contains { RegionFinder.encloses($0, point) }
+            }
+        }
+
+        /// The outline of several areas together, to be filled with the even-odd rule. Lines between
+        /// two of them are gone, and so are the anchors those left behind.
+        public func merged(_ group: Set<Int>) -> [PathData] {
+            finder.merged(group, sides, along: Set(group.flatMap { borders[$0] }).sorted())
+        }
+    }
+
+    public func areas() -> Areas {
+        let outers = loops.indices.filter { loops[$0].area > 0 }
+        var sides = Array(repeating: (left: -1, right: -1), count: edges.count)
+        var regions: [Region] = []
+        var points: [Vec2] = []
+        var polygons: [[[Vec2]]] = []
+        var borders: [[Int]] = []
+        let outsides = outsides
+        for (index, l) in outers.enumerated() {
+            let holes = holes(in: loops[l], of: outsides)
+            for loop in [l] + holes {
+                for step in loops[loop].steps {
+                    if step.forward { sides[step.edge].left = index } else { sides[step.edge].right = index }
+                }
+            }
+            regions.append(Region(outer: path(loops[l]), holes: holes.map { path(loops[$0]) }, lines: usedLines(loops[l])))
+            borders.append(([l] + holes).flatMap { loops[$0].steps.map(\.edge) })
+            polygons.append(([l] + holes).map { loops[$0].points })
+            points.append(Self.inside(polygons[index]))
+        }
+        return Areas(regions: regions, points: points, sides: sides, borders: borders, finder: self,
+                     polygons: polygons, boxes: outers.map { loops[$0].bounds })
+    }
+
+    /// Walks around the edges that have a member on one side only.
+    fileprivate func merged(_ group: Set<Int>, _ sides: [(left: Int, right: Int)], along border: [Int]) -> [PathData] {
+        func isBorder(_ edge: Int, _ forward: Bool) -> Bool {
+            let side = sides[edge]
+            return forward ? group.contains(side.left) && !group.contains(side.right) : group.contains(side.right) && !group.contains(side.left)
+        }
+        var taken = Set<Int>()
+        var result: [PathData] = []
+        for start in border {
+            for forward in [true, false] where isBorder(start, forward) && !taken.contains(start * 2 + (forward ? 0 : 1)) {
+                var steps: [(edge: Int, forward: Bool)] = []
+                var points: [Vec2] = []
+                var here: (edge: Int, forward: Bool)? = (start, forward)
+                while let step = here, taken.insert(step.edge * 2 + (step.forward ? 0 : 1)).inserted {
+                    steps.append(step)
+                    let e = edges[step.edge]
+                    let to = step.forward ? e.to : e.from
+                    points.append(nodes[step.forward ? e.from : e.to])
+                    guard let back = around[to].firstIndex(where: { $0.edge == step.edge }) else { break }
+                    // The same turn as around a single area, past the lines that are gone.
+                    here = (1...around[to].count).lazy.map { k -> (edge: Int, forward: Bool) in
+                        let next = around[to][(back + around[to].count * 2 - k) % around[to].count].edge
+                        return (next, edges[next].from == to)
+                    }.first { isBorder($0.edge, $0.forward) }
+                }
+                var area = 0.0
+                for i in points.indices { area += points[i].cross(points[(i + 1) % points.count]) }
+                guard abs(area) > 0.02 else { continue }
+                result.append(path(Loop(steps: steps, points: points, area: area / 2, component: 0)))
+            }
+        }
+        return result
+    }
+
+    /// A place inside a polygon with holes: the middle of the widest stretch on one of a few level lines.
+    private static func inside(_ polygons: [[Vec2]]) -> Vec2 {
+        guard let box = Rect.bounding(polygons[0]) else { return .zero }
+        var best = (width: 0.0, point: box.center)
+        for share in [0.5, 0.31, 0.69, 0.13, 0.87, 0.03, 0.97] {
+            let y = box.minY + box.height * share
+            var crossings: [Double] = []
+            for polygon in polygons {
+                var a = polygon[polygon.count - 1]
+                for b in polygon {
+                    if (a.y > y) != (b.y > y) { crossings.append(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x)) }
+                    a = b
+                }
+            }
+            crossings.sort()
+            for i in stride(from: 0, to: crossings.count - 1, by: 2) where crossings[i + 1] - crossings[i] > best.width {
+                best = (crossings[i + 1] - crossings[i], Vec2((crossings[i] + crossings[i + 1]) / 2, y))
+            }
+        }
+        return best.point
     }
 
     // MARK: Building
@@ -239,7 +378,7 @@ public struct RegionFinder: Sendable {
     }
 
     private mutating func trace() {
-        var around: [[(edge: Int, node: Int)]] = Array(repeating: [], count: nodes.count)
+        around = Array(repeating: [], count: nodes.count)
         for (i, edge) in edges.enumerated() {
             around[edge.from].append((i, edge.to))
             around[edge.to].append((i, edge.from))
@@ -316,6 +455,13 @@ public struct RegionFinder: Sendable {
                 runs.append(run)
             }
         }
+        // A walk may start in the middle of a segment.
+        if runs.count > 1, let first = runs.first, let last = runs.last, first.line == last.line, first.line >= 0,
+           first.segment == last.segment, abs(last.t1 - first.t0) < 1e-6, (last.t1 - last.t0) * (first.t1 - first.t0) > 0 {
+            runs[0].t0 = last.t0
+            runs[0].from = last.from
+            runs.removeLast()
+        }
         let segments = runs.map { run -> BezierSegment in
             var curve = BezierSegment(line: run.from, run.to)
             guard run.line >= 0 else { return curve }
@@ -339,7 +485,7 @@ public struct RegionFinder: Sendable {
         return a + line * max(0, min(1, (p - a).dot(line) / line.lengthSquared))
     }
 
-    private static func encloses(_ polygon: [Vec2], _ p: Vec2) -> Bool {
+    fileprivate static func encloses(_ polygon: [Vec2], _ p: Vec2) -> Bool {
         var inside = false
         var j = polygon.count - 1
         for i in polygon.indices {

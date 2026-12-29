@@ -428,6 +428,8 @@ public final class CanvasController {
         case .enter:
             if editor.simplifySession != nil {
                 editor.finishSimplifySession()
+            } else if editor.shapeBuilder != nil {
+                editor.closeShapeBuilder(apply: true)
             } else if editor.effectSession != nil {
                 editor.closeEffectSession(apply: true)
             } else if editor.sourceEdit != nil {
@@ -444,6 +446,8 @@ public final class CanvasController {
                 editor.pointer(.cancelled, PointerEvent(.zero))
             } else if editor.simplifySession != nil {
                 editor.finishSimplifySession(apply: false)
+            } else if editor.shapeBuilder != nil {
+                editor.closeShapeBuilder(apply: false)
             } else if editor.effectSession != nil {
                 editor.closeEffectSession(apply: false)
             } else if editor.sourceEdit != nil {

@@ -29,6 +29,7 @@ extension ToolKind {
         case .mirror: "Mirror"
         case .repeating: "Repeat"
         case .warp: "Warp"
+        case .shapeBuilder: "Shape Builder"
         }
     }
 
@@ -64,6 +65,7 @@ extension ToolKind {
         case .mirror: "flip.horizontal"
         case .repeating: "square.grid.3x3"
         case .warp: "flag"
+        case .shapeBuilder: "square.on.square.intersection.dashed"
         }
     }
 
@@ -89,6 +91,7 @@ extension ToolKind {
         case .rotate: "r"
         case .mirror: "o"
         case .warp: "b"
+        case .shapeBuilder: "j"
         default: nil
         }
     }

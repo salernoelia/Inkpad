@@ -237,6 +237,7 @@ extension Editor {
         case .clearEffects: clearEffects()
         }
         resumeEffectSession()
+        beginShapeBuilder()
     }
 
     // MARK: Clipboard

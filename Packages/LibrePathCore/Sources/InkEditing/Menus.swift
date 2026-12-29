@@ -163,7 +163,7 @@ extension Editor {
     /// The bar that belongs to what is selected, if anything is.
     public var actionBar: ActionMenu? {
         // What is being set up in the bar comes first.
-        if simplifySession != nil { return nil }
+        if simplifySession != nil || shapeBuilder != nil { return nil }
         if !selection.nodes.isEmpty { return .pointBar }
         if displayedSelection.isEmpty { return nil }
         let hasPaths = selectedElements.contains { !$0.contours.isEmpty }
@@ -231,6 +231,7 @@ extension ToolKind {
         [.rectangle, .oval, .line, .polygon, .star, .spiral],
         [.text],
         [.areaFill],
+        [.shapeBuilder],
         [.eyedropper],
         [.scale, .rotate, .warp],
         [.mirror, .repeating],

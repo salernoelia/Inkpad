@@ -19,6 +19,8 @@ public enum ToolKind: String, CaseIterable, Sendable, Identifiable {
     case mirror, repeating
     /// Bends whole objects while they stay editable.
     case warp
+    /// Joins and removes the areas that overlapping shapes make.
+    case shapeBuilder
 
     public var id: String { rawValue }
 
@@ -239,6 +241,8 @@ public enum OverlayPrimitive: Equatable, Sendable {
     case label(Vec2, EffectHandle, String)
     /// Words next to the pointer.
     case note(Vec2, String)
+    /// One area of overlapping shapes.
+    case region([PathData], RegionState)
     /// The colour the eyedropper would take from under the pointer.
     case sample(Vec2, InkColor)
 }
@@ -251,6 +255,10 @@ public enum EditorRequest: Equatable, Sendable {
     case explainBlockedLayer
     /// An area was to be filled where no lines close one off.
     case explainNoArea
+    /// There is more in the selection than can be worked on at once.
+    case explainTooComplex
+    /// The pointer reached something new; a soft tick can say so.
+    case tick
 }
 
 extension ToolKind {

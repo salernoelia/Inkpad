@@ -112,6 +112,10 @@ struct ToolOptionsBar: View {
             fitted { SimplifyOptions(model: model, session: session) } pinned: {
                 closing { model.editor.finishSimplifySession(apply: $0) }
             }
+        } else if model.tool == .shapeBuilder {
+            fitted { ShapeBuilderOptions(model: model, session: model.observe { $0.shapeBuilder }) } pinned: {
+                closing { model.editor.closeShapeBuilder(apply: $0) }
+            }
         } else if model.observe({ $0.sourceEdit != nil }) {
             HStack(spacing: 10) {
                 Text("Editing original").font(.subheadline.weight(.semibold)).padding(.leading, 10)

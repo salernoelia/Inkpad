@@ -24,6 +24,7 @@ public final class Editor {
             notify(change)
             beginReplicaSession()
             if tool == .warp { beginEffectSession() }
+            beginShapeBuilder()
         }
     }
     public var options = ToolOptions() {
@@ -40,6 +41,8 @@ public final class Editor {
     /// Whether a guide line let go of at a point goes back into its ruler.
     public var discardsGuide: ((RulerGuide.Axis, Vec2) -> Bool)?
     public internal(set) var effectSession: EffectSession?
+    /// Shapes being taken apart and put together anew.
+    public internal(set) var shapeBuilder: ShapeBuilderSession?
     /// Outlines being redrawn with fewer anchors.
     public internal(set) var simplifySession: SimplifySession?
     /// An object with effects whose own outlines are being edited.
@@ -128,6 +131,7 @@ public final class Editor {
         guideDrag = nil
         effectSession = nil
         simplifySession = nil
+        shapeBuilder = nil
         sourceEdit = nil
         textSession = nil
         textAwaitingPath = nil
@@ -156,6 +160,11 @@ public final class Editor {
         endTextEditing()
         // What is still being set up goes before anything in the drawing does.
         if simplifySession != nil { return finishSimplifySession(apply: false) }
+        if shapeBuilder?.touched == true {
+            finishShapeBuilder(apply: false)
+            return beginShapeBuilder()
+        }
+        finishShapeBuilder(apply: false)
         if effectSession?.touched == true {
             cancelEffectSession()
             resumeEffectSession()
@@ -163,6 +172,7 @@ public final class Editor {
         }
         cancelEffectSession()
         if undoManager.canUndo { undoManager.undo() }
+        beginShapeBuilder()
     }
 
     public func redo() {
@@ -170,7 +180,9 @@ public final class Editor {
         endTextEditing()
         finishEffectSession()
         finishSimplifySession()
+        finishShapeBuilder()
         if undoManager.canRedo { undoManager.redo() }
+        beginShapeBuilder()
     }
 
     /// Runs `body` as one undoable step.
@@ -195,6 +207,7 @@ public final class Editor {
         sanitizeEffectState()
         refreshEffectPreview()
         sanitizeSimplifyState()
+        sanitizeShapeBuilder()
     }
 
     func register(_ before: Snapshot, name: String) {
@@ -229,6 +242,7 @@ public final class Editor {
         notify(change)
         refreshReplicaPreview()
         resumeEffectSession()
+        beginShapeBuilder()
     }
 
     /// Groups continuous adjustments, such as dragging a slider, into one step.
@@ -397,6 +411,8 @@ public final class Editor {
 
     public func select(_ ids: Set<ElementID>, extending: Bool = false) {
         finishSimplifySession()
+        finishShapeBuilder()
+        defer { beginShapeBuilder() }
         let before = selection
         selection.elements = extending ? selection.elements.union(ids) : ids
         selection.nodes = extending ? selection.nodes : []

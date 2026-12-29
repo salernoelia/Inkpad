@@ -24,6 +24,8 @@ struct Gesture {
         case stroke([StrokeSample])
         /// Widening a stroke at one of its stops.
         case width(WidthDrag)
+        /// Areas of overlapping shapes, in the order the pointer passed them.
+        case build([Int], removes: Bool)
         /// Picking areas to fill, along the way the finger goes.
         case area(last: Vec2)
         case pen(node: Int)
@@ -50,6 +52,8 @@ struct Gesture {
     var touch = false
     /// True for a stylus, which knows how hard it is pressed.
     var stylus = false
+    /// How far a drag over areas has been followed.
+    var passed: Vec2?
     /// The path the pen was extending before this touch.
     var penTarget: ElementID?
 }
@@ -99,6 +103,7 @@ extension Editor {
             refreshEffectPreview()
         }
         refreshSimplifyPreview()
+        refreshBuilderPreview()
         // The pen edits the drawing as soon as it touches down.
         if case .pen = current.kind {
             change.dirty = Rect.union(change.dirty, penPath?.bounds?.expanded(by: defaults.stroke.width * 4 + 4))
@@ -164,6 +169,8 @@ extension Editor {
             g.kind = .stroke([StrokeSample(event)])
         case .width:
             g.kind = beganWidth(event)
+        case .shapeBuilder:
+            g.kind = beganBuilding(event)
         case .areaFill:
             areaSearch = areaSearchOfDrawing()
             areaSearch?.take(at: event.location)
@@ -389,6 +396,17 @@ extension Editor {
             }
             return
         }
+        if case .build(let picked, let removes) = g.kind {
+            let next = passed(picked, from: g.passed ?? g.start, to: event.location)
+            g.passed = event.location
+            g.kind = .build(next, removes: removes)
+            gesture = g
+            if next != picked {
+                onRequest?(.tick)
+                publishOverlay()
+            }
+            return
+        }
         if case .area(let last) = g.kind {
             let steps = max(1, Int(last.distance(to: event.location) * viewScale / 4))
             for i in 1...steps {
@@ -423,7 +441,7 @@ extension Editor {
         switch g.kind {
         case .none, .tap:
             break
-        case .closeSession:
+        case .closeSession, .build:
             return
         case .area:
             next.additions = (areaSearch?.found ?? []).map {
@@ -714,12 +732,16 @@ extension Editor {
             gesture = nil
             return finishSimplifySession()
         }
+        if case .build(let picked, let removes) = g.kind {
+            gesture = nil
+            return endBuilding(picked, removes: removes)
+        }
         let stale = previewBounds()
         guides = []
         gesture = nil
 
         switch g.kind {
-        case .none, .closeSession:
+        case .none, .closeSession, .build:
             preview = Preview()
         case .marquee:
             preview = Preview()
@@ -860,6 +882,7 @@ extension Editor {
         case .addAnchor: tapAddAnchor(event)
         case .mirror, .repeating: tapReplica(event)
         case .warp: tapEffect(event)
+        case .shapeBuilder: tapBuilder(event)
         case .width: select(pickElement(at: event.location).map { [$0.element] } ?? [])
         case .scissors: tapScissors(event)
         case .eyedropper: tapEyedropper(event)

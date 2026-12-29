@@ -27,6 +27,16 @@
         }
       }
     },
+    "%lld areas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Flächen"
+          }
+        }
+      }
+    },
     "%lld degrees" : {
       "localizations" : {
         "de" : {
@@ -43,6 +53,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "0"
+          }
+        }
+      }
+    },
+    "1 area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Fläche"
           }
         }
       }
@@ -4078,6 +4098,26 @@
         }
       }
     },
+    "Join all" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle verbinden"
+          }
+        }
+      }
+    },
+    "Join areas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flächen verbinden"
+          }
+        }
+      }
+    },
     "Join halves" : {
       "localizations" : {
         "de" : {
@@ -5923,6 +5963,16 @@
         }
       }
     },
+    "Remove areas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flächen entfernen"
+          }
+        }
+      }
+    },
     "Remove Swatch" : {
       "localizations" : {
         "de" : {
@@ -6573,6 +6623,16 @@
         }
       }
     },
+    "Select overlapping shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überlappende Formen auswählen"
+          }
+        }
+      }
+    },
     "Selection" : {
       "localizations" : {
         "de" : {
@@ -6759,6 +6819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "阴影"
+          }
+        }
+      }
+    },
+    "Shape Builder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formen bauen"
           }
         }
       }
@@ -7643,6 +7713,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dünnste Stelle"
+          }
+        }
+      }
+    },
+    "Too Many Shapes at Once" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Formen auf einmal"
           }
         }
       }

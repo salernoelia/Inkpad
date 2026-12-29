@@ -116,6 +116,10 @@ extension Editor {
 
     /// Applies to the selection and remembers the value for new objects.
     public func apply(_ change: StyleChange) {
+        if shapeBuilder?.touched == true {
+            finishShapeBuilder()
+            beginShapeBuilder()
+        }
         remember(change)
         guard !selection.isEmpty else {
             publishOverlay()

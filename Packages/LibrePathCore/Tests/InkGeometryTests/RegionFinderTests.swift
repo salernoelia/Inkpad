@@ -97,3 +97,71 @@ import Testing
         #expect(cells.contains { $0.lines == [0, 1] })
     }
 }
+
+@Suite struct RegionAreasTests {
+    private func areas(_ paths: [PathData]) -> RegionFinder.Areas { RegionFinder(lines: paths.map { .init($0) }).areas() }
+
+    private func area(_ paths: [PathData]) -> Double {
+        paths.reduce(0) { sum, path in
+            let points = path.flattened(tolerance: 0.01)
+            return sum + zip(points, points.dropFirst() + [points[0]]).reduce(0) { $0 + $1.0.cross($1.1) } / 2
+        }
+    }
+
+    private let left = PathData.oval(in: Rect(x: 0, y: 0, width: 100, height: 100))
+    private let right = PathData.oval(in: Rect(x: 60, y: 0, width: 100, height: 100))
+
+    @Test func twoCirclesMakeThreeAreas() {
+        let found = areas([left, right])
+        #expect(found.count == 3)
+        for i in 0..<found.count {
+            #expect(found.regions[i].contains(found.points[i]))
+            #expect(found.index(at: found.points[i]) == i)
+        }
+        #expect(found.index(at: Vec2(-5, -5)) == nil)
+    }
+
+    @Test func mergingEverythingIsTheUnion() throws {
+        let found = areas([left, right])
+        let all = found.merged(Set(0..<found.count))
+        #expect(all.count == 1)
+        let parts = found.regions.reduce(0) { $0 + area([$1.outer]) }
+        #expect(abs(area(all) - parts) < 1)
+        // Only what bounds the union is left: the circles' own anchors on it and the two crossings.
+        let nodes = try #require(all.first).nodes
+        #expect(nodes.count == 8)
+        for (i, node) in nodes.enumerated() {
+            #expect(node.anchor.distance(to: nodes[(i + 1) % nodes.count].anchor) > 1)
+            #expect(!node.anchor.approximatelyEquals(Vec2(100, 50)))
+        }
+    }
+
+    @Test func mergingNeighboursLeavesNoAnchorsBehind() {
+        // A square cut in half: together the halves are the square again.
+        let square = PathData.rectangle(Rect(x: 0, y: 0, width: 100, height: 100))
+        let found = areas([square, .line(from: Vec2(50, -20), to: Vec2(50, 120))])
+        #expect(found.count == 2)
+        let whole = found.merged([0, 1])
+        #expect(whole.count == 1)
+        #expect(whole[0].nodes.count == 4)
+        #expect(found.merged([0])[0].nodes.count == 4)
+    }
+
+    @Test func aRingKeepsItsHoleUntilTheMiddleJoinsIt() {
+        let outer = PathData.rectangle(Rect(x: 0, y: 0, width: 100, height: 100))
+        let inner = PathData.rectangle(Rect(x: 30, y: 30, width: 40, height: 40))
+        let found = areas([outer, inner])
+        #expect(found.count == 2)
+        let ring = found.index(at: Vec2(10, 10))!, middle = found.index(at: Vec2(50, 50))!
+        #expect(found.merged([ring]).count == 2)
+        #expect(abs(abs(area(found.merged([ring]))) - 8400) < 1)
+        #expect(found.merged([ring, middle]).count == 1)
+        #expect(found.merged([middle]).count == 1)
+    }
+
+    @Test func areasFurtherApartStaySeparateOutlines() {
+        let found = areas([left, right])
+        let ends = [found.index(at: Vec2(10, 50))!, found.index(at: Vec2(150, 50))!]
+        #expect(found.merged(Set(ends)).count == 2)
+    }
+}

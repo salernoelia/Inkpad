@@ -50,9 +50,25 @@ final class EditorModel {
                         symbol: locked ? "lock.fill" : "eye.slash")
             case .explainNoArea:
                 confirm(String(localized: "No Closed Area"), symbol: "drop")
+            case .explainTooComplex:
+                confirm(String(localized: "Too Many Shapes at Once"), symbol: "square.on.square.dashed")
+            case .tick: tick()
             }
         }
     }
+
+    /// A tick under the finger, where the device can make one.
+    private func tick() {
+        #if os(macOS)
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
+        #else
+        ticker.selectionChanged()
+        #endif
+    }
+
+    #if !os(macOS)
+    @ObservationIgnored private lazy var ticker = UISelectionFeedbackGenerator()
+    #endif
 
     /// Shows `message` for a moment.
     func confirm(_ message: String, symbol: String = "checkmark") {

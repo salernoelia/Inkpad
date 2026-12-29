@@ -130,6 +130,7 @@ extension Editor {
         finishReplicaSession()
         finishEffectSession()
         finishSimplifySession()
+        finishShapeBuilder()
         guard let id = penTarget else { return }
         penTarget = nil
         if let path = drawing.find(id)?.path, path.nodes.count < 2 {

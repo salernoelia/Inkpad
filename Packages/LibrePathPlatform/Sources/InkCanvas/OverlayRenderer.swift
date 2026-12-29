@@ -35,6 +35,7 @@ final class OverlayRenderer {
 
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
     private static let rulerColor = InkColor(red: 0, green: 0.68, blue: 0.9)
+    private static let removal = InkColor(red: 0.95, green: 0.24, blue: 0.21)
     private static let accent = InkColor(red: 0.176, green: 0.373, blue: 0.937)
 
     func draw(_ primitives: [OverlayPrimitive], viewport: Viewport) {
@@ -136,6 +137,15 @@ final class OverlayRenderer {
                 path(Paint(stroke: .white, fill: color, width: 1.5)).addEllipse(in: square(p, handleSize * 1.25))
             case .label(let p, let handle, let text):
                 label = (p, "\(handle.title) \(text)")
+            case .region(let contours, let state):
+                let paint = switch state {
+                case .idle: Paint(stroke: Self.accent.withAlpha(0.45))
+                case .joined: Paint(stroke: nil, fill: Self.accent.withAlpha(0.12))
+                case .picked: Paint(stroke: Self.accent, fill: Self.accent.withAlpha(0.35), width: 2)
+                case .removing: Paint(stroke: Self.removal, fill: Self.removal.withAlpha(0.35), width: 2)
+                case .removed: Paint(stroke: Self.removal.withAlpha(0.6), dash: [3, 3])
+                }
+                for contour in contours { path(paint).add(contour.transformed(Transform(t))) }
             case .sample(let p, let color):
                 // Above the pointer, so that a fingertip does not hide it.
                 let c = view(p)
