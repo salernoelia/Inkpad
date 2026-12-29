@@ -143,7 +143,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         case .add:
             [[.paste]]
         case .context:
-            [[.cut, .copy, .paste, .delete], [.duplicate], stacking, objects, effects, [.editText]]
+            [[.editText], [.cut, .copy, .paste, .duplicate, .delete], objects, [.traceImage]]
         }
     }
 

@@ -213,39 +213,14 @@ private struct DimensionField: View {
 struct NewDrawingSheet: View {
     let model: EditorModel
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("newPageWidth") private var width = 1024.0
-    @AppStorage("newPageHeight") private var height = 768.0
-    @AppStorage("newPageUnits") private var units = DocumentUnit.points
-
-    private var landscape: Binding<Bool> {
-        Binding(get: { width > height },
-                set: { wanted in
-                    if wanted != (width > height) { (width, height) = (height, width) }
-                })
-    }
+    @AppStorage(Preferences.pageWidth) private var width = 1024.0
+    @AppStorage(Preferences.pageHeight) private var height = 768.0
+    @AppStorage(Preferences.pageUnits) private var units = DocumentUnit.points
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Size") {
-                    Picker("Presets", selection: preset) {
-                        ForEach(DocumentSettingsSheet.presets, id: \.0) { name, _ in
-                            Text(verbatim: name).tag(String?.some(name))
-                        }
-                        Text("Custom").tag(String?.none)
-                    }
-                    Picker("Orientation", selection: landscape) {
-                        Text("Portrait").tag(false)
-                        Text("Landscape").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(width == height)
-                    field("Width", $width)
-                    field("Height", $height)
-                    Picker("Units", selection: $units) {
-                        ForEach(DocumentUnit.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
-                    }
-                }
+                Section("Size") { PageFields() }
             }
             .formStyle(.grouped)
             .navigationTitle("New Drawing")
@@ -268,6 +243,40 @@ struct NewDrawingSheet: View {
         }
         .frame(minWidth: 360, minHeight: 360)
         .interactiveDismissDisabled()
+    }
+}
+
+/// The size and units new drawings start with, for a sheet or the settings.
+struct PageFields: View {
+    @AppStorage(Preferences.pageWidth) private var width = 1024.0
+    @AppStorage(Preferences.pageHeight) private var height = 768.0
+    @AppStorage(Preferences.pageUnits) private var units = DocumentUnit.points
+
+    private var landscape: Binding<Bool> {
+        Binding(get: { width > height },
+                set: { wanted in
+                    if wanted != (width > height) { (width, height) = (height, width) }
+                })
+    }
+
+    var body: some View {
+        Picker("Presets", selection: preset) {
+            ForEach(DocumentSettingsSheet.presets, id: \.0) { name, _ in
+                Text(verbatim: name).tag(String?.some(name))
+            }
+            Text("Custom").tag(String?.none)
+        }
+        Picker("Orientation", selection: landscape) {
+            Text("Portrait").tag(false)
+            Text("Landscape").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .disabled(width == height)
+        field("Width", $width)
+        field("Height", $height)
+        Picker("Units", selection: $units) {
+            ForEach(DocumentUnit.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+        }
     }
 
     /// The preset matching the current size, either way up.

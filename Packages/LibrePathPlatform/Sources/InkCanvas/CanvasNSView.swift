@@ -39,8 +39,14 @@ public final class CanvasNSView: NSView, NSTextViewDelegate {
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     public override var wantsUpdateLayer: Bool { true }
 
+    /// The area around the page: quiet, but far enough from white for the page to stand out.
+    public static let surround = NSColor(name: nil) {
+        $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.115, alpha: 1)
+            : NSColor(srgbRed: 0.905, green: 0.91, blue: 0.92, alpha: 1)
+    }
+
     public override func updateLayer() {
-        layer?.backgroundColor = NSColor.underPageBackgroundColor.cgColor
+        layer?.backgroundColor = Self.surround.cgColor
     }
 
     public override func layout() {
@@ -124,10 +130,20 @@ public final class CanvasNSView: NSView, NSTextViewDelegate {
         }
     }
 
+    /// The wheel button pans, whichever tool is in use.
+    public override func otherMouseDragged(with event: NSEvent) {
+        NSCursor.closedHand.set()
+        controller.pan(by: Vec2(Double(event.deltaX), Double(event.deltaY)))
+    }
+
+    public override func otherMouseUp(with event: NSEvent) {
+        updateCursor()
+    }
+
     public override func scrollWheel(with event: NSEvent) {
         let delta = Vec2(Double(event.scrollingDeltaX), Double(event.scrollingDeltaY))
         let factor = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
-        if event.modifierFlags.contains(.command) {
+        if !event.modifierFlags.isDisjoint(with: [.command, .option]) {
             controller.zoom(by: exp(delta.y * factor / 200), around: location(event))
         } else {
             controller.pan(by: delta * factor)
@@ -225,13 +241,9 @@ public final class CanvasNSView: NSView, NSTextViewDelegate {
     }
 
     public override func menu(for event: NSEvent) -> NSMenu? {
-        // Right-clicking an unselected object selects it first.
+        window?.makeFirstResponder(self)
         if controller.editor.tool.isSelection {
-            let point = location(event)
-            if controller.editor.selection.isEmpty {
-                controller.pointer(.began, at: point)
-                controller.pointer(.ended, at: point)
-            }
+            controller.editor.selectForMenu(at: controller.viewport.toDocument(location(event)))
         }
         return menuProvider?()
     }

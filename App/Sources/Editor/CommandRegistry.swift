@@ -9,6 +9,8 @@ struct AppCommand: Identifiable {
     let title: LocalizedStringResource
     let symbol: String
     var shortcut: KeyboardShortcut?
+    /// For settings: whether it is on, which menus show with a tick.
+    var isOn: (@MainActor (EditorModel) -> Bool)?
     let isEnabled: @MainActor (EditorModel) -> Bool
     let perform: @MainActor (EditorModel) -> Void
 
@@ -77,9 +79,9 @@ enum CommandRegistry {
         case .copy: AppCommand(action, "Copy", "doc.on.doc", shortcut: keys("c")) { $0.copy() }
         case .paste: AppCommand(action, "Paste", "doc.on.clipboard", shortcut: keys("v")) { $0.paste() }
         case .delete: AppCommand(action, "Delete", "trash")
-        case .duplicate: AppCommand(action, "Duplicate", "plus.square.on.square", shortcut: keys("d", [.command, .shift]))
+        case .duplicate: AppCommand(action, "Duplicate", "plus.square.on.square", shortcut: keys("d"))
         case .duplicateInPlace: AppCommand(action, "Duplicate in Place", "square.on.square")
-        case .transformAgain: AppCommand(action, "Transform Again", "repeat", shortcut: keys("d"))
+        case .transformAgain: AppCommand(action, "Transform Again", "repeat", shortcut: keys("d", [.command, .shift]))
         case .duplicateTransform: AppCommand(action, "Duplicate Again", "repeat.circle",
                                              shortcut: keys("d", [.command, .option]))
         case .selectAll: AppCommand(action, "Select All", "checkmark.circle", shortcut: keys("a"))
@@ -155,9 +157,11 @@ enum CommandRegistry {
     private static func toggle(_ id: String, _ title: LocalizedStringResource, _ symbol: String,
                                _ path: WritableKeyPath<DrawingSettings, Bool> & Sendable,
                                shortcut: KeyboardShortcut? = nil) -> AppCommand {
-        AppCommand(id, title, symbol, shortcut: shortcut) { model in
+        var command = AppCommand(id, title, symbol, shortcut: shortcut) { model in
             model.editor.updateSettings { $0[keyPath: path].toggle() }
         }
+        command.isOn = { model in model.observe { $0.drawing.settings[keyPath: path] } }
+        return command
     }
 
     static let view = [

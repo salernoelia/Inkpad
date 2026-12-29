@@ -68,6 +68,14 @@ import Testing
         #expect(viewport.toView(Vec2(200, 200)) == Vec2(500, 250))
     }
 
+    @Test func fitKeepsClearOfWhatFloatsAlongTheEdges() {
+        var viewport = Viewport(size: Size2(1000, 500))
+        viewport.fit(Rect(x: 0, y: 0, width: 400, height: 400), margin: 25,
+                     insets: ViewInsets(top: 50, leading: 100, trailing: 300))
+        #expect(viewport.scale == 1)
+        #expect(viewport.toView(Vec2(200, 200)) == Vec2(400, 275))
+    }
+
     @Test func panningCannotLoseThePage() {
         var viewport = Viewport(size: Size2(800, 600))
         viewport.offset = Vec2(5000, -5000)

@@ -30,6 +30,29 @@ import Testing
         #expect(editor.bounds(editor.selection.elements.first!).minX == 25)
     }
 
+    @Test func theSelectionTakesATypedFrame() {
+        let (editor, ids) = three()
+        editor.select([ids[1]])
+        editor.setSelectionFrame(Rect(x: 5, y: 6, width: 80, height: 20))
+        #expect(editor.selectionBounds == Rect(x: 5, y: 6, width: 80, height: 20))
+        editor.undo()
+        #expect(editor.selectionBounds == Rect(x: 50, y: 60, width: 40, height: 40))
+        // Nothing can be shrunk away to where it could not be stretched again.
+        editor.setSelectionFrame(Rect(x: 50, y: 60, width: 0, height: 40))
+        #expect(editor.selectionBounds?.width == 40)
+    }
+
+    @Test func aRightClickSelectsWhatIsUnderIt() {
+        let (editor, ids) = three()
+        editor.selectForMenu(at: Vec2(20, 20))
+        #expect(editor.selection.elements == Set(ids))
+        editor.select([ids[1]])
+        editor.selectForMenu(at: Vec2(20, 20))
+        #expect(editor.selection.elements == [ids[0]])
+        editor.selectForMenu(at: Vec2(150, 200))
+        #expect(editor.selection.isEmpty)
+    }
+
     @Test func zOrder() {
         let (editor, ids) = three()
         func order() -> [ElementID] { editor.elements.map(\.id) }

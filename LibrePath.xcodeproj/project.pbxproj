@@ -21,6 +21,7 @@
 		3EB170884DD82D8C0623D0D8 /* Rulers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B8AA11FE31B9FEA46E90C6 /* Rulers.swift */; };
 		45459DBBADC4E7830E786F99 /* EffectsInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF835A11467E5132D97EF0E /* EffectsInspector.swift */; };
 		458EA17D2716336FBAFC0511 /* CanvasArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = A81245FC91D1F76EAE16A663 /* CanvasArea.swift */; };
+		468594A8EF9A3CF4C9D6C4E9 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0536B459F98BE0EF0102D9 /* Preferences.swift */; };
 		472761B79B7A4FB6CD93D6FE /* Devilish.inkpad in Resources */ = {isa = PBXBuildFile; fileRef = 718AF89C7B20E10430356CAF /* Devilish.inkpad */; };
 		510C915E0530F8E4E2AC7C54 /* InkFiles in Frameworks */ = {isa = PBXBuildFile; productRef = CDE94D282A4F73518954A703 /* InkFiles */; };
 		527743302320ABC7FA45EDB3 /* Sliders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6A920DE199D67794AF857B1 /* Sliders.swift */; };
@@ -34,6 +35,7 @@
 		8113A00F485DD0ECAC01DAFC /* ObjectInspectors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57CF2B04AB03439BEB11886E /* ObjectInspectors.swift */; };
 		81D15995526E90A8A6B168AE /* ShapeBuilderOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D34D81E1CA10AB93439125 /* ShapeBuilderOptions.swift */; };
 		8BC3136A7BE890076394B8D5 /* InkEditing in Frameworks */ = {isa = PBXBuildFile; productRef = 158A8ABABA6E60F61C8F16EF /* InkEditing */; };
+		8E14932301D65EE466D6D9A5 /* ActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BF05F22461D7DD1B8EDA963 /* ActionBar.swift */; };
 		9467C5A0427AE633B8D4A79C /* ThemedGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC33459DD80E8BCF3CF5289 /* ThemedGlass.swift */; };
 		9A2645B5C75322EAF60BBAD9 /* LibrePathApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 494D0ADE49306FB188D84D70 /* LibrePathApp.swift */; };
 		A1473167012384C37165250E /* InkCoreGraphics in Frameworks */ = {isa = PBXBuildFile; productRef = 7516CF64FDD6DEAB374EF2AA /* InkCoreGraphics */; };
@@ -48,8 +50,10 @@
 		B841018CA33E7F97F57E7CA5 /* LibrePathDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0E182B3387290B23E6AE80 /* LibrePathDocument.swift */; };
 		BC2166981BFC453EFD5DD91C /* PaintInspectors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2054A6B475CB3D32CA2CE8 /* PaintInspectors.swift */; };
 		C3974AEB1BFA9F7B64F45EDB /* InkCoreGraphics in Frameworks */ = {isa = PBXBuildFile; productRef = D72E9346E5A1DC521527A317 /* InkCoreGraphics */; };
+		C8870449610F68E983D63751 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE0C0AAB6EA59EDDBFF50DE /* SettingsView.swift */; };
 		C9D7E60B2542DFFDD11F2D2E /* SampleDrawings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80EB7E69CBFEEDC49E78FD7A /* SampleDrawings.swift */; };
 		CD75E7E96B23B4E52064B56D /* CommandRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C9A6E47B7CFDC69CE7047C /* CommandRegistry.swift */; };
+		D12FFD1D4114231241492C5D /* WelcomeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA72E4BB2A65FC5372E0761 /* WelcomeWindow.swift */; };
 		D3D469CBAAAFAA573EDF8DEB /* InkGeometry in Frameworks */ = {isa = PBXBuildFile; productRef = 4A68266197E455B721E68975 /* InkGeometry */; };
 		D5217BE3586B76FBF520501B /* InkCanvas in Frameworks */ = {isa = PBXBuildFile; productRef = 3CAA541680758294B199EF65 /* InkCanvas */; };
 		D5E95744177E3867D863ACEA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A985A9F5144FA296F5B63943 /* Localizable.xcstrings */; };
@@ -114,6 +118,8 @@
 		0ECCB1A4139EDDD5AA7D3406 /* ToolOptionsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolOptionsBar.swift; sourceTree = "<group>"; };
 		0EEC9A65275E164E31D01906 /* LayersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayersView.swift; sourceTree = "<group>"; };
 		1209BEC488DEFB855C759548 /* FontLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontLibrary.swift; sourceTree = "<group>"; };
+		1C0536B459F98BE0EF0102D9 /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		1FA72E4BB2A65FC5372E0761 /* WelcomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindow.swift; sourceTree = "<group>"; };
 		2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrushOptions.swift; sourceTree = "<group>"; };
 		21C0969DFB58F759B6D1E13C /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
 		2366AED7E413E4CBBAECE699 /* Each.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Each.swift; sourceTree = "<group>"; };
@@ -121,6 +127,7 @@
 		2A44A3015EDDA2752498C11F /* Boring.inkpad */ = {isa = PBXFileReference; path = Boring.inkpad; sourceTree = "<group>"; };
 		374334C22DEA15F5DB7D5C71 /* Transfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
 		38E1EC53EF2466FEFB96B88D /* TitleMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleMenu.swift; sourceTree = "<group>"; };
+		3FE0C0AAB6EA59EDDBFF50DE /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		431027A24B878FA3244F3093 /* SimplifyOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimplifyOptions.swift; sourceTree = "<group>"; };
 		494D0ADE49306FB188D84D70 /* LibrePathApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrePathApp.swift; sourceTree = "<group>"; };
 		4968E219CA6180A844C33807 /* Marker.inkpad */ = {isa = PBXFileReference; path = Marker.inkpad; sourceTree = "<group>"; };
@@ -132,6 +139,7 @@
 		5D2054A6B475CB3D32CA2CE8 /* PaintInspectors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintInspectors.swift; sourceTree = "<group>"; };
 		5EF835A11467E5132D97EF0E /* EffectsInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsInspector.swift; sourceTree = "<group>"; };
 		63B8AA11FE31B9FEA46E90C6 /* Rulers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rulers.swift; sourceTree = "<group>"; };
+		6BF05F22461D7DD1B8EDA963 /* ActionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionBar.swift; sourceTree = "<group>"; };
 		70E6DD5BC57880C8DEBC0081 /* GuideLayoutOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideLayoutOptions.swift; sourceTree = "<group>"; };
 		718AF89C7B20E10430356CAF /* Devilish.inkpad */ = {isa = PBXFileReference; path = Devilish.inkpad; sourceTree = "<group>"; };
 		71BD750B6D705621F6B09736 /* Mushroom Breakdown.inkpad */ = {isa = PBXFileReference; path = "Mushroom Breakdown.inkpad"; sourceTree = "<group>"; };
@@ -263,6 +271,7 @@
 		5882A08704627CA14159CA05 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				6BF05F22461D7DD1B8EDA963 /* ActionBar.swift */,
 				2033433CF4C6C14DD92DBFBD /* BrushOptions.swift */,
 				A81245FC91D1F76EAE16A663 /* CanvasArea.swift */,
 				A3608C0E5937202F4A954228 /* CommandViews.swift */,
@@ -299,6 +308,8 @@
 			isa = PBXGroup;
 			children = (
 				C02B9D9337A857C925C6F663 /* MacEditorView.swift */,
+				3FE0C0AAB6EA59EDDBFF50DE /* SettingsView.swift */,
+				1FA72E4BB2A65FC5372E0761 /* WelcomeWindow.swift */,
 			);
 			path = Mac;
 			sourceTree = "<group>";
@@ -345,6 +356,7 @@
 				74C9A6E47B7CFDC69CE7047C /* CommandRegistry.swift */,
 				21C0969DFB58F759B6D1E13C /* EditorModel.swift */,
 				1209BEC488DEFB855C759548 /* FontLibrary.swift */,
+				1C0536B459F98BE0EF0102D9 /* Preferences.swift */,
 				BDDB45773F43BB1F91330D4F /* ToolCatalog.swift */,
 				374334C22DEA15F5DB7D5C71 /* Transfer.swift */,
 			);
@@ -581,6 +593,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8E14932301D65EE466D6D9A5 /* ActionBar.swift in Sources */,
 				F0DCC3BE4E1A7E3CE3F5ECD4 /* BrushOptions.swift in Sources */,
 				458EA17D2716336FBAFC0511 /* CanvasArea.swift in Sources */,
 				A9AAA537196DABB76391C473 /* ColorControls.swift in Sources */,
@@ -601,8 +614,10 @@
 				8113A00F485DD0ECAC01DAFC /* ObjectInspectors.swift in Sources */,
 				AE5E820A3E936AF670F7AA7B /* PadEditorView.swift in Sources */,
 				BC2166981BFC453EFD5DD91C /* PaintInspectors.swift in Sources */,
+				468594A8EF9A3CF4C9D6C4E9 /* Preferences.swift in Sources */,
 				3EB170884DD82D8C0623D0D8 /* Rulers.swift in Sources */,
 				C9D7E60B2542DFFDD11F2D2E /* SampleDrawings.swift in Sources */,
+				C8870449610F68E983D63751 /* SettingsView.swift in Sources */,
 				81D15995526E90A8A6B168AE /* ShapeBuilderOptions.swift in Sources */,
 				6F0414ECB40C89BA56F4C7F3 /* Sheets.swift in Sources */,
 				1CA1141BD130B87F934C4BE1 /* SimplifyOptions.swift in Sources */,
@@ -614,6 +629,7 @@
 				770155F059E225DD8FF5768A /* ToolOptionsBar.swift in Sources */,
 				266D4451ABA8BFBE6C2DC248 /* TraceOptionsBar.swift in Sources */,
 				572E8EF2B9CDCD2CC9B50C19 /* Transfer.swift in Sources */,
+				D12FFD1D4114231241492C5D /* WelcomeWindow.swift in Sources */,
 				E4A0816B7DA5904CC3AE6167 /* WidthProfiles.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

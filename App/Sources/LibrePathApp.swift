@@ -2,6 +2,10 @@ import SwiftUI
 
 @main
 struct LibrePathApp: App {
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    #endif
+
     init() {
         FontLibrary.registerAll()
         #if os(iOS)
@@ -10,13 +14,28 @@ struct LibrePathApp: App {
     }
 
     var body: some Scene {
-        DocumentGroup(newDocument: { LibrePathDocument() }) { configuration in
+        #if os(macOS)
+        WelcomeScene()
+        #endif
+        DocumentGroup(newDocument: { LibrePathDocument(drawing: Preferences.newDrawing()) }) { configuration in
             EditorScreen(document: configuration.document, fileURL: configuration.fileURL)
         }
-        .commands { LibrePathCommands() }
+        .commands {
+            LibrePathCommands()
+            #if os(macOS)
+            CommandGroup(before: .windowList) {
+                WelcomeButton()
+            }
+            CommandGroup(replacing: .help) {
+                Link("LibrePath on GitHub", destination: URL(string: "https://github.com/salernoelia/librepath")!)
+            }
+            #endif
+        }
         #if os(macOS)
-        // Room for the sidebar, the inspector and every tool in the toolbar.
         .defaultSize(width: 1280, height: 820)
+        #endif
+        #if os(macOS)
+        Settings { SettingsView() }
         #endif
     }
 }
@@ -25,6 +44,9 @@ extension FocusedValues {
     /// The editor of the frontmost window, for the menu bar.
     @Entry var editorModel: EditorModel?
     @Entry var importAction: ImportAction?
+    #if os(macOS)
+    @Entry var panels: PanelSwitches?
+    #endif
 }
 
 struct ImportAction {
@@ -37,6 +59,7 @@ struct LibrePathCommands: Commands {
     @FocusedValue(\.importAction) private var importAction
     #if os(macOS)
     @Environment(\.newDocument) private var newDocument
+    @FocusedValue(\.panels) private var panels
     #endif
 
     var body: some Commands {
@@ -87,6 +110,15 @@ struct LibrePathCommands: Commands {
             CommandMenuContent(groups: CommandGroups.color, model: model, withShortcuts: true)
         }
         CommandGroup(after: .toolbar) {
+            #if os(macOS)
+            Toggle("Inspector", isOn: panels?.inspector ?? .constant(false))
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(panels == nil)
+            Toggle("Layers", isOn: panels?.layers ?? .constant(false))
+                .keyboardShortcut("l", modifiers: [.command, .option])
+                .disabled(panels == nil)
+            Divider()
+            #endif
             CommandMenuContent(groups: [CommandRegistry.view, CommandRegistry.viewOptions, CommandRegistry.guides], model: model,
                                withShortcuts: true)
             Divider()

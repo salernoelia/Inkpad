@@ -22,15 +22,11 @@ struct FillInspector: View {
         case .pattern: .pattern
         }
         let kind = browsing ? .pattern : applied
-        VStack(alignment: .leading, spacing: 14) {
-            Picker("Fill", selection: Binding(get: { kind }, set: { setKind($0, from: fill) })) {
-                Text("None").tag(Kind.none)
-                Text("Color").tag(Kind.color)
-                Text("Gradient").tag(Kind.gradient)
-                Text("Pattern").tag(Kind.pattern)
+        VStack(alignment: .leading, spacing: Panel.spacing) {
+            PageRow(title: "Fill", selection: kind,
+                    pages: [(.none, "None"), (.color, "Color"), (.gradient, "Gradient"), (.pattern, "Pattern")]) {
+                setKind($0, from: fill)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             if kind == .pattern {
                 PatternPicker(model: model, current: fill?.pattern?.pattern) { id in
@@ -84,13 +80,13 @@ private struct PatternPicker: View {
             + own.filter { PatternTile.preset($0.key) == nil }
                 .sorted { $0.value.name.localizedStandardCompare($1.value.name) == .orderedAscending }
                 .map { (id: $0.key, tile: $0.value) }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Panel.tile), spacing: Panel.tile / 5)], spacing: Panel.tile / 5) {
             ForEach(tiles, id: \.id) { item in
                 Button {
                     pick(item.id)
                 } label: {
                     PatternSwatch(tile: item.tile)
-                        .frame(width: 46, height: 46)
+                        .frame(width: Panel.tile, height: Panel.tile)
                         .clipShape(Circle())
                         .overlay {
                             Circle().strokeBorder(current == item.id ? Color.accentColor : .primary.opacity(0.18),
@@ -112,7 +108,7 @@ private struct PatternPicker: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.title3)
-                    .frame(width: 46, height: 46)
+                    .frame(width: Panel.tile, height: Panel.tile)
                     .background(.fill.tertiary, in: Circle())
                     .contentShape(Circle())
             }
@@ -249,17 +245,12 @@ struct GradientEditor: View {
     private var index: Int { min(selected, gradient.stops.count - 1) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Picker("Type", selection: Binding(get: { gradient.kind }, set: { kind in
+        VStack(alignment: .leading, spacing: Panel.spacing) {
+            PageRow(title: "Type", selection: gradient.kind, pages: [(.linear, "Linear"), (.radial, "Radial")]) { kind in
                 var updated = gradient
                 updated.kind = kind
                 update(updated)
-            })) {
-                Text("Linear").tag(InkGradient.Kind.linear)
-                Text("Radial").tag(InkGradient.Kind.radial)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             bar
 
@@ -291,10 +282,10 @@ struct GradientEditor: View {
 
     private func action(_ title: LocalizedStringKey, _ symbol: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: 22)
+            Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: Panel.row * 0.6)
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
+        .panelBorder()
         .accessibilityLabel(Text(title))
     }
 
@@ -370,15 +361,11 @@ struct StrokeInspector: View {
         let style = model.style
         let brush = style.stroke.brush
         let shown = !style.strokeVisible ? .off : brush != nil && page == .color ? .pattern : page
-        VStack(alignment: .leading, spacing: 14) {
-            Picker("Stroke", selection: Binding(get: { shown }, set: { show($0, visible: style.strokeVisible) })) {
-                Text("None").tag(Page.off)
-                Text("Color").tag(Page.color)
-                Text("Pattern").tag(Page.pattern)
-                Text("Style").tag(Page.style)
+        VStack(alignment: .leading, spacing: Panel.spacing) {
+            PageRow(title: "Stroke", selection: shown,
+                    pages: [(.off, "None"), (.color, "Color"), (.pattern, "Pattern"), (.style, "Style")]) {
+                show($0, visible: style.strokeVisible)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             if shown != .off {
                 ValueSlider(title: "Width", value: style.stroke.width, range: 0...100, exponent: 2,
@@ -425,7 +412,7 @@ struct StrokeInspector: View {
         InspectorRow("Cap") {
             ChoiceRow(choices: LineCap.allCases, selection: stroke.cap, name: capName,
                       onPick: { model.apply(.strokeCap($0)) }) { CapSample(cap: $0) }
-                .frame(width: 210)
+                .frame(width: Panel.choices)
         }
         .disabled(stroke.brush != nil)
         .opacity(stroke.brush != nil ? 0.35 : 1)
@@ -440,7 +427,7 @@ struct StrokeInspector: View {
         InspectorRow("Corner") {
             ChoiceRow(choices: LineJoin.allCases, selection: stroke.join, name: joinName,
                       onPick: { model.apply(.strokeJoin($0)) }) { JoinSample(join: $0) }
-                .frame(width: 210)
+                .frame(width: Panel.choices)
         }
         ChoiceRow(choices: Self.dashes.map(\.pattern), selection: stroke.dash,
                   name: { pattern in Self.dashes.first { $0.pattern == pattern }?.name ?? "Custom" },
@@ -551,8 +538,8 @@ private struct DashEditor: View {
                         .labelsHidden()
                         .multilineTextAlignment(.center)
                         .font(.subheadline.monospacedDigit())
-                        .frame(height: 30)
-                        .background(.fill.tertiary, in: Capsule())
+                        .frame(height: Panel.row)
+                        .background(.fill.tertiary, in: .control)
                         #if os(iOS)
                         .keyboardType(.numbersAndPunctuation)
                         #endif
@@ -598,11 +585,11 @@ private struct ArrowPicker: View {
             }
             .font(.subheadline)
             .foregroundStyle(.primary)
-            .padding(.horizontal, 12)
-            .frame(height: 34)
+            .padding(.horizontal, Panel.row * 0.375)
+            .frame(height: Panel.row + 2)
             .frame(maxWidth: .infinity)
-            .background(.fill.tertiary, in: Capsule())
-            .contentShape(Capsule())
+            .background(.fill.tertiary, in: .control)
+            .contentShape(.control)
         }
         .buttonStyle(.plain)
         .accessibilityValue(Text(verbatim: selection?.rawValue ?? ""))

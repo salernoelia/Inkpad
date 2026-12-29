@@ -6,8 +6,31 @@ import SwiftUI
 /// Layers, front first.
 struct LayersView: View {
     let model: EditorModel
+
+    #if os(iOS)
+    private static let gap = 12.0, button = 32.0, margin = 8.0, inset = 16.0
+    #else
+    private static let gap = 8.0, button = 20.0, margin = 8.0, inset = 14.0
+    #endif
+
     @State private var renaming: LayerID?
     @State private var name = ""
+
+    private static var name: Font {
+        #if os(iOS)
+        .body
+        #else
+        Panel.label
+        #endif
+    }
+
+    private static var title: Font {
+        #if os(iOS)
+        .headline
+        #else
+        Panel.title
+        #endif
+    }
 
     var body: some View {
         let drawing = model.observe { $0.drawing }
@@ -23,14 +46,25 @@ struct LayersView: View {
                     move(source, to: destination, count: drawing.layers.count)
                 }
             }
+            #if os(iOS)
             .listStyle(.plain)
+            #else
+            // The glass it lies on shows through.
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            #endif
 
             Divider()
             // Both belong to the selected layer.
             VStack(spacing: 8) {
                 HStack {
-                    Text("Blend Mode")
+                    Text("Blend Mode").font(Panel.label)
                     Spacer()
+                    #if os(macOS)
+                    BlendModeMenu(mode: drawing.activeLayer.blendMode) {
+                        model.editor.setLayer(drawing.activeLayerID, blendMode: $0)
+                    }
+                    #else
                     Picker("Blend Mode", selection: Binding(
                         get: { drawing.activeLayer.blendMode },
                         set: { model.editor.setLayer(drawing.activeLayerID, blendMode: $0) })) {
@@ -39,13 +73,14 @@ struct LayersView: View {
                     .pickerStyle(.menu)
                     .labelsHidden()
                     .fixedSize()
+                    #endif
                 }
                 ValueSlider(title: "Opacity", value: drawing.activeLayer.opacity * 100, range: 0...100,
                             onEditing: { model.setInteracting($0, name: "Layer Opacity") }) {
                     model.editor.setLayer(drawing.activeLayerID, opacity: $0 / 100)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Self.inset)
             .padding(.vertical, 12)
         }
         .alert("Rename Layer", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -59,7 +94,7 @@ struct LayersView: View {
 
     private func header(activeID: LayerID) -> some View {
         HStack(spacing: 4) {
-            Text("Layers").font(.headline)
+            Text("Layers").font(Self.title)
             Spacer()
             if model.observe({ !$0.selection.isEmpty }) {
                 Button("Move Selection Here", systemImage: "arrow.down.to.line") {
@@ -72,32 +107,41 @@ struct LayersView: View {
         }
         .labelStyle(BarIconLabel())
         .buttonStyle(.borderless)
+        #if os(iOS)
         .padding(.leading, 20)
         .padding(.trailing, 8)
         .padding(.top, 8)
         .padding(.bottom, 4)
+        #else
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .padding(.top, 10)
+        .padding(.bottom, 4)
+        #endif
     }
 
     /// Visibility stays on the row; the rest is a swipe or a long press away.
     private func row(_ layer: InkLayer, active: Bool) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Self.gap) {
             LayerThumbnail(layer: layer, model: model)
             Text(verbatim: layer.name)
+                .font(Self.name)
                 .lineLimit(1)
+                .layoutPriority(1)
                 .foregroundStyle(layer.visible ? .primary : .secondary)
             // The colour this layer's selections are outlined in.
             Circle().fill(layer.highlightColor.color).frame(width: 7, height: 7)
-            Spacer()
+            Spacer(minLength: 0)
             if layer.locked {
                 Button { toggleLock(layer) } label: {
-                    Image(systemName: "lock.fill").frame(width: 32, height: 32)
+                    Image(systemName: "lock.fill").frame(width: Self.button, height: Self.button)
                 }
                 .accessibilityLabel(Text("Unlock layer"))
             }
             Button {
                 model.editor.setLayer(layer.id, visible: !layer.visible)
             } label: {
-                Image(systemName: layer.visible ? "eye" : "eye.slash").frame(width: 32, height: 32)
+                Image(systemName: layer.visible ? "eye" : "eye.slash").frame(width: Self.button, height: Self.button)
             }
             .accessibilityLabel(layer.visible ? Text("Hide layer") : Text("Show layer"))
         }
@@ -105,17 +149,20 @@ struct LayersView: View {
         .tint(.secondary)
         // The pill is part of the row itself, not of the cell behind it, so
         // that pressing and swiping pick up the pill and nothing around it.
-        .padding(.vertical, 6)
-        .padding(.leading, 14)
+        .padding(.vertical, Self.gap / 2)
+        .padding(.leading, Self.gap + 2)
         .padding(.trailing, 8)
         .background {
-            if active { Capsule().fill(Color.accentColor.opacity(0.14)) }
+            if active { AnyShape.control.fill(Color.accentColor.opacity(0.14)) }
         }
-        .contentShape(Capsule())
+        .contentShape(.control)
         .pickedUpAsPill()
+        #if os(macOS)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { rename(layer) })
+        #endif
         .onTapGesture { model.editor.activateLayer(layer.id) }
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+        .listRowInsets(EdgeInsets(top: Self.margin / 4, leading: Self.margin, bottom: Self.margin / 4, trailing: Self.margin))
         .listRowBackground(Color.clear)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -138,10 +185,12 @@ struct LayersView: View {
     }
 
     private func renameButton(_ layer: InkLayer) -> some View {
-        Button("Rename", systemImage: "pencil") {
-            name = layer.name
-            renaming = layer.id
-        }
+        Button("Rename", systemImage: "pencil") { rename(layer) }
+    }
+
+    private func rename(_ layer: InkLayer) {
+        name = layer.name
+        renaming = layer.id
     }
 
     private func lockButton(_ layer: InkLayer) -> some View {
@@ -211,7 +260,11 @@ private struct LayerThumbnail: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.quaternary) }
+        #if os(iOS)
         .frame(width: 40, height: 32)
+        #else
+        .frame(width: 30, height: 22)
+        #endif
         .accessibilityHidden(true)
         // Restarting cancels the sleep, so a drag renders once, at its end.
         .task(id: layer.elements) {

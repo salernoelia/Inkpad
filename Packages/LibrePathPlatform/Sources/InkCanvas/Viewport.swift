@@ -28,6 +28,18 @@ public struct Twist: Sendable {
     }
 }
 
+/// How much of a view is taken up along its edges.
+public struct ViewInsets: Equatable, Sendable {
+    public var top, leading, bottom, trailing: Double
+
+    public init(top: Double = 0, leading: Double = 0, bottom: Double = 0, trailing: Double = 0) {
+        self.top = top
+        self.leading = leading
+        self.bottom = bottom
+        self.trailing = trailing
+    }
+}
+
 /// Maps between the view and the document. View coordinates have y down.
 public struct Viewport: Equatable, Sendable {
     public static let minimumScale = 0.05
@@ -97,12 +109,14 @@ public struct Viewport: Equatable, Sendable {
     }
 
     /// Centres `rect` upright with a margin, without magnifying past `maximum`.
-    public mutating func fit(_ rect: Rect, margin: Double = 40, maximum: Double = 4) {
+    public mutating func fit(_ rect: Rect, margin: Double = 40, insets: ViewInsets = ViewInsets(), maximum: Double = 4) {
         guard rect.width > 0, rect.height > 0, size.width > 0, size.height > 0 else { return }
-        let available = Size2(max(1, size.width - margin * 2), max(1, size.height - margin * 2))
+        let clear = Rect(x: insets.leading, y: insets.top, width: max(1, size.width - insets.leading - insets.trailing),
+                         height: max(1, size.height - insets.top - insets.bottom))
+        let available = Size2(max(1, clear.width - margin * 2), max(1, clear.height - margin * 2))
         scale = min(maximum, max(Self.minimumScale, min(available.width / rect.width, available.height / rect.height)))
         rotation = 0
-        offset = Vec2(size.width, size.height) / 2 - rect.center * scale
+        offset = clear.center - rect.center * scale
     }
 
     /// Keeps at least a corner of `content` on screen.

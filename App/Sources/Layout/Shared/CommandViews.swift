@@ -9,18 +9,21 @@ struct CommandButtons: View {
 
     var body: some View {
         ForEach(commands) { command in
-            Button {
-                if let model { command.perform(model) }
-            } label: {
-                Label {
-                    Text(command.title)
-                } icon: {
-                    Image(systemName: command.symbol)
+            Group {
+                if let isOn = command.isOn {
+                    Toggle(isOn: Binding(get: { model.map(isOn) ?? false },
+                                         set: { _ in if let model { command.perform(model) } })) { label(command) }
+                } else {
+                    Button { if let model { command.perform(model) } } label: { label(command) }
                 }
             }
             .keyboardShortcut(withShortcuts ? command.shortcut : nil)
             .disabled(model.map { !command.isEnabled($0) } ?? true)
         }
+    }
+
+    private func label(_ command: AppCommand) -> some View {
+        Label { Text(command.title) } icon: { Image(systemName: command.symbol) }
     }
 }
 
@@ -109,18 +112,3 @@ enum CommandGroups {
 
     @MainActor static var color: [[AppCommand]] { [CommandRegistry.color] }
 }
-
-#if os(macOS)
-/// Switches between the finished drawing and its bare outlines.
-struct OutlineToggle: View {
-    let model: EditorModel
-
-    var body: some View {
-        Toggle("Outline View", systemImage: "square.dashed", isOn: Binding(
-            get: { model.observe { $0.drawing.settings.outlineMode } },
-            set: { outline in model.editor.updateSettings { $0.outlineMode = outline } }))
-        .toggleStyle(.button)
-        .help("Show only outlines")
-    }
-}
-#endif

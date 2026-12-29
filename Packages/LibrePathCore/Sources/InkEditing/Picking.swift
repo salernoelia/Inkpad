@@ -204,6 +204,16 @@ extension Editor {
         return path.nodes.last?.anchor
     }
 
+    /// Selects what is under a right click, unless it is selected already. Beside everything it
+    /// selects nothing.
+    public func selectForMenu(at point: Vec2) {
+        // Picked points have a menu of their own.
+        guard selection.nodes.isEmpty else { return }
+        let picked = pickElement(at: point)?.element
+        if let picked, selection.elements.contains(picked) { return }
+        select(picked.map { [$0] } ?? [])
+    }
+
     /// The front-most element under the point.
     func pickElement(at point: Vec2, excluding: Set<ElementID> = [], tolerance override: Double? = nil) -> Pick? {
         let reach = (override ?? Self.tolerance) / viewScale

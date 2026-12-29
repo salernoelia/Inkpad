@@ -245,7 +245,7 @@ struct EffectOptions: View {
                         Button { model.chooseWarp(style, animated: !reduceMotion) } label: {
                             WarpIcon(style: style, axis: warp.axis)
                                 .foregroundStyle(chosen ? Color.accentColor : .primary)
-                                .frame(width: 44, height: 36)
+                                .frame(width: Bar.control + 8, height: Bar.control)
                                 .background(chosen ? Color.accentColor.opacity(0.16) : .clear, in: Capsule())
                                 .contentShape(Capsule())
                         }

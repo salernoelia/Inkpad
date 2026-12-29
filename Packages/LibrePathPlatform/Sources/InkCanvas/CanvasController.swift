@@ -62,6 +62,11 @@ public final class CanvasController {
     /// How far in from the top left the rulers and what is over them reach.
     @ObservationIgnored public var rulerInset = Vec2.zero
 
+    /// What floats along the edges, for the fitted page to keep clear of.
+    @ObservationIgnored public var fitInsets = ViewInsets() {
+        didSet { if fitInsets != oldValue, followsView { zoomToFit() } }
+    }
+
     public init(editor: Editor) {
         self.editor = editor
         rootLayer.masksToBounds = true
@@ -136,9 +141,9 @@ public final class CanvasController {
         let bounds = editor.canvasBounds
         if editor.tileEdit != nil {
             // A tile is small: close up, with room around it to draw past its edges.
-            viewport.fit(bounds.expanded(by: max(bounds.width, bounds.height) * 0.3), maximum: 24)
+            viewport.fit(bounds.expanded(by: max(bounds.width, bounds.height) * 0.3), insets: fitInsets, maximum: 24)
         } else {
-            viewport.fit(bounds, maximum: 4)
+            viewport.fit(bounds, insets: fitInsets, maximum: 4)
         }
         viewportDidChange()
     }

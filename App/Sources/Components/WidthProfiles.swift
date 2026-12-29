@@ -30,7 +30,7 @@ struct WidthProfileRow: View {
             Button("Turn around", systemImage: "arrow.left.arrow.right") {
                 model.apply(.strokeProfile(profile?.reversed))
             }
-            .buttonStyle(BarButtonStyle(.plain, size: 34))
+            .buttonStyle(BarButtonStyle(.plain, size: Bar.control - 2))
             .disabled(profile == nil)
             .opacity(profile == nil ? 0.35 : 1)
         }
@@ -40,10 +40,17 @@ struct WidthProfileRow: View {
 private struct WidthSample: View {
     let profile: WidthProfile?
 
+    /// All six and the button have to fit across the Mac's slim panel.
+    #if os(iOS)
+    private static let width = 36.0
+    #else
+    private static let width = 27.0
+    #endif
+
     var body: some View {
         Path(CGPath.make(VariableStroke(width: 9, profile: profile ?? WidthProfile([.init(0, 0.55)])!, cap: .round)
-                .outline(of: .line(from: Vec2(4, 7), to: Vec2(32, 7)))))
+                .outline(of: .line(from: Vec2(4, 7), to: Vec2(Self.width - 4, 7)))))
             .fill(.primary)
-            .frame(width: 36, height: 14)
+            .frame(width: Self.width, height: 14)
     }
 }

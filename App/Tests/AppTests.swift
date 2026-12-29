@@ -37,6 +37,17 @@ import Testing
         #expect(Set(shortcuts).count == shortcuts.count)
     }
 
+    @Test func commandDDuplicates() throws {
+        let command = try #require(CommandRegistry.all.first {
+            $0.shortcut?.key == "d" && $0.shortcut?.modifiers == .command
+        })
+        let model = makeModel()
+        model.tool = .rectangle
+        drag(model, from: Vec2(200, 200), to: Vec2(400, 400))
+        command.perform(model)
+        #expect(elements(model).count == 2)
+    }
+
     @Test func toolLettersDoNotClash() {
         let keys = ToolKind.allCases.compactMap(\.key)
         #expect(Set(keys).count == keys.count)
@@ -209,6 +220,27 @@ import Testing
         for url in SampleDrawings.all {
             #expect(try #require(SampleDrawings.drawing(at: url)).settings.awaitsSetup == nil)
         }
+    }
+
+    @Test func preferencesSetUpNewDrawings() throws {
+        let name = "PreferencesTest"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.removePersistentDomain(forName: name)
+        #expect(Preferences.newDrawing(defaults).settings.awaitsSetup == true)
+
+        defaults.set(false, forKey: Preferences.asksForPage)
+        defaults.set(300.0, forKey: Preferences.pageWidth)
+        defaults.set(200.0, forKey: Preferences.pageHeight)
+        defaults.set(true, forKey: Preferences.rulers)
+        let drawing = Preferences.newDrawing(defaults)
+        #expect(drawing.settings.awaitsSetup == nil)
+        #expect(drawing.size == Size2(300, 200))
+        #expect(drawing.settings.rulersVisible)
+
+        // A size no page can have is passed over.
+        defaults.set(0.0, forKey: Preferences.pageWidth)
+        #expect(Preferences.newDrawing(defaults).size.width > 0)
     }
 
     @Test func cancellingKeepsThePageAndStopsAsking() {

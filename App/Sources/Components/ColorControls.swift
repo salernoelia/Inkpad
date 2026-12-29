@@ -264,7 +264,18 @@ struct ColorWell: View {
             Button {
                 shown.toggle()
             } label: {
+                #if os(iOS)
                 SwatchChip(fill: .color(color)).frame(width: 30, height: 30)
+                #else
+                ZStack {
+                    Checkerboard()
+                    color.color
+                }
+                .frame(width: 46, height: 20)
+                .clipShape(.control)
+                .overlay { AnyShape.control.stroke(.primary.opacity(0.2)) }
+                .contentShape(.control)
+                #endif
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(title))
@@ -290,13 +301,75 @@ struct InspectorRow<Content: View>: View {
 
     var body: some View {
         HStack {
-            Text(title).font(.subheadline)
+            Text(title).font(Panel.label)
             Spacer(minLength: 8)
             content
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: Panel.row)
     }
 }
+
+/// How the controls of the panels look: capsules to touch, and on the Mac the size and corners of
+/// the system's own.
+enum Panel {
+    #if os(iOS)
+    static let row = 32.0, choice = 30.0, spacing = 14.0, choices = 210.0, tile = 46.0
+    #else
+    static let row = 22.0, choice = 20.0, spacing = 11.0, choices = 150.0, tile = 34.0
+    #endif
+}
+
+extension Panel {
+    #if os(iOS)
+    static let title = Font.subheadline, label = Font.subheadline
+    #else
+    static let title = Font.system(size: 12, weight: .semibold), label = Font.system(size: 12)
+    #endif
+}
+
+extension View {
+    /// The Mac's switches are too large for a panel.
+    func panelSwitch() -> some View {
+        #if os(iOS)
+        self
+        #else
+        toggleStyle(PanelSwitch())
+        #endif
+    }
+
+    func panelBorder() -> some View {
+        #if os(iOS)
+        buttonBorderShape(.capsule)
+        #else
+        buttonBorderShape(.roundedRectangle).controlSize(.small)
+        #endif
+    }
+}
+
+extension Shape where Self == AnyShape {
+    static var control: AnyShape {
+        #if os(iOS)
+        AnyShape(.capsule)
+        #else
+        AnyShape(.rect(cornerRadius: 6))
+        #endif
+    }
+}
+
+#if os(macOS)
+private struct PanelSwitch: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label
+            Spacer()
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+        }
+    }
+}
+#endif
 
 /// The capsule a menu is opened from.
 struct MenuPill: View {
@@ -309,11 +382,42 @@ struct MenuPill: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
-        .font(.subheadline)
-        .padding(.horizontal, 12)
-        .frame(height: 32)
-        .background(.fill.tertiary, in: Capsule())
-        .contentShape(Capsule())
+        .font(Panel.label)
+        .padding(.horizontal, Panel.row * 0.375)
+        .frame(height: Panel.row)
+        .background(.fill.tertiary, in: .control)
+        .contentShape(.control)
+    }
+}
+
+/// The pages of a panel. The Mac's own segmented control is too wide for a slim one.
+struct PageRow<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    let selection: Value
+    let pages: [(value: Value, name: LocalizedStringKey)]
+    let onPick: (Value) -> Void
+
+    var body: some View {
+        #if os(iOS)
+        Picker(title, selection: Binding(get: { selection }, set: onPick)) {
+            ForEach(pages, id: \.value) { Text($0.name).tag($0.value) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        #else
+        ChoiceRow(choices: pages.map(\.value), selection: selection, name: name, onPick: onPick) { value in
+            Text(name(value))
+                .font(.system(size: 11.5, weight: value == selection ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        #endif
+    }
+
+    private func name(_ value: Value) -> LocalizedStringKey {
+        pages.first { $0.value == value }?.name ?? ""
     }
 }
 
@@ -334,15 +438,15 @@ struct ChoiceRow<Value: Hashable, Label: View>: View {
                 } label: {
                     label(value)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 30)
+                        .frame(height: Panel.choice)
                         .background {
                             if value == selection {
-                                Capsule()
+                                AnyShape.control
                                     .fill(Color.white.opacity(scheme == .dark ? 0.22 : 1))
                                     .shadow(color: .black.opacity(0.14), radius: 3, y: 1)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(.control)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(name(value)))
@@ -350,7 +454,7 @@ struct ChoiceRow<Value: Hashable, Label: View>: View {
             }
         }
         .padding(2)
-        .background(.fill.tertiary, in: Capsule())
+        .background(.fill.tertiary, in: .control)
     }
 }
 

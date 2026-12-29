@@ -12,9 +12,9 @@ struct EffectsInspector: View {
     #endif
 
     #if os(iOS)
-    private static let rowHeight = 48.0
+    private static let rowHeight = 48.0, buttonSide = 32.0, titleFont = Font.headline
     #else
-    private static let rowHeight = 34.0
+    private static let rowHeight = 28.0, buttonSide = 18.0, titleFont = Panel.title
     #endif
     /// How far a row's capsule reaches past its icon, which lines up with the heading.
     private static let overhang = 10.0
@@ -23,20 +23,20 @@ struct EffectsInspector: View {
         let effects = model.observe { $0.effectStack?.effects ?? [] }
         VStack(spacing: 4) {
             HStack {
-                Text("Effects").font(.headline)
+                Text("Effects").font(Self.titleFont)
                 Spacer()
                 if !effects.isEmpty {
                     Button("Apply Effects", systemImage: "checkmark.circle") { model.editor.applyEffects() }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: Self.buttonSide, minHeight: Self.buttonSide)
                         .accessibilityHint("Turns the effects into ordinary outlines")
                         .help("Apply Effects")
                 }
                 Button("Add Effect", systemImage: "plus") { adding = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .frame(minWidth: 32, minHeight: 32)
+                    .frame(minWidth: Self.buttonSide, minHeight: Self.buttonSide)
                     .disabled(!model.observe { $0.canAddEffect })
                     .popover(isPresented: $adding) {
                         EffectGrid(model: model) {
@@ -86,7 +86,7 @@ struct EffectsInspector: View {
                 }
             }
             .frame(width: 30)
-            Text(effect.kind.title).font(.subheadline).lineLimit(1)
+            Text(effect.kind.title).font(Panel.label).lineLimit(1)
             Spacer()
             Button {
                 model.editor.setEffect(effect.id, enabled: !effect.enabled)
@@ -94,7 +94,7 @@ struct EffectsInspector: View {
                 Image(systemName: effect.enabled ? "eye" : "eye.slash")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: Self.buttonSide, height: Self.buttonSide)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(effect.enabled ? Text("Hide effect") : Text("Show effect"))
@@ -103,7 +103,7 @@ struct EffectsInspector: View {
         .padding(.leading, Self.overhang)
         .padding(.trailing, Self.overhang + 4)
         .frame(height: Self.rowHeight - 4)
-        .background { if active { Capsule().fill(Color.accentColor.opacity(0.14)) } }
+        .background { if active { AnyShape.control.fill(Color.accentColor.opacity(0.14)) } }
         .contentShape(Capsule())
         .onTapGesture { adjust(effect) }
         .accessibilityElement(children: .contain)

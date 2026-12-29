@@ -340,6 +340,20 @@ extension Editor {
         }
     }
 
+    /// Moves and stretches the selection to fill `frame`. A side of no length, as a straight line
+    /// has, cannot be stretched and keeps it.
+    public func setSelectionFrame(_ frame: Rect) {
+        finishPenPath()
+        cancelGesture()
+        guard let bounds = selectionBounds, frame != bounds,
+              [frame.minX, frame.minY, frame.width, frame.height].allSatisfy(\.isFinite) else { return }
+        func stretch(_ old: Double, _ new: Double) -> Double { old > 0 && new > 0 ? new / old : 1 }
+        let transform = Transform.translation(-bounds.minX, -bounds.minY)
+            .concatenating(.scale(stretch(bounds.width, frame.width), stretch(bounds.height, frame.height)))
+            .concatenating(.translation(frame.minX, frame.minY))
+        transformSelection(transform, name: "Change Position and Size")
+    }
+
     func transformSelection(_ transform: Transform, name: String) {
         lastTransform = transform
         edit(name) {

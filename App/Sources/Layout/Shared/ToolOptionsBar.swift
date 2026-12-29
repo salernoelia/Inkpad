@@ -130,10 +130,10 @@ private struct CanvasPill<Content: View>: View {
             content
             if let confirm {
                 Button("Apply", systemImage: "checkmark", action: confirm)
-                    .buttonStyle(BarButtonStyle(.confirm, size: 28))
+                    .buttonStyle(BarButtonStyle(.confirm, size: Bar.small))
             }
             Button(dismiss, systemImage: "xmark", action: action)
-                .buttonStyle(BarButtonStyle(.quiet, size: 28))
+                .buttonStyle(BarButtonStyle(.quiet, size: Bar.small))
         }
         .font(.subheadline.weight(.semibold))
         .padding(.leading, 14)
@@ -673,7 +673,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
                     Image(systemName: option.symbol)
                         .font(.body.weight(chosen ? .semibold : .regular))
                         .foregroundStyle(chosen ? .primary : .secondary)
-                        .frame(width: 44, height: 30)
+                        .frame(width: Bar.control + 8, height: Bar.control - 6)
                         .background {
                             if chosen {
                                 Capsule().fill(Color.raised).shadow(color: .black.opacity(0.14), radius: 2, y: 1)
@@ -692,14 +692,23 @@ struct SegmentedCapsule<Value: Hashable>: View {
     }
 }
 
+/// How large the controls of the bars are: for a finger, or for a pointer.
+enum Bar {
+    #if os(iOS)
+    static let control = 36.0, small = 28.0
+    #else
+    static let control = 26.0, small = 22.0
+    #endif
+}
+
 /// The round buttons of the bars: one shape, told apart by tint alone.
 struct BarButtonStyle: ButtonStyle {
     enum Kind { case plain, on, quiet, cancel, confirm }
 
     let kind: Kind
-    var size = 36.0
+    var size = Bar.control
 
-    init(_ kind: Kind, size: Double = 36) {
+    init(_ kind: Kind, size: Double = Bar.control) {
         self.kind = kind
         self.size = size
     }
@@ -752,7 +761,7 @@ extension View {
     func chip() -> some View {
         font(.subheadline.weight(.semibold))
             .padding(.horizontal, 12)
-            .frame(height: 36)
+            .frame(height: Bar.control)
             .background(.fill.tertiary, in: Capsule())
             .contentShape(Capsule())
     }

@@ -193,9 +193,9 @@ private struct CompareButton: View {
 
     var body: some View {
         Image(systemName: "eye")
-            .font(.system(size: 15, weight: .semibold))
+            .font(.system(size: Bar.control * 0.42, weight: .semibold))
             .foregroundStyle(isHeld || isLocked ? Color.accentColor : .primary)
-            .frame(width: 36, height: 36)
+            .frame(width: Bar.control, height: Bar.control)
             .contentShape(Circle())
             .gesture(DragGesture(minimumDistance: 0).updating($isHeld) { _, held, _ in held = true })
             .onChange(of: isHeld) { _, held in show(held) }

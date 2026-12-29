@@ -36,30 +36,57 @@ struct ValueSlider: View {
             set: { onChange(range.lowerBound + pow($0, exponent) * span) })
     }
 
+    #if os(macOS)
+    @FocusState private var typing: Bool
+
+    /// One line, with the titles of a panel's sliders as wide as each other.
+    var body: some View {
+        HStack(spacing: 8) {
+            label.frame(width: 72, alignment: .leading)
+            slider.controlSize(.small)
+            TextField(title, value: number, format: format)
+                .labelsHidden()
+                .focused($typing)
+                .numberField(focused: typing)
+                .frame(width: 46)
+        }
+    }
+    #else
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title)
-                    .font(.subheadline)
-                    .contentShape(Rectangle())
-                    .gesture(scrub)
+                label
                 Spacer()
-                TextField(title, value: Binding(get: { value }, set: { onChange(min(range.upperBound, max(range.lowerBound, $0))) }),
-                          format: format)
+                TextField(title, value: number, format: format)
                     .multilineTextAlignment(.center)
                     .textFieldStyle(.plain)
                     .font(.subheadline.monospacedDigit())
                     .labelsHidden()
                     .frame(width: 60, height: 28)
                     .background(.fill.tertiary, in: Capsule())
-                    #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
-                    #endif
             }
-            Slider(value: position, in: 0...1, onEditingChanged: onEditing)
-                .accessibilityLabel(Text(title))
-                .accessibilityValue(Text(value, format: format))
+            slider
         }
+    }
+    #endif
+
+    private var number: Binding<Double> {
+        Binding(get: { value }, set: { onChange(min(range.upperBound, max(range.lowerBound, $0))) })
+    }
+
+    private var label: some View {
+        Text(title)
+            .font(Panel.label)
+            .lineLimit(1)
+            .contentShape(Rectangle())
+            .gesture(scrub)
+    }
+
+    private var slider: some View {
+        Slider(value: position, in: 0...1, onEditingChanged: onEditing)
+            .accessibilityLabel(Text(title))
+            .accessibilityValue(Text(value, format: format))
     }
 }
 

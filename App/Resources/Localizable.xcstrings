@@ -1,6 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
+    "“%@” could not be imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht importiert werden."
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "localizations" : {
         "de" : {
@@ -53,6 +66,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Grad"
+          }
+        }
+      }
+    },
+    "%lld Objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Objekte"
           }
         }
       }
@@ -751,6 +774,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeichenfläche"
+          }
+        }
+      }
+    },
+    "Ask for the size every time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Mal nach der Größe fragen"
           }
         }
       }
@@ -1527,6 +1560,16 @@
         }
       }
     },
+    "Collapsed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeklappt"
+          }
+        }
+      }
+    },
     "Color" : {
       "localizations" : {
         "de" : {
@@ -1709,6 +1752,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kombinieren"
+          }
+        }
+      }
+    },
+    "Compound Path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammengesetzter Pfad"
           }
         }
       }
@@ -2041,6 +2094,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mit Pfad ausschneiden"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel"
           }
         }
       }
@@ -2489,6 +2552,7 @@
       }
     },
     "Distribute and Flip" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2852,7 +2916,16 @@
         }
       }
     },
-    "Edit" : {},
+    "Edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
+    },
     "Edit Parts" : {
       "localizations" : {
         "de" : {
@@ -3093,6 +3166,16 @@
         }
       }
     },
+    "Expanded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeklappt"
+          }
+        }
+      }
+    },
     "Export" : {
       "localizations" : {
         "de" : {
@@ -3237,6 +3320,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flagge"
+          }
+        }
+      }
+    },
+    "Flip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegeln"
           }
         }
       }
@@ -3435,6 +3528,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abstand"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
           }
         }
       }
@@ -3727,6 +3830,16 @@
         }
       }
     },
+    "H" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "H"
+          }
+        }
+      }
+    },
     "Hard Light" : {
       "localizations" : {
         "de" : {
@@ -4010,6 +4123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flecken ignorieren"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
           }
         }
       }
@@ -4612,6 +4735,26 @@
         }
       }
     },
+    "LibrePath on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LibrePath auf GitHub"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell"
+          }
+        }
+      }
+    },
     "Lighten" : {
       "localizations" : {
         "de" : {
@@ -5064,12 +5207,42 @@
         }
       }
     },
+    "New Drawings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Zeichnungen"
+          }
+        }
+      }
+    },
+    "New Objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Objekte"
+          }
+        }
+      }
+    },
     "No Closed Area" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine geschlossene Fläche"
+          }
+        }
+      }
+    },
+    "No Recent Drawings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine letzten Zeichnungen"
           }
         }
       }
@@ -5273,7 +5446,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transparenz"
+            "value" : "Deckkraft"
           }
         },
         "es" : {
@@ -5332,6 +5505,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beispiel öffnen"
+          }
+        }
+      }
+    },
+    "Open…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen …"
+          }
+        }
+      }
+    },
+    "Order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge"
           }
         }
       }
@@ -5516,6 +5709,7 @@
       }
     },
     "Outline View" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5589,6 +5783,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "叠加"
+          }
+        }
+      }
+    },
+    "Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite"
           }
         }
       }
@@ -6530,6 +6734,16 @@
         }
       }
     },
+    "Rulers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineale"
+          }
+        }
+      }
+    },
     "Saturation" : {
       "localizations" : {
         "ar" : {
@@ -7173,6 +7387,16 @@
         }
       }
     },
+    "Show actions beside the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen neben der Auswahl zeigen"
+          }
+        }
+      }
+    },
     "Show effect" : {
       "localizations" : {
         "de" : {
@@ -7203,6 +7427,16 @@
         }
       }
     },
+    "Show in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder zeigen"
+          }
+        }
+      }
+    },
     "Show layer" : {
       "localizations" : {
         "de" : {
@@ -7214,6 +7448,7 @@
       }
     },
     "Show only outlines" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7233,12 +7468,32 @@
         }
       }
     },
+    "Show or hide the layers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebenen ein- oder ausblenden"
+          }
+        }
+      }
+    },
     "Show Rulers" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineale anzeigen"
+          }
+        }
+      }
+    },
+    "Show welcome window when LibrePath opens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommensfenster beim Start zeigen"
           }
         }
       }
@@ -7714,6 +7969,7 @@
       }
     },
     "Stacking Order" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7935,6 +8191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Farbfeld %@"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         }
       }
@@ -8450,6 +8716,26 @@
         }
       }
     },
+    "View Options" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellungsoptionen"
+          }
+        }
+      }
+    },
+    "W" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "B"
+          }
+        }
+      }
+    },
     "Warp" : {
       "localizations" : {
         "de" : {
@@ -8466,6 +8752,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welle"
+          }
+        }
+      }
+    },
+    "Welcome to LibrePath" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen bei LibrePath"
           }
         }
       }
@@ -8548,12 +8844,42 @@
         }
       }
     },
+    "X" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X"
+          }
+        }
+      }
+    },
+    "Y" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Y"
+          }
+        }
+      }
+    },
     "Zigzag" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zickzack"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
           }
         }
       }
@@ -8584,16 +8910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An Fenster anpassen"
-          }
-        }
-      }
-    },
-    "“%@” could not be imported." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ konnte nicht importiert werden."
           }
         }
       }

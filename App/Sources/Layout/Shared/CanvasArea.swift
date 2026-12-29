@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// The canvas with its rulers and drop target, shared by both layouts.
 struct CanvasArea: View {
     let model: EditorModel
+    /// How far in from the right the pills at the top stand.
+    var pillInset: CGFloat = 12
     /// Where what is clear of the toolbar begins, in the canvas.
     @State private var origin = Vec2.zero
 
@@ -20,16 +22,12 @@ struct CanvasArea: View {
                 .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named(Self.space)).origin } action: {
                     origin = Vec2(-$0.x, -$0.y)
                 }
-                // On touch it runs on under the toolbar and to the edges.
-                #if os(iOS)
+                // It runs on under the toolbar and to the edges.
                 .ignoresSafeArea()
-                #endif
             if rulers {
                 Rulers(canvas: model.canvas, unit: settings.units, guides: model.observe { $0.rulerGuides },
                        origin: origin)
-                    #if os(iOS)
                     .ignoresSafeArea(.container, edges: [.bottom, .trailing])
-                    #endif
             }
         }
         .coordinateSpace(.named(Self.space))
@@ -39,7 +37,7 @@ struct CanvasArea: View {
                 if model.isFocused { FocusPill(model: model) } else { TilePill(model: model) }
             }
                 .padding(.top, 8 + (rulers ? Rulers.thickness : 0))
-                .padding(.trailing, 12)
+                .padding(.trailing, pillInset)
         }
         .onChange(of: origin + (rulers ? Vec2(Rulers.thickness, Rulers.thickness) : .zero), initial: true) {
             model.canvas.rulerInset = $1
@@ -130,7 +128,7 @@ extension Color {
         #if os(iOS)
         Color(uiColor: .systemGray5)
         #else
-        Color(nsColor: .underPageBackgroundColor)
+        Color(nsColor: CanvasNSView.surround)
         #endif
     }
 }
