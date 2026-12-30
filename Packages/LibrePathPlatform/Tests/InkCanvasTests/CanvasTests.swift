@@ -216,6 +216,24 @@ import Testing
         #expect(controller.tiles.tileCount > 0 && controller.tiles.isUpToDate)
     }
 
+    @Test func whatLiesFarFromThePageIsDrawnToo() {
+        var drawing = Drawing(size: Size2(100, 100))
+        // More than a page's length beyond the page, where a margin of tiles ends.
+        drawing.append(Element(content: .path(.rectangle(Rect(x: 300, y: 20, width: 900, height: 60)),
+                                              Style(fill: .color(.red)))))
+        let controller = CanvasController(editor: Editor(drawing: drawing))
+        controller.rootLayer.frame = CGRect(x: 0, y: 0, width: 1400, height: 300)
+        controller.displayScale = 2
+        controller.setViewSize(Size2(1400, 300))
+        controller.zoomToActualSize()
+        controller.pan(by: Vec2(40, 100) - controller.viewport.toView(.zero))
+        controller.renderImmediately()
+        for x in [320.0, 700, 1000, 1180] {
+            let color = color(controller, atDocument: Vec2(x, 50))
+            #expect(color.r > 200 && color.g < 60, "at \(x)")
+        }
+    }
+
     @Test func tilesShowTheDrawingTheRightWayUp() {
         let controller = setUp()
         let inside = color(controller, atDocument: Vec2(100, 60))

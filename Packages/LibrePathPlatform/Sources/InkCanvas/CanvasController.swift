@@ -246,7 +246,9 @@ public final class CanvasController {
 
     private var visibleTileArea: Rect? {
         // A margin of the page around covers shadows and strokes over the edge.
-        let limit = editor.canvasBounds.expanded(by: max(editor.canvasBounds.width, editor.canvasBounds.height))
+        // Further out there are tiles only where something is drawn.
+        var limit = editor.canvasBounds.expanded(by: max(editor.canvasBounds.width, editor.canvasBounds.height))
+        if let painted = tiles.snapshot?.paintedBounds { limit = limit.union(painted) }
         return viewport.visibleDocumentRect.intersection(limit)
     }
 

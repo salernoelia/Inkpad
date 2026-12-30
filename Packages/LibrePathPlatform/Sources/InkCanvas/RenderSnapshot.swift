@@ -14,7 +14,12 @@ public final class RenderSnapshot: Sendable {
     public let cache: ImageCache
     /// An object with effects whose own outlines are being edited.
     public let source: ElementID?
-    private let boundsIndex = Mutex<[ElementID: Rect]?>(nil)
+    private let boundsIndex = Mutex<BoundsIndex?>(nil)
+
+    private struct BoundsIndex {
+        var elements: [ElementID: Rect] = [:]
+        var all: Rect?
+    }
 
     /// Opacity of layers other than the active one while it is isolated, and of what is around
     /// a focused group.
@@ -44,20 +49,27 @@ public final class RenderSnapshot: Sendable {
         return result
     }
 
-    private var bounds: [ElementID: Rect] {
+    private var index: BoundsIndex {
         boundsIndex.withLock { index in
             if let index { return index }
-            var built: [ElementID: Rect] = [:]
+            var built = BoundsIndex()
             let geometry = self.geometry
             for layer in drawing.workingLayers where layer.visible {
                 for element in layer.elements {
-                    built[element.id] = geometry.styleBounds(of: element)
+                    guard let bounds = geometry.styleBounds(of: element) else { continue }
+                    built.elements[element.id] = bounds
+                    built.all = built.all?.union(bounds) ?? bounds
                 }
             }
             index = built
             return built
         }
     }
+
+    private var bounds: [ElementID: Rect] { index.elements }
+
+    /// All that is painted, which may reach far beyond the page.
+    var paintedBounds: Rect? { index.all }
 
     /// `scale` is the number of pixels per point the list will be drawn with.
     public func displayList(covering rect: Rect, scale: Double = 1) -> DisplayList {
