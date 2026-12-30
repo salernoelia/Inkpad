@@ -92,30 +92,32 @@ public struct BezierSegment: Hashable, Sendable {
     /// Tight bounds, found from the roots of the derivative.
     public var bounds: Rect {
         var box = Rect(p0, p1)
-        if isLine { return box }
-
-        func roots(_ v0: Double, _ v1: Double, _ v2: Double, _ v3: Double) -> [Double] {
-            let a = -v0 + 3 * v1 - 3 * v2 + v3
-            let b = 2 * (v0 - 2 * v1 + v2)
-            let c = v1 - v0
-            var result: [Double] = []
-            if abs(a) < 1e-12 {
-                if abs(b) > 1e-12 { result.append(-c / b) }
-            } else {
-                let disc = b * b - 4 * a * c
-                if disc >= 0 {
-                    let s = disc.squareRoot()
-                    result.append((-b + s) / (2 * a))
-                    result.append((-b - s) / (2 * a))
-                }
-            }
-            return result.filter { $0 > 0 && $0 < 1 }
-        }
-
-        for t in roots(p0.x, c1.x, c2.x, p1.x) + roots(p0.y, c1.y, c2.y, p1.y) {
-            box = box.union(point(at: t))
-        }
+        // A curve stays inside the hull of its control points, so handles within
+        // the box of the ends cannot widen it.
+        if isLine || (box.contains(c1) && box.contains(c2)) { return box }
+        include(rootsOf: p0.x, c1.x, c2.x, p1.x, in: &box)
+        include(rootsOf: p0.y, c1.y, c2.y, p1.y, in: &box)
         return box
+    }
+
+    /// Widens `box` to the points where one coordinate turns around.
+    private func include(rootsOf v0: Double, _ v1: Double, _ v2: Double, _ v3: Double, in box: inout Rect) {
+        let a = -v0 + 3 * v1 - 3 * v2 + v3
+        let b = 2 * (v0 - 2 * v1 + v2)
+        let c = v1 - v0
+        func include(_ t: Double) {
+            if t > 0 && t < 1 { box = box.union(point(at: t)) }
+        }
+        if abs(a) < 1e-12 {
+            if abs(b) > 1e-12 { include(-c / b) }
+        } else {
+            let disc = b * b - 4 * a * c
+            if disc >= 0 {
+                let s = disc.squareRoot()
+                include((-b + s) / (2 * a))
+                include((-b - s) / (2 * a))
+            }
+        }
     }
 
     public func isFlat(tolerance: Double) -> Bool {

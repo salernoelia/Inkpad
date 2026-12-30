@@ -64,7 +64,9 @@ public final class RenderSnapshot: Sendable {
         let bounds = self.bounds
         var geometry = self.geometry
         geometry.tolerance = ElementGeometry.tolerance(forScale: scale)
-        let builder = DisplayListBuilder(geometry: geometry, outlineMode: drawing.settings.outlineMode)
+        var builder = DisplayListBuilder(geometry: geometry, outlineMode: drawing.settings.outlineMode)
+        // Two pixels around cover antialiasing and the rounding of the image size.
+        builder.visible = rect.expanded(by: 2 / scale)
         var list = DisplayList()
         for layer in drawing.workingLayers where layer.visible {
             let elements = layer.elements.filter {

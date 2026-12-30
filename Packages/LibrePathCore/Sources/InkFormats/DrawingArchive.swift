@@ -72,6 +72,12 @@ public struct DrawingArchive: Hashable, Sendable {
 
     /// Only images that some element refers to are written.
     public init(drawing: Drawing, thumbnail: Data? = nil) throws {
+        try self.init(drawing: drawing, thumbnail: thumbnail, fast: true)
+    }
+
+    /// Without `fast` everything goes through JSONEncoder, which the tests
+    /// compare the two against.
+    init(drawing: Drawing, thumbnail: Data?, fast: Bool) throws {
         var entries: [String: Data] = [:]
         do {
             var referenced: Set<ImageID> = []
@@ -98,7 +104,7 @@ public struct DrawingArchive: Hashable, Sendable {
             let encoder = ArchiveJSON.encoder()
             entries[Self.manifestEntry] = try encoder.encode(
                 Manifest(formatVersion: Self.formatVersion, application: Self.applicationName))
-            entries[Self.drawingEntry] = try encoder.encode(document)
+            entries[Self.drawingEntry] = fast ? try NodeArrays.encode(document) : try encoder.encode(document)
         } catch let error as ElementRecords.Malformed {
             throw DrawingArchiveError.encodingFailed(error.reason)
         } catch {
@@ -112,6 +118,11 @@ public struct DrawingArchive: Hashable, Sendable {
 
     /// Entries the format does not know about are ignored.
     public func readDrawing() throws -> Drawing {
+        try readDrawing(fast: true)
+    }
+
+    /// Without `fast` everything goes through JSONDecoder.
+    func readDrawing(fast: Bool) throws -> Drawing {
         let decoder = ArchiveJSON.decoder()
 
         guard let manifestData = entries[Self.manifestEntry] else {
@@ -133,14 +144,18 @@ public struct DrawingArchive: Hashable, Sendable {
         guard let drawingData = entries[Self.drawingEntry] else {
             throw DrawingArchiveError.missingEntry(Self.drawingEntry)
         }
-        guard !ArchiveJSON.isTooDeep(drawingData) else {
-            throw DrawingArchiveError.invalidDrawing("too deeply nested")
-        }
         let document: Document
-        do {
-            document = try decoder.decode(Document.self, from: drawingData)
-        } catch {
-            throw DrawingArchiveError.invalidDrawing(String(describing: error))
+        if fast, let read = NodeArrays.decode(Document.self, from: drawingData) {
+            document = read
+        } else {
+            guard !ArchiveJSON.isTooDeep(drawingData) else {
+                throw DrawingArchiveError.invalidDrawing("too deeply nested")
+            }
+            do {
+                document = try decoder.decode(Document.self, from: drawingData)
+            } catch {
+                throw DrawingArchiveError.invalidDrawing(String(describing: error))
+            }
         }
 
         var images: [ImageID: ImageAsset] = [:]

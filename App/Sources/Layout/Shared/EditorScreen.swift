@@ -86,8 +86,7 @@ private struct NoticePill: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 18)
             .frame(height: 40)
-            .themedGlass()
-            .transition(.opacity)
+            .transition(GlassFade())
     }
 }
 

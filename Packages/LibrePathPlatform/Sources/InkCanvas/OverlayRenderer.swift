@@ -14,6 +14,8 @@ final class OverlayRenderer {
     let root = CALayer()
     private var pool: [CAShapeLayer] = []
     private var used = 0
+    /// Object outlines in document coordinates, kept while the objects are.
+    private var outlines: [OutlineKey: (source: [[PathData]], path: CGPath)] = [:]
     private let badge = CATextLayer()
     private static let badgeFont = CTFontCreateUIFontForLanguage(.emphasizedSystem, 13, nil)
         ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 13, nil)
@@ -33,6 +35,23 @@ final class OverlayRenderer {
         var shadow = false
     }
 
+    /// Lines that lie together in one layer.
+    private struct Lines: Hashable {
+        var color: InkColor
+        var moved: Transform?
+    }
+
+    /// Leaves the movement out, so that a drag finds what it built before.
+    private struct OutlineKey: Hashable {
+        var color: InkColor
+        var moves: Bool
+    }
+
+    private enum Entry {
+        case shapes(Paint)
+        case lines(Lines)
+    }
+
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
     private static let rulerColor = InkColor(red: 0, green: 0.68, blue: 0.9)
     private static let removal = InkColor(red: 0.95, green: 0.24, blue: 0.21)
@@ -40,14 +59,15 @@ final class OverlayRenderer {
 
     func draw(_ primitives: [OverlayPrimitive], viewport: Viewport) {
         // Primitives sharing a paint go into one path; order of first use is kept.
-        var order: [Paint] = []
+        var order: [Entry] = []
         var paths: [Paint: CGMutablePath] = [:]
+        var lines: [Lines: [[PathData]]] = [:]
 
         func path(_ paint: Paint) -> CGMutablePath {
             if let existing = paths[paint] { return existing }
             let created = CGMutablePath()
             paths[paint] = created
-            order.append(paint)
+            order.append(.shapes(paint))
             return created
         }
 
@@ -64,6 +84,10 @@ final class OverlayRenderer {
             switch primitive {
             case .outline(let data, let color):
                 path(Paint(stroke: color)).add(data.transformed(Transform(t)))
+            case .outlines(let contours, let color, let moved):
+                let key = Lines(color: color, moved: moved)
+                if lines[key] == nil { order.append(.lines(key)) }
+                lines[key, default: []].append(contours)
             case .quad(let corners, let color):
                 path(Paint(stroke: color)).addLines(between: corners.map(view) + [view(corners[0])])
             case .anchor(let p, let selected, let color):
@@ -164,24 +188,65 @@ final class OverlayRenderer {
         used = 0
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        for paint in order {
-            let layer = nextLayer()
-            layer.path = paths[paint]
-            layer.strokeColor = paint.stroke?.cgColor
-            layer.fillColor = paint.fill?.cgColor
-            layer.lineWidth = paint.width
-            layer.lineDashPattern = paint.dash.isEmpty ? nil : paint.dash.map { NSNumber(value: $0) }
-            layer.lineCap = paint.round ? .round : .butt
-            layer.lineJoin = paint.round ? .round : .miter
-            layer.shadowOpacity = paint.shadow ? 0.25 : 0
-            layer.shadowRadius = 2
-            layer.shadowOffset = CGSize(width: 0, height: 1)
+        var kept: [OutlineKey: (source: [[PathData]], path: CGPath)] = [:]
+        for entry in order {
+            switch entry {
+            case .shapes(let paint):
+                show(paths[paint], paint)
+            case .lines(let key):
+                let cacheKey = OutlineKey(color: key.color, moves: key.moved != nil)
+                let source = lines[key] ?? []
+                let known = outlines[cacheKey]
+                let path = known?.source == source ? known!.path : outline(source)
+                kept[cacheKey] = (source, path)
+                show(path, key.color, moved: key.moved ?? .identity, by: t)
+            }
         }
+        outlines = kept
         for index in used..<pool.count {
             pool[index].path = nil
         }
         show(label.map { (view($0.0), $0.1) })
         CATransaction.commit()
+    }
+
+    private func show(_ path: CGPath?, _ paint: Paint, transform: CGAffineTransform = .identity) {
+        let layer = nextLayer()
+        if layer.path !== path { layer.path = path }
+        layer.setAffineTransform(transform)
+        layer.strokeColor = paint.stroke?.cgColor
+        layer.fillColor = paint.fill?.cgColor
+        layer.lineWidth = paint.width
+        layer.lineDashPattern = paint.dash.isEmpty ? nil : paint.dash.map { NSNumber(value: $0) }
+        layer.lineCap = paint.round ? .round : .butt
+        layer.lineJoin = paint.round ? .round : .miter
+        layer.shadowOpacity = paint.shadow ? 0.25 : 0
+        layer.shadowRadius = 2
+        layer.shadowOffset = CGSize(width: 0, height: 1)
+    }
+
+    /// Shows outlines in document coordinates by placing their layer, with the
+    /// line made as much thinner as the layer makes it wider.
+    private func show(_ path: CGPath, _ color: InkColor, moved: Transform, by viewport: CGAffineTransform) {
+        var movement = CGAffineTransform(a: moved.a, b: moved.b, c: moved.c, d: moved.d, tx: moved.tx, ty: moved.ty)
+        var path = path
+        // A stretched layer would stretch its line too, so then the path moves.
+        let across = moved.a * moved.a + moved.b * moved.b
+        let down = moved.c * moved.c + moved.d * moved.d
+        if abs(across - down) > 1e-9 * across || abs(moved.a * moved.c + moved.b * moved.d) > 1e-9 * across {
+            path = path.copy(using: &movement) ?? path
+            movement = .identity
+        }
+        let transform = movement.concatenating(viewport)
+        let scale = (transform.a * transform.a + transform.b * transform.b).squareRoot()
+        show(path, Paint(stroke: color, width: 1 / scale), transform: transform)
+    }
+
+    private func outline(_ source: [[PathData]]) -> CGPath {
+        if source.count == 1 { return CGPath.make(source[0]) }
+        let result = CGMutablePath()
+        for contours in source { result.addPath(CGPath.make(contours)) }
+        return result
     }
 
     /// A small dark capsule above the grip being dragged, clear of a fingertip.

@@ -56,6 +56,8 @@ struct Gesture {
     var passed: Vec2?
     /// The path the pen was extending before this touch.
     var penTarget: ElementID?
+    /// The freehand stroke as a view draws it itself.
+    var live: LiveStroke?
 }
 
 extension Editor {
@@ -126,8 +128,23 @@ extension Editor {
     /// Area covered by the uncommitted appearance.
     func previewBounds() -> Rect? {
         let geometry = self.geometry
-        return Rect.union(preview.replacements.values.map { geometry.styleBounds(of: $0) }
-            + preview.additions.map { geometry.styleBounds(of: $0) })
+        let rigid = preview.rigidTransform
+        return Rect.union(preview.replacements.map { id, element in
+            rigid.flatMap { carriedBounds(of: id, by: $0, geometry: geometry) } ?? geometry.styleBounds(of: element)
+        } + preview.additions.map { geometry.styleBounds(of: $0) })
+    }
+
+    /// What a moved or turned object covers, from what it covered at rest, so
+    /// that nothing is measured again with every step. Turned it may be larger
+    /// than needed. Nil when only measuring will do.
+    private func carriedBounds(of id: ElementID, by t: Transform, geometry: ElementGeometry) -> Rect? {
+        let turns = t.b != 0 || t.c != 0
+        guard turns || (t.a == 1 && t.d == 1), selection.elements.contains(id),
+              let element = drawing.element(id), element.isPlain,
+              element.children == nil || element.allIDs.intersection(selection.elements) == [id],
+              let painted = boundsCache.bounds(of: element, geometry: geometry).painted else { return nil }
+        // Shadows fall the same way however the object is turned.
+        return turns ? t.apply(painted).expanded(by: element.shadowReach) : painted.offsetBy(Vec2(t.tx, t.ty))
     }
 
     func notifySelection() {
@@ -426,8 +443,19 @@ extension Editor {
         if case .stroke(var samples) = g.kind {
             let spacing = tool == .eraser ? 3 / viewScale : 0.5 / viewScale
             if let last = samples.last, last.point.distance(to: event.location) >= spacing {
+                // Let go of the other holders, so that the samples are not copied.
+                gesture = nil
+                g.kind = .none
                 samples.append(StrokeSample(event))
                 g.kind = .stroke(samples)
+                if let live = g.live {
+                    if keepsLiveStroke(live) {
+                        live.append(StrokeSample(event))
+                        gesture = g
+                        return notifyLiveStroke(live)
+                    }
+                    g.live = nil
+                }
                 gesture = g
                 updatePreview(g, event)
             }
@@ -889,6 +917,7 @@ extension Editor {
             areaSearch = nil
         case .stroke(let samples):
             preview = Preview()
+            g.live?.end()
             if tool == .eraser {
                 erase(along: samples.map(\.point), from: g.before)
             } else {
@@ -1080,7 +1109,21 @@ extension Editor {
     }
 }
 
+extension Preview {
+    /// What every replacement is the original transformed by, while that is so.
+    var rigidTransform: Transform? { transform ?? offset.map { .translation($0) } }
+}
+
 extension Element {
+    /// How far shadows, one inside another, can fall from what casts them.
+    fileprivate var shadowReach: Double {
+        let own = shadow.map { shadow in
+            let around = shadow.expanding(.zero)
+            return max(-around.minX, around.maxX, -around.minY, around.maxY)
+        } ?? 0
+        return own + (children?.map(\.shadowReach).max() ?? 0)
+    }
+
     /// Writes contours back into a path, compound path or text on a path.
     mutating func setContours(_ contours: [PathData]) {
         switch content {

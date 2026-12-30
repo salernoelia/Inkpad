@@ -24,37 +24,147 @@ public struct SVGExporter: Sendable {
 
     // MARK: Formatting
 
+    /// Zero below 1e-9, whole numbers in full, and otherwise what `%.9g` gives.
     static func number(_ value: Double) -> String {
-        guard value.isFinite, abs(value) >= 1e-9 else { return "0" }
-        if value == value.rounded(), abs(value) < 1e15 { return String(Int64(value)) }
-        return String(format: "%.9g", value)
+        var out: [UInt8] = []
+        appendNumber(value, to: &out)
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    /// `number` without the cost of `String(format:)`, which a large drawing
+    /// calls hundreds of thousands of times.
+    static func appendNumber(_ value: Double, to out: inout [UInt8]) {
+        let magnitude = abs(value)
+        guard value.isFinite, magnitude >= 1e-9 else {
+            out.append(UInt8(ascii: "0"))
+            return
+        }
+        // Fractions this large are too rare to be worth handling here.
+        guard magnitude < 1e15 else {
+            out.append(contentsOf: String(format: "%.9g", value).utf8)
+            return
+        }
+        if value < 0 { out.append(UInt8(ascii: "-")) }
+        if value == value.rounded() {
+            NodeArrays.appendDigits(UInt64(magnitude), to: &out)
+        } else {
+            appendNineDigits(magnitude, to: &out)
+        }
+    }
+
+    private static let powersOfTen: [UInt64] = (0...19).reduce(into: []) { result, _ in
+        result.append(result.last.map { $0 * 10 } ?? 1)
+    }
+
+    /// `%.9g` for a fraction from 1e-9 up to 1e15, in exact integer arithmetic:
+    /// the value is rounded from all of its binary digits, ties to even, as
+    /// printf does.
+    private static func appendNineDigits(_ value: Double, to out: inout [UInt8]) {
+        // value == significand / 2^shift, and shift is between 3 and 82.
+        let significand = UInt128(value.significandBitPattern | 1 << 52)
+        let shift = 1075 - Int(value.exponentBitPattern)
+        var exponent = Int(log10(value).rounded(.down))
+        var digits: UInt64 = 0
+        var roundsUp = false
+        while true {
+            let scale = 8 - exponent
+            let numerator = scale > 0 ? significand * UInt128(powersOfTen[scale]) : significand
+            let denominator = (scale < 0 ? UInt128(powersOfTen[-scale]) : 1) << shift
+            let quotient = numerator / denominator
+            let twice = (numerator - quotient * denominator) * 2
+            digits = UInt64(quotient)
+            roundsUp = twice > denominator || (twice == denominator && digits & 1 == 1)
+            // The logarithm can be one off next to a power of ten.
+            if digits >= 1_000_000_000 {
+                exponent += 1
+            } else if digits < 100_000_000 {
+                exponent -= 1
+            } else {
+                break
+            }
+        }
+        if roundsUp { digits += 1 }
+        if digits == 1_000_000_000 {
+            digits = 100_000_000
+            exponent += 1
+        }
+
+        var count = 9
+        while digits % 10 == 0 {
+            digits /= 10
+            count -= 1
+        }
+        /// The digits at positions `range`, counted from the first.
+        func append(_ range: Range<Int>) {
+            for i in range { out.append(UInt8(ascii: "0") + UInt8(digits / powersOfTen[count - 1 - i] % 10)) }
+        }
+        if exponent < -4 || exponent >= 9 {
+            append(0..<1)
+            if count > 1 {
+                out.append(UInt8(ascii: "."))
+                append(1..<count)
+            }
+            out.append(UInt8(ascii: "e"))
+            out.append(UInt8(ascii: exponent < 0 ? "-" : "+"))
+            if abs(exponent) < 10 { out.append(UInt8(ascii: "0")) }
+            NodeArrays.appendDigits(UInt64(abs(exponent)), to: &out)
+        } else if exponent >= 0 {
+            append(0..<min(count, exponent + 1))
+            for _ in count..<max(count, exponent + 1) { out.append(UInt8(ascii: "0")) }
+            if count > exponent + 1 {
+                out.append(UInt8(ascii: "."))
+                append((exponent + 1)..<count)
+            }
+        } else {
+            out.append(contentsOf: "0.".utf8)
+            for _ in 0..<(-exponent - 1) { out.append(UInt8(ascii: "0")) }
+            append(0..<count)
+        }
     }
 
     static func matrix(_ t: Transform) -> String {
         "matrix(\([t.a, t.b, t.c, t.d, t.tx, t.ty].map(number).joined(separator: " ")))"
     }
 
-    static func pathData(_ path: PathData) -> String {
+    static func pathData(_ path: PathData) -> String { pathData([path]) }
+
+    static func pathData(_ paths: [PathData]) -> String {
+        var out: [UInt8] = []
+        // Enough for a curve at every node.
+        out.reserveCapacity(paths.reduce(0) { $0 + $1.nodes.count } * 72 + paths.count * 32)
+        for path in paths { appendPathData(path, to: &out) }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private static func appendPathData(_ path: PathData, to out: inout [UInt8]) {
         let nodes = path.nodes
-        guard let first = nodes.first else { return "" }
-        func point(_ p: Vec2) -> String { "\(number(p.x)) \(number(p.y))" }
-        var result = "M" + point(first.anchor)
+        guard let first = nodes.first else { return }
+        func point(_ p: Vec2) {
+            appendNumber(p.x, to: &out)
+            out.append(UInt8(ascii: " "))
+            appendNumber(p.y, to: &out)
+        }
+        out.append(UInt8(ascii: "M"))
+        point(first.anchor)
         let count = path.closed ? nodes.count + 1 : nodes.count
         var previous = first
         for i in 1..<max(1, count) {
             let node = nodes[i % nodes.count]
             if !previous.hasOutPoint && !node.hasInPoint {
-                result += "L" + point(node.anchor)
+                out.append(UInt8(ascii: "L"))
+                point(node.anchor)
             } else {
-                result += "C\(point(previous.outPoint)) \(point(node.inPoint)) \(point(node.anchor))"
+                out.append(UInt8(ascii: "C"))
+                point(previous.outPoint)
+                out.append(UInt8(ascii: " "))
+                point(node.inPoint)
+                out.append(UInt8(ascii: " "))
+                point(node.anchor)
             }
             previous = node
         }
-        if path.closed { result += "Z" }
-        return result
+        if path.closed { out.append(UInt8(ascii: "Z")) }
     }
-
-    static func pathData(_ paths: [PathData]) -> String { paths.map(pathData).joined() }
 
     /// Settings that SVG has no words for, carried in an attribute.
     static func json(_ value: some Encodable) -> String {
@@ -136,10 +246,12 @@ private struct Session {
         svg.add(definitions)
         layers.forEach(svg.add)
 
-        var output = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Created with LibrePath -->\n"
+        var output: [UInt8] = []
+        output.reserveCapacity(svg.approximateSize)
+        output.append(contentsOf: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Created with LibrePath -->\n".utf8)
         svg.write(into: &output)
-        output += "\n"
-        return Data(output.utf8)
+        output.append(UInt8(ascii: "\n"))
+        return Data(output)
     }
 
     private func settingsNode() -> XMLNode {
@@ -406,7 +518,8 @@ private struct Session {
                                     masked: [XMLNode]) -> XMLNode {
         let geometry = XMLNode("path", ["d": F.pathData(contours)])
         if compound { geometry["inkpad:compound"] = "1" }
-        let bounds = Rect.union(contours.map(\.bounds))
+        // Only a gradient or pattern without a placement of its own asks for them.
+        var bounds: Rect? { Rect.union(contours.map(\.bounds)) }
 
         var shortened: [PathData] = []
         var arrows: [PathData] = []

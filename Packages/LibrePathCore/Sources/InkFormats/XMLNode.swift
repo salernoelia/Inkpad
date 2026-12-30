@@ -48,36 +48,70 @@ final class XMLNode {
         return result
     }
 
-    /// Text content is written without added whitespace, so that it survives.
-    func write(into output: inout String) {
-        output += "<"
-        output += name
-        for (key, value) in attributes {
-            output += " "
-            output += key
-            output += "=\""
-            output += Self.escape(value, attribute: true)
-            output += "\""
-        }
-        if let text {
-            output += ">"
-            output += Self.escape(text, attribute: false)
-            for child in children { child.write(into: &output) }
-        } else if children.isEmpty {
-            output += "/>"
-            return
-        } else {
-            output += ">"
-            // Line breaks are only safe where whitespace is not content.
-            let preformatted = name == "text" || name == "textPath"
-            if !preformatted { output += "\n" }
-            for child in children {
-                child.write(into: &output)
-                if !preformatted { output += "\n" }
+    /// Whether `escape` would leave the text as it is. The characters starting with
+    /// the byte 0xEF include the two characters XML cannot carry, so it is left to `escape`.
+    private static func isPlain(_ bytes: UnsafeBufferPointer<UInt8>, attribute: Bool) -> Bool {
+        for byte in bytes {
+            if byte < 0x20 {
+                if attribute || (byte != 0x0A && byte != 0x09) { return false }
+            } else if byte == UInt8(ascii: "&") || byte == UInt8(ascii: "<") || byte == UInt8(ascii: ">")
+                        || byte == UInt8(ascii: "\"") || byte == 0xEF {
+                return false
             }
         }
-        output += "</"
-        output += name
-        output += ">"
+        return true
+    }
+
+    /// Appends the escaped text. Path data is long and needs no escaping, so it
+    /// is copied as it is.
+    static func appendEscaped(_ string: String, attribute: Bool, to output: inout [UInt8]) {
+        var string = string
+        let copied = string.withUTF8 { bytes in
+            guard isPlain(bytes, attribute: attribute) else { return false }
+            output.append(contentsOf: bytes)
+            return true
+        }
+        if !copied { output.append(contentsOf: escape(string, attribute: attribute).utf8) }
+    }
+
+    /// About how many bytes `write` produces, to reserve them at once.
+    var approximateSize: Int {
+        var size = name.utf8.count * 2 + 6 + (text?.utf8.count ?? 0)
+        for (key, value) in attributes { size += key.utf8.count + value.utf8.count + 4 }
+        for child in children { size += child.approximateSize + 1 }
+        return size
+    }
+
+    /// Text content is written without added whitespace, so that it survives.
+    func write(into output: inout [UInt8]) {
+        output.append(UInt8(ascii: "<"))
+        output.append(contentsOf: name.utf8)
+        for (key, value) in attributes {
+            output.append(UInt8(ascii: " "))
+            output.append(contentsOf: key.utf8)
+            output.append(contentsOf: "=\"".utf8)
+            Self.appendEscaped(value, attribute: true, to: &output)
+            output.append(UInt8(ascii: "\""))
+        }
+        if let text {
+            output.append(UInt8(ascii: ">"))
+            Self.appendEscaped(text, attribute: false, to: &output)
+            for child in children { child.write(into: &output) }
+        } else if children.isEmpty {
+            output.append(contentsOf: "/>".utf8)
+            return
+        } else {
+            output.append(UInt8(ascii: ">"))
+            // Line breaks are only safe where whitespace is not content.
+            let preformatted = name == "text" || name == "textPath"
+            if !preformatted { output.append(UInt8(ascii: "\n")) }
+            for child in children {
+                child.write(into: &output)
+                if !preformatted { output.append(UInt8(ascii: "\n")) }
+            }
+        }
+        output.append(contentsOf: "</".utf8)
+        output.append(contentsOf: name.utf8)
+        output.append(UInt8(ascii: ">"))
     }
 }

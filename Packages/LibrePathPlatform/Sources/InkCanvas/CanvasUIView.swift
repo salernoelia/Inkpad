@@ -181,11 +181,14 @@ public final class CanvasUIView: UIView, UIGestureRecognizerDelegate, UIPencilIn
         let location = touch.location(in: self)
         let previous = touch.previousLocation(in: self)
         travel += hypot(location.x - previous.x, location.y - previous.y)
-        // Coalesced samples keep fast freehand strokes smooth.
-        for sample in event?.coalescedTouches(for: touch) ?? [touch] {
-            send(.moved, sample, event)
+        // Coalesced samples keep fast freehand strokes smooth. They are drawn
+        // together with where the touch is expected to go.
+        controller.batch {
+            for sample in event?.coalescedTouches(for: touch) ?? [touch] {
+                send(.moved, sample, event)
+            }
+            controller.predict((event?.predictedTouches(for: touch) ?? []).map { Vec2($0.preciseLocation(in: self)) })
         }
-        controller.predict((event?.predictedTouches(for: touch) ?? []).map { Vec2($0.preciseLocation(in: self)) })
     }
 
     public override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

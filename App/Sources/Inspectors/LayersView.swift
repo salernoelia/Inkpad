@@ -33,7 +33,7 @@ struct LayersView: View {
     }
 
     var body: some View {
-        let drawing = model.observe { $0.drawing }
+        let drawing = model.observedDrawing
         VStack(spacing: 0) {
             // Also keeps the first row clear of the panel's rounded corners.
             header(activeID: drawing.activeLayerID)
@@ -96,7 +96,7 @@ struct LayersView: View {
         HStack(spacing: 4) {
             Text("Layers").font(Self.title)
             Spacer()
-            if model.observe({ !$0.selection.isEmpty }) {
+            if model.hasSelection {
                 Button("Move Selection Here", systemImage: "arrow.down.to.line") {
                     model.editor.moveSelection(toLayer: activeID)
                 }
@@ -277,7 +277,9 @@ private struct LayerThumbnail: View {
             only.opacity = 1
             only.blendMode = .normal
             drawing.layers = [only]
-            image = await Self.render(drawing)
+            let rendered = await Self.render(drawing)
+            // A render cannot be stopped, and a late one must not replace a newer picture.
+            if !Task.isCancelled { image = rendered }
         }
     }
 

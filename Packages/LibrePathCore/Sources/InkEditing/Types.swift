@@ -214,6 +214,9 @@ public struct Preview: Equatable, Sendable {
 /// Editing chrome, in document coordinates. Sizes are chosen by the view.
 public enum OverlayPrimitive: Equatable, Sendable {
     case outline(PathData, InkColor)
+    /// The contours of an object as it holds them, moved as one. A view can
+    /// keep them built and only change where they are.
+    case outlines([PathData], InkColor, Transform?)
     case quad([Vec2], InkColor)
     case anchor(Vec2, selected: Bool, InkColor)
     case controlHandle(Vec2, from: Vec2, InkColor)

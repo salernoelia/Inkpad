@@ -207,4 +207,36 @@ import Testing
         #expect(editor.defaults.stroke.profile == WidthPreset.lens.profile)
         for preset in WidthPreset.allCases { #expect(WidthPreset(preset.profile) == preset) }
     }
+
+    /// Widths going up and down `waves` times over `count` stops.
+    private func wavy(_ count: Int, waves: Double) -> [WidthProfile.Stop] {
+        (0..<count).map { i in
+            let t = Double(i) / Double(count - 1)
+            return WidthProfile.Stop(t, 0.6 + 0.35 * sin(t * waves * 2 * .pi))
+        }
+    }
+
+    /// The width a reduced profile gives at `position`.
+    private func width(_ stops: [WidthProfile.Stop], at position: Double) -> Double {
+        guard let next = stops.firstIndex(where: { $0.position >= position }), next > 0 else { return stops[0].left }
+        let a = stops[next - 1], b = stops[next]
+        return a.left + (b.left - a.left) * (position - a.position) / (b.position - a.position)
+    }
+
+    @Test func aShortLineKeepsItsWidthsToTwoPercent() {
+        let stops = wavy(400, waves: 3)
+        let reduced = StrokeWidths.reduced(stops)
+        #expect(reduced.count <= WidthProfile.maximumStops)
+        for stop in stops { #expect(abs(width(reduced, at: stop.position) - stop.left) <= 0.02 + 1e-12) }
+    }
+
+    @Test func aLongLineKeepsAsManyWidthsAsItMay() {
+        let stops = wavy(6000, waves: 12)
+        let reduced = StrokeWidths.reduced(stops)
+        #expect(reduced.count == WidthProfile.maximumStops)
+        // Thirty stops over twelve waves cannot be exact, but the waves are all there.
+        let worst = stops.map { abs(width(reduced, at: $0.position) - $0.left) }.max() ?? 1
+        #expect(worst < 0.2)
+        #expect(Set(reduced.map { $0.left > 0.6 }).count == 2)
+    }
 }

@@ -83,6 +83,9 @@ public final class Editor {
     var penTarget: ElementID?
     var transformPivot: Vec2?
     var boundsCache = BoundsCache()
+    /// Whether views were last told of a preview that replaces objects. They
+    /// keep those out of their picture, the whole of a group included.
+    private var previewShown = false
     private var interactionStart: Snapshot?
     private var interactionName = ""
 
@@ -280,6 +283,7 @@ public final class Editor {
 
     func notify(_ change: ChangeSet) {
         guard !change.isEmpty else { return }
+        previewShown = !preview.replacements.isEmpty
         onChange?(change)
     }
 
@@ -307,7 +311,6 @@ public final class Editor {
             change.layersChanged = true
             change.redrawAll = true
         }
-        let geometry = self.geometry
         for layer in drawing.layers {
             guard let previous = oldLayers[layer.id] else { continue }
             if previous.name != layer.name || previous.visible != layer.visible || previous.locked != layer.locked
@@ -321,26 +324,53 @@ public final class Editor {
             guard previous.elements != layer.elements else { continue }
             change.layersChanged = true
 
-            var remaining: [ElementID: (index: Int, element: Element)] = [:]
-            for (i, element) in previous.elements.enumerated() { remaining[element.id] = (i, element) }
-            var dirty = change.dirty
-            var lastOldIndex = -1
-            for element in layer.elements {
-                if let match = remaining.removeValue(forKey: element.id) {
-                    // An element that changed its place in the stack also needs repainting.
-                    let reordered = match.index < lastOldIndex
-                    lastOldIndex = max(lastOldIndex, match.index)
-                    if match.element == element, !reordered { continue }
-                    dirty = Rect.union(dirty, geometry.styleBounds(of: match.element))
-                }
-                dirty = Rect.union(dirty, boundsCache.bounds(of: element, geometry: geometry).painted)
-            }
-            for (_, removed) in remaining {
-                dirty = Rect.union(dirty, geometry.styleBounds(of: removed.element))
-            }
-            change.dirty = dirty
+            change.dirty = Rect.union(change.dirty, dirtyBounds(from: previous.elements, to: layer.elements))
         }
         return change
+    }
+
+    /// What to repaint when the elements `old` of a layer or group became `new`.
+    private func dirtyBounds(from old: [Element], to new: [Element]) -> Rect? {
+        let geometry = self.geometry
+        var remaining: [ElementID: (index: Int, element: Element)] = [:]
+        for (i, element) in old.enumerated() { remaining[element.id] = (i, element) }
+        var dirty: Rect?
+        var lastOldIndex = -1
+        for element in new {
+            if let match = remaining.removeValue(forKey: element.id) {
+                // An element that changed its place in the stack also needs repainting.
+                let reordered = match.index < lastOldIndex
+                lastOldIndex = max(lastOldIndex, match.index)
+                if !reordered {
+                    if match.element == element { continue }
+                    if !previewShown, let parts = changedParts(from: match.element, to: element) {
+                        dirty = Rect.union(dirty, dirtyBounds(from: parts.old, to: parts.new))
+                        continue
+                    }
+                }
+                dirty = Rect.union(dirty, paintedBounds(of: match.element, geometry: geometry))
+            }
+            dirty = Rect.union(dirty, boundsCache.bounds(of: element, geometry: geometry).painted)
+        }
+        for (_, removed) in remaining {
+            dirty = Rect.union(dirty, paintedBounds(of: removed.element, geometry: geometry))
+        }
+        return dirty
+    }
+
+    /// The members of a group of which nothing else changed, if it paints
+    /// nothing beyond them. A shadow or effect spreads a change further.
+    private func changedParts(from old: Element, to new: Element) -> (old: [Element], new: [Element])? {
+        guard old.isGroup, new.isGroup, new.shadow == nil, new.effects == nil,
+              let before = old.children, let after = new.children else { return nil }
+        var same = old
+        same.setChildren(after)
+        return same == new ? (before, after) : nil
+    }
+
+    /// Painted bounds of an element as it was, from the cache where that cannot be out of date.
+    private func paintedBounds(of element: Element, geometry: ElementGeometry) -> Rect? {
+        element.isPlain ? boundsCache.bounds(of: element, geometry: geometry).painted : geometry.styleBounds(of: element)
     }
 
     // MARK: Selection
@@ -425,9 +455,16 @@ public final class Editor {
         selection.count == 1 ? drawing.find(selection.elements.first!) : nil
     }
 
-    public var selectionBounds: Rect? {
+    public var selectionBounds: Rect? { bounds(of: selectedElements) }
+
+    /// Geometric bounds of objects in the drawing, remembered while they stay as they are.
+    func bounds(of elements: [Element]) -> Rect? {
         let geometry = self.geometry
-        return geometry.bounds(of: selectedElements)
+        var result: Rect?
+        for element in elements {
+            result = Rect.union(result, boundsCache.geometricBounds(of: element, geometry: geometry))
+        }
+        return result
     }
 
     /// Layers whose contents can be touched.

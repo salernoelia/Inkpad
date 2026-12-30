@@ -30,6 +30,12 @@ public struct DisplayList: Sendable, Hashable {
 public struct DisplayListBuilder: Sendable {
     public var geometry: ElementGeometry
     public var outlineMode: Bool
+    /// The part of the document being painted, with room for antialiasing.
+    /// When set, parts of a group that certainly cannot reach it are left out;
+    /// the objects themselves are for the caller to choose. Contours of one
+    /// shape are never left out: the whole built path is kept between tiles,
+    /// which beats building a smaller one for each.
+    public var visible: Rect?
 
     public init(geometry: ElementGeometry, outlineMode: Bool = false) {
         self.geometry = geometry
@@ -68,7 +74,12 @@ public struct DisplayListBuilder: Sendable {
 
     public func append(_ element: Element, to list: inout DisplayList) {
         if element.effects != nil {
-            append(geometry.resolved(element), to: &list)
+            unculled.append(geometry.resolved(element), to: &list)
+            return
+        }
+        // A shadow can be cast into view by what is itself out of view.
+        if element.shadow != nil, visible != nil {
+            unculled.append(element, to: &list)
             return
         }
         if outlineMode {
@@ -112,9 +123,10 @@ public struct DisplayListBuilder: Sendable {
         case .image(let id, let transform):
             list.ops.append(.image(id, transform))
         case .group(let children):
-            for child in children { append(child, to: &list) }
+            for child in children where mayShow(child) { append(child, to: &list) }
         case .replica:
-            for copy in geometry.copies(of: element) { append(copy, to: &list) }
+            let builder = unculled
+            for copy in geometry.copies(of: element) { builder.append(copy, to: &list) }
         }
 
         if needsState { list.ops.append(.popGroup) }
@@ -133,13 +145,14 @@ public struct DisplayListBuilder: Sendable {
         }
         if let masked = style.masked, !clip.isEmpty {
             list.ops.append(.pushClip(clip, glyphs ? .nonZero : .nonZero))
-            for element in masked { append(element, to: &list) }
+            let builder = unculled
+            for element in masked { builder.append(element, to: &list) }
             list.ops.append(.popClip)
         }
         if let line = style.visibleStroke, !stroke.isEmpty {
             if let brushed, let brush = line.brush {
                 // Tiles never use the pattern they belong to.
-                var inner = self
+                var inner = unculled
                 inner.geometry.patterns[brush.pattern] = nil
                 for tile in brushed.elements { inner.append(tile, to: &list) }
             } else if line.profile != nil, !glyphs {
@@ -166,11 +179,59 @@ public struct DisplayListBuilder: Sendable {
         guard let tile = geometry.patterns[use.pattern], !tile.elements.isEmpty else { return }
         // Leaving the pattern out while its own tile is built stops a tile that
         // is filled with itself from recurring.
-        var inner = self
+        // The tile has coordinates of its own, so nothing is culled in it.
+        var inner = unculled
         inner.geometry.patterns[use.pattern] = nil
         let origin = Rect.union(paths.map(\.bounds))?.origin ?? .zero
         list.ops.append(.pattern(paths, use, tile: inner.build(tile.elements), size: tile.size,
                                  placement?.transform ?? .translation(origin), rule))
+    }
+
+    private var unculled: DisplayListBuilder {
+        var result = self
+        result.visible = nil
+        return result
+    }
+
+    /// How far from its outline a plain stroke can paint: the tip of the longest
+    /// miter, or the corner of a square cap.
+    private static func reach(of line: LineStyle) -> Double {
+        line.width / 2 * max(LineStyle.miterLimit, 2.0.squareRoot())
+    }
+
+    private func mayShow(_ element: Element) -> Bool {
+        guard let visible, let area = paintBounds(element) else { return true }
+        return area.intersects(visible)
+    }
+
+    /// A box nothing of the element is painted outside of. Nil when that is not
+    /// simple to tell, which keeps the element.
+    private func paintBounds(_ element: Element) -> Rect? {
+        guard element.effects == nil, element.shadow == nil else { return nil }
+        switch element.content {
+        case .path(let path, let style):
+            return paintBounds([path], style)
+        case .compoundPath(let paths, let style):
+            return paintBounds(paths, style)
+        case .image:
+            return geometry.bounds(of: element)
+        case .group(let children):
+            var result: Rect?
+            for child in children {
+                guard let area = paintBounds(child) else { return nil }
+                result = Rect.union(result, area)
+            }
+            return result
+        case .text, .textOnPath, .replica:
+            return nil
+        }
+    }
+
+    private func paintBounds(_ paths: [PathData], _ style: Style) -> Rect? {
+        let line = style.visibleStroke
+        guard style.masked == nil, line?.brush == nil, line?.profile == nil, line?.hasArrow != true,
+              let bounds = Rect.union(paths.lazy.map(\.bounds)) else { return nil }
+        return line.map { bounds.expanded(by: Self.reach(of: $0)) } ?? bounds
     }
 
     private func appendOutline(_ element: Element, to list: inout DisplayList) {

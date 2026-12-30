@@ -1,6 +1,7 @@
 import Foundation
 import InkGeometry
 import QuartzCore
+import Synchronization
 
 /// A grid of bitmap tiles in document coordinates. Panning and zooming only
 /// move the parent layer; tiles are redrawn when content or resolution change.
@@ -19,8 +20,9 @@ final class TileGrid {
         var version = 0
         var renderedVersion = -1
         var requestedVersion = -1
-        /// Drawn, and waiting for the rest before it is shown.
-        var held: (image: CGImage?, version: Int)?
+        /// Drawn, and waiting for the rest before it is shown. `change` tells
+        /// which state of the drawing is in the picture.
+        var held: (image: CGImage?, version: Int, change: Int)?
         var readyVersion: Int { held?.version ?? renderedVersion }
     }
 
@@ -31,6 +33,16 @@ final class TileGrid {
     private var tiles: [Key: Tile] = [:]
     private(set) var pixelScale = 0.0
     private var generation = 0
+    /// Rises with every invalidation.
+    private var change = 0
+    /// Shown tiles being redrawn in the background, to be swapped all at once.
+    /// Changes made meanwhile wait for the next round, so that a stream of
+    /// them cannot keep the screen from ever being updated.
+    private var batch: (change: Int, tiles: [(key: Key, tile: Tile, version: Int)])?
+    /// A running average of what one tile takes to draw.
+    var millisecondsPerTile = 0.0
+    /// Longer than this, the main thread is not kept waiting.
+    private static let longestWait = 50.0
     private let queue: OperationQueue = {
         let queue = OperationQueue()
         queue.qualityOfService = .userInteractive
@@ -85,12 +97,16 @@ final class TileGrid {
         }
         front.sublayers = nil
         tiles = [:]
+        batch = nil
+        // What a tile costs depends much on how large it is in the document.
+        millisecondsPerTile = 0
         pixelScale = scale
         generation += 1
         queue.cancelAllOperations()
     }
 
     func invalidate(_ dirty: Rect?) {
+        change += 1
         for (key, tile) in tiles where dirty.map({ $0.intersects(rect(key)) }) ?? true {
             tile.version += 1
         }
@@ -102,6 +118,8 @@ final class TileGrid {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        // A hold shows everything together itself, and tests want it all now.
+        if isHolding || synchronousLimit == .max { batch = nil }
         if let visible {
             for layer in backdrop.sublayers ?? [] where !layer.frame.intersects(visible.cgRect) {
                 layer.removeFromSuperlayer()
@@ -138,7 +156,9 @@ final class TileGrid {
                 front.addSublayer(tile.layer)
                 tiles[key] = tile
             }
-            if tile.renderedVersion != tile.version, tile.requestedVersion != tile.version {
+            // While a batch is on its way, further changes to what is shown wait for it.
+            if tile.renderedVersion != tile.version, tile.requestedVersion != tile.version,
+               batch == nil || tile.renderedVersion < 0 {
                 pending.append((key, tile))
             }
         }
@@ -147,38 +167,80 @@ final class TileGrid {
     }
 
     private func render(_ pending: [(Key, Tile)]) {
-        guard let snapshot else { return }
+        guard let snapshot, !pending.isEmpty else { return }
         let scale = pixelScale
+        let generation = self.generation
+        let change = self.change
         // Redrawing a few existing tiles is quick and avoids a flash of old content.
-        let immediate = pending.count <= synchronousLimit && pending.allSatisfy { $0.1.renderedVersion >= 0 }
+        let shown = pending.allSatisfy { $0.1.renderedVersion >= 0 }
+        var immediate = pending.count <= synchronousLimit && shown
+        if shown, synchronousLimit != .max {
+            let rounds = (Double(pending.count) / Double(ProcessInfo.processInfo.activeProcessorCount)).rounded(.up)
+            if millisecondsPerTile * rounds > Self.longestWait { immediate = false }
+            // Shown tiles redrawn in the background swap together, so that an
+            // edit never appears piece by piece. A hold already does that.
+            if !immediate, !isHolding { batch = (change, pending.map { ($0.0, $0.1, $0.1.version) }) }
+        }
+        for (_, tile) in pending { tile.requestedVersion = tile.version }
+        if immediate || synchronousLimit == .max {
+            // Side by side, so that the wait is for the slowest and not for the sum.
+            let areas = pending.map { rect($0.0) }
+            let drawn = Mutex([(image: CGImage?, time: Double)](repeating: (nil, 0), count: areas.count))
+            DispatchQueue.concurrentPerform(iterations: areas.count) { @Sendable index in
+                let result = Self.draw(snapshot, areas[index], scale)
+                drawn.withLock { $0[index] = result }
+            }
+            let versions = pending.map { $0.1.version }
+            for (index, result) in drawn.withLock({ $0 }).enumerated() {
+                let (key, tile) = pending[index]
+                note(result.time)
+                apply(result.image, to: key, ObjectIdentifier(tile), version: versions[index], change: change,
+                      generation: generation)
+            }
+            return
+        }
         for (key, tile) in pending {
             let area = rect(key)
             let version = tile.version
-            tile.requestedVersion = version
-            if immediate || synchronousLimit == .max {
-                apply(snapshot.image(of: area, scale: scale), to: key, version: version, generation: generation)
-                continue
-            }
-            let generation = self.generation
+            let identity = ObjectIdentifier(tile)
             queue.addOperation { [weak self] in
-                let image = snapshot.image(of: area, scale: scale)
+                let result = Self.draw(snapshot, area, scale)
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        self?.apply(image, to: key, version: version, generation: generation)
+                        guard let self, generation == self.generation else { return }
+                        self.note(result.time)
+                        self.apply(result.image, to: key, identity, version: version, change: change,
+                                   generation: generation)
                     }
                 }
             }
         }
     }
 
-    private func apply(_ image: CGImage?, to key: Key, version: Int, generation: Int) {
-        guard generation == self.generation, let tile = tiles[key], version >= tile.renderedVersion else { return }
+    private nonisolated static func draw(_ snapshot: RenderSnapshot, _ area: Rect,
+                                         _ scale: Double) -> (image: CGImage?, time: Double) {
+        let start = DispatchTime.now().uptimeNanoseconds
+        let image = snapshot.image(of: area, scale: scale)
+        return (image, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
+    }
+
+    private func note(_ milliseconds: Double) {
+        millisecondsPerTile = millisecondsPerTile == 0 ? milliseconds : millisecondsPerTile * 0.8 + milliseconds * 0.2
+    }
+
+    private func apply(_ image: CGImage?, to key: Key, _ identity: ObjectIdentifier, version: Int, change: Int,
+                       generation: Int) {
+        // Renders can finish out of order, and an older one must not replace a
+        // newer. A tile dropped and made again starts over, and must not take
+        // what was drawn for the one before.
+        guard generation == self.generation, let tile = tiles[key], ObjectIdentifier(tile) == identity,
+              version >= tile.readyVersion else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         // Over an old level a tile would paint translucent objects twice, so
         // it waits until that level can be taken away.
-        if isHolding || isCovered(key) {
-            tile.held = (image, version)
+        if isHolding || batch != nil || isCovered(key) {
+            tile.held = (image, version, change)
         } else {
             tile.layer.contents = image
             tile.renderedVersion = version
@@ -194,20 +256,43 @@ final class TileGrid {
 
     /// Once every tile is drawn, shows the held ones and drops the old level.
     private func showIfComplete() {
+        if batch != nil {
+            showBatchIfComplete()
+            return
+        }
         guard !tiles.isEmpty || onReady != nil,
               tiles.values.allSatisfy({ $0.readyVersion == $0.version }) else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        for tile in tiles.values {
-            guard let held = tile.held else { continue }
-            tile.layer.contents = held.image
-            tile.renderedVersion = held.version
-            tile.held = nil
-        }
+        for tile in tiles.values { show(tile) }
         backdrop.sublayers = nil
         let ready = onReady
         onReady = nil
         ready?()
+    }
+
+    private func show(_ tile: Tile) {
+        guard let held = tile.held else { return }
+        tile.layer.contents = held.image
+        tile.renderedVersion = held.version
+        tile.held = nil
+    }
+
+    private func showBatchIfComplete() {
+        // Tiles that went out of view are not waited for.
+        guard let batch, batch.tiles.allSatisfy({ tiles[$0.key] !== $0.tile || $0.tile.readyVersion >= $0.version })
+        else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        // New tiles drawn from a later state stay back until the rest has caught up.
+        for tile in tiles.values where (tile.held?.change ?? .max) <= batch.change { show(tile) }
+        self.batch = nil
+        // Now for what changed while this was drawn.
+        render(tiles.compactMap { key, tile in
+            tile.renderedVersion != tile.version && tile.requestedVersion != tile.version ? (key, tile) : nil
+        })
+        showIfComplete()
     }
 }

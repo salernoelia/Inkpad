@@ -38,6 +38,8 @@ extension Editor {
 
         // While dragging, chrome follows the preview.
         var shown = elements(of: selection)
+        let resting = shown
+        let rigid = rigidOutlines(of: resting, in: selection)
         if !preview.replacements.isEmpty {
             shown = shown.map { element in
                 for top in preview.replacements.values {
@@ -51,9 +53,10 @@ extension Editor {
             && tool != .shapeBuilder
         // The cage stands for the objects inside it.
         if effectSession != nil || simplifySession != nil || traceSession != nil || shapeBuilder != nil { shown = [] }
-        for element in shown {
+        for (element, original) in zip(shown, resting) {
             let color = colors[element.id] ?? activeColor
-            appendOutline(painted(element), color: color, geometry: geometry, to: &result)
+            appendOutline(rigid == nil ? painted(element) : original, moved: rigid, color: color,
+                          geometry: geometry, to: &result)
             guard showAnchors else { continue }
             for (leaf, placement) in placedLeaves(of: element.id) {
                 for (c, contour) in leaf.contours.enumerated() {
@@ -130,17 +133,25 @@ extension Editor {
         return result
     }
 
-    private func appendOutline(_ element: Element, color: InkColor, geometry: ElementGeometry,
+    /// How a drag moves all the selected objects alike, when their lines at rest
+    /// can simply be moved along. Effects bend anew wherever they are.
+    private func rigidOutlines(of resting: [Element], in selection: Selection) -> Transform? {
+        guard let transform = preview.rigidTransform, selection.nodes.isEmpty, resting.count == selection.count,
+              !preview.replacements.values.contains(where: \.hasEffectsInside) else { return nil }
+        return transform
+    }
+
+    private func appendOutline(_ element: Element, moved: Transform? = nil, color: InkColor, geometry: ElementGeometry,
                                to result: inout [OverlayPrimitive]) {
         switch element.content {
         case .path, .compoundPath, .textOnPath:
-            for contour in element.contours { result.append(.outline(contour, color)) }
+            result.append(.outlines(element.contours, color, moved))
         case .text, .image:
-            if let corners = geometry.frameCorners(of: element) { result.append(.quad(corners, color)) }
-        case .group(let children):
-            for child in children { appendOutline(child, color: color, geometry: geometry, to: &result) }
-        case .replica(_, let children):
-            for child in children { appendOutline(child, color: color, geometry: geometry, to: &result) }
+            if let corners = geometry.frameCorners(of: element) {
+                result.append(.quad(moved.map { corners.map($0.apply) } ?? corners, color))
+            }
+        case .group(let children), .replica(_, let children):
+            for child in children { appendOutline(child, moved: moved, color: color, geometry: geometry, to: &result) }
         }
     }
 
@@ -185,5 +196,11 @@ extension Editor {
         var change = ChangeSet()
         change.selectionChanged = true
         notify(change)
+    }
+}
+
+extension Element {
+    fileprivate var hasEffectsInside: Bool {
+        effects != nil || children?.contains(where: \.hasEffectsInside) == true
     }
 }

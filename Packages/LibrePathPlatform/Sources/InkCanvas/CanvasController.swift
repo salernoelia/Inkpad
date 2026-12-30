@@ -19,6 +19,10 @@ public enum CanvasKey: Equatable, Sendable {
 public final class CanvasController {
     @ObservationIgnored public let editor: Editor
     public private(set) var viewport = Viewport()
+    /// The viewport's zoom and turn on their own, for views that would otherwise
+    /// be rebuilt with every step of a pan.
+    public private(set) var zoomScale: Double = Viewport().scale
+    public private(set) var rotation: Double = Viewport().rotation
     /// Whether something is being dragged on the canvas, which controls over it make way for.
     public private(set) var isMoving = false
     /// Editor changes, forwarded after the canvas has handled them.
@@ -43,6 +47,14 @@ public final class CanvasController {
     @ObservationIgnored private let grid = CAShapeLayer()
     @ObservationIgnored let tiles = TileGrid()
     @ObservationIgnored let lift = CALayer()
+    /// Above the lift: the stroke being drawn, and strokes the tiles do not show yet.
+    @ObservationIgnored let inkRoot = CALayer()
+    @ObservationIgnored private(set) var liveInk: LiveInk?
+    @ObservationIgnored private(set) var heldInk: [LiveInk] = []
+    /// Changes collected until a batch ends.
+    @ObservationIgnored private var batched = ChangeSet()
+    @ObservationIgnored private var batchRedrawsAll = false
+    @ObservationIgnored private var batchDepth = 0
     @ObservationIgnored private let overlayRenderer = OverlayRenderer()
     @ObservationIgnored private let imageCache = ImageCache()
 
@@ -77,17 +89,19 @@ public final class CanvasController {
         page.shadowOpacity = 0.25
         page.shadowOffset = .zero
         grid.fillColor = nil
-        for layer in [page, grid, tiles.root, lift] {
-            layer.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "path": NSNull()]
+        for layer in [page, grid, tiles.root, lift, inkRoot] {
+            layer.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "path": NSNull(),
+                             "sublayers": NSNull()]
         }
         content.addSublayer(page)
         content.addSublayer(grid)
         content.addSublayer(tiles.root)
         content.addSublayer(lift)
+        content.addSublayer(inkRoot)
         rootLayer.addSublayer(content)
         rootLayer.addSublayer(overlayRenderer.root)
         editor.onChange = { [weak self] change in
-            self?.editorDidChange(change)
+            self?.receive(change)
         }
         editor.discardsGuide = { [weak self] axis, point in
             guard let self else { return false }
@@ -173,6 +187,8 @@ public final class CanvasController {
     }
 
     private func viewportDidChange() {
+        if zoomScale != viewport.scale { zoomScale = viewport.scale }
+        if rotation != viewport.rotation { rotation = viewport.rotation }
         editor.viewScale = viewport.scale
         layoutContent()
         updateTiles()
@@ -265,7 +281,29 @@ public final class CanvasController {
 
     // MARK: Changes
 
-    private func editorDidChange(_ change: ChangeSet) {
+    /// Runs `body`, then brings the screen up to date once with all that it
+    /// changed. For the events that arrive together, so that each of them does
+    /// not draw a picture of its own.
+    public func batch(_ body: () -> Void) {
+        batchDepth += 1
+        body()
+        batchDepth -= 1
+        guard batchDepth == 0, !batched.isEmpty else { return }
+        let change = batched, redrawsAll = batchRedrawsAll
+        batched = ChangeSet()
+        batchRedrawsAll = false
+        editorDidChange(change, redrawsAll: redrawsAll)
+    }
+
+    private func receive(_ change: ChangeSet) {
+        guard batchDepth > 0 else { return editorDidChange(change) }
+        batched.formUnion(change)
+        // Without an area a change is about everything, which an area from
+        // another change in the batch must not narrow down.
+        if change.documentChanged, change.dirty == nil { batchRedrawsAll = true }
+    }
+
+    private func editorDidChange(_ change: ChangeSet, redrawsAll: Bool = false) {
         // Tiles, floating picture and handles reach the screen together.
         // Committed one by one, an object taken out of the tiles is missing
         // until its floating picture has been drawn.
@@ -273,12 +311,13 @@ public final class CanvasController {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         followTileEdit()
+        updateLiveInk(documentChanged: change.documentChanged)
         if change.documentChanged || change.redrawAll {
             hidden = Set(editor.preview.replacements.keys)
             rebuildSnapshot()
             // A dragged picture stays until the tiles show the same thing.
             if lifted != nil, editor.preview.isEmpty { holdLift() }
-            tiles.invalidate(change.redrawAll || change.dirty == nil ? nil : change.dirty)
+            tiles.invalidate(redrawsAll || change.redrawAll || change.dirty == nil ? nil : change.dirty)
             layoutContent()
             updateTiles()
             updateLift()
@@ -371,7 +410,8 @@ public final class CanvasController {
             var geometry = editor.geometry
             // Coarser while something is being changed; the tiles redraw it exactly.
             geometry.tolerance = ElementGeometry.tolerance(forScale: scale, coarse: !offsetting)
-            var area = Rect.union(elements.map { geometry.styleBounds(of: $0) })
+            let bounds = elements.map { geometry.styleBounds(of: $0) }
+            var area = Rect.union(bounds)
             // Only as much as can come into view.
             let visible = viewport.visibleDocumentRect
             let reach = offsetting ? visible.insetBy(-visible.width, -visible.height) : visible
@@ -387,7 +427,8 @@ public final class CanvasController {
             }
             rect.size = Size2((rect.width * pixels).rounded(.up) / pixels, (rect.height * pixels).rounded(.up) / pixels)
             let builder = DisplayListBuilder(geometry: geometry, outlineMode: editor.drawing.settings.outlineMode)
-            lift.contents = snapshot.image(of: rect, scale: pixels, list: builder.build(elements))
+            lift.contents = LiftPicture.image(of: elements, bounds: bounds, in: rect, scale: pixels,
+                                              builder: builder, snapshot: snapshot)
             lift.bounds = CGRect(origin: .zero, size: rect.size.cgSize)
             liftOrigin = rect.origin
         }
@@ -398,8 +439,10 @@ public final class CanvasController {
 
     private func holdLift() {
         tiles.holdUntilReady { [weak self] in
-            guard let self, self.editor.preview.isEmpty else { return }
-            self.dropLift()
+            guard let self else { return }
+            for ink in self.heldInk { ink.remove() }
+            self.heldInk = []
+            if self.editor.preview.isEmpty { self.dropLift() }
         }
     }
 
@@ -411,6 +454,31 @@ public final class CanvasController {
         CATransaction.commit()
     }
 
+    // MARK: Live ink
+
+    /// Draws the stroke in progress. Once it is in the drawing, its ink stays
+    /// until the tiles show it; a cancelled one goes at once.
+    private func updateLiveInk(documentChanged: Bool) {
+        let stroke = editor.liveStroke
+        if let ink = liveInk, ink.stroke !== stroke {
+            liveInk = nil
+            if ink.stroke.hasEnded, documentChanged {
+                ink.update(scale: targetPixelScale)
+                heldInk.append(ink)
+                holdLift()
+            } else {
+                ink.remove()
+            }
+        }
+        guard let stroke else { return }
+        let ink = liveInk ?? LiveInk(stroke)
+        if liveInk == nil {
+            liveInk = ink
+            inkRoot.addSublayer(ink.root)
+        }
+        ink.update(scale: targetPixelScale)
+    }
+
     // MARK: Input
 
     /// Return was pressed while an image is being traced; the final shapes may still have to be made.
@@ -418,8 +486,17 @@ public final class CanvasController {
 
     public func pointer(_ phase: PointerPhase, at point: Vec2, tapCount: Int = 1, modifiers: PointerModifiers = [],
                         pressure: Double = 1, device: PointerDevice = .mouse, time: Double = 0, estimate: Int? = nil) {
-        editor.pointer(phase, PointerEvent(viewport.toDocument(point), tapCount: tapCount, modifiers: modifiers,
-                                           pressure: pressure, device: device, time: time, estimate: estimate))
+        let event = PointerEvent(viewport.toDocument(point), tapCount: tapCount, modifiers: modifiers,
+                                 pressure: pressure, device: device, time: time, estimate: estimate)
+        if editor.tool == .freehand || editor.tool == .closedFreehand {
+            // Lifting the pen changes things in several steps, shown as one.
+            batch {
+                editor.pointer(phase, event)
+                if phase == .began { editor.startLiveStroke() }
+            }
+        } else {
+            editor.pointer(phase, event)
+        }
         if isMoving != editor.isMoving { isMoving = editor.isMoving }
     }
 

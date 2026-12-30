@@ -16,8 +16,8 @@ struct ElementRecord: Codable {
     var blendMode: InkBlendMode
     var shadow: DropShadow?
     var effects: EffectStack?
-    var path: PathData?
-    var paths: [PathData]?
+    var path: WirePath?
+    var paths: [WirePath]?
     /// Never carries mask contents; see `maskedCount`.
     var style: Style?
     var text: TextBox?
@@ -50,16 +50,16 @@ enum ElementRecords {
             switch element.content {
             case .path(let path, _):
                 record.type = .path
-                record.path = path
+                record.path = WirePath(path)
             case .compoundPath(let paths, _):
                 record.type = .compoundPath
-                record.paths = paths
+                record.paths = paths.map(WirePath.init)
             case .text(let box, _):
                 record.type = .text
                 record.text = box
             case .textOnPath(let path, let run, _):
                 record.type = .textOnPath
-                record.path = path
+                record.path = WirePath(path)
                 record.run = run
             case .image(let image, let transform):
                 record.type = .image
@@ -138,13 +138,13 @@ enum ElementRecords {
         let content: Element.Content
         switch record.type {
         case .path:
-            content = .path(ModelSanitizer.path(try required(record.path)), try style())
+            content = .path(ModelSanitizer.path(try required(record.path).path), try style())
         case .compoundPath:
-            content = .compoundPath(try required(record.paths).map(ModelSanitizer.path), try style())
+            content = .compoundPath(try required(record.paths).map { ModelSanitizer.path($0.path) }, try style())
         case .text:
             content = .text(ModelSanitizer.box(try required(record.text)), try style())
         case .textOnPath:
-            content = .textOnPath(ModelSanitizer.path(try required(record.path)),
+            content = .textOnPath(ModelSanitizer.path(try required(record.path).path),
                                   ModelSanitizer.run(try required(record.run)), try style())
         case .image:
             content = .image(try required(record.image), ModelSanitizer.transform(try required(record.transform)))

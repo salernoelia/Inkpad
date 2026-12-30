@@ -117,7 +117,7 @@ struct MacEditorView: View {
             Menu {
                 CommandButtons(commands: CommandRegistry.view, model: model)
             } label: {
-                Text(model.canvas.viewport.scale, format: .percent.precision(.fractionLength(0)))
+                Text(model.canvas.zoomScale, format: .percent.precision(.fractionLength(0)))
                     .monospacedDigit()
                     .frame(minWidth: 40)
             }
@@ -284,7 +284,7 @@ private struct SidePanels: View {
 
     var body: some View {
         GeometryReader { space in
-            let layers = CGFloat(model.observe { $0.drawing.workingLayers.count })
+            let layers = CGFloat(model.observedDrawing.workingLayers.count)
             // The rows, and what stands above and below them.
             let leastLayers = min(layers * 34 + 122, max(200, space.size.height * 0.4))
             VStack(spacing: 10) {

@@ -39,6 +39,13 @@ struct StrokeWidths {
     private static let window = 8.0
     /// Screen points per second at which a line is halfway to its thinnest.
     private static let briskSpeed = 900.0
+    /// Speed is taken over this many samples to either side.
+    static let speedSpan = 3
+    /// A line this close to full width all along counts as a plain one.
+    static let plain = 0.98
+
+    /// How far to either side pressure is averaged, in document units.
+    var reach: Double { Self.window / scale }
 
     /// Nil when the stroke is as wide as it can be all along.
     func profile(of samples: [StrokeSample]) -> WidthProfile? {
@@ -49,26 +56,29 @@ struct StrokeWidths {
         }
         let length = distances[distances.count - 1]
         guard length > 0 else { return nil }
-        let raw = source == .pressure ? samples.map(\.pressure) : slowness(samples, distances)
-        let smooth = averaged(raw, distances, reach: Self.window / scale)
-        let thin = min(1, max(0, thin))
+        let raw = source == .pressure ? samples.map(\.pressure) : samples.indices.map { slowness(at: $0, samples, distances) }
+        let smooth = averaged(raw, distances, reach: reach)
         let stops = zip(distances, smooth).map { distance, value in
-            WidthProfile.Stop(distance / length, thin + (1 - thin) * pow(min(1, max(0, value)), 0.7))
+            WidthProfile.Stop(distance / length, factor(value))
         }
-        guard stops.contains(where: { $0.left < 0.98 }) else { return nil }
+        guard stops.contains(where: { $0.left < Self.plain }) else { return nil }
         return WidthProfile(Self.reduced(stops))
     }
 
+    /// The share of the full width that pressure or slowness asks for.
+    func factor(_ value: Double) -> Double {
+        let thin = min(1, max(0, thin))
+        return thin + (1 - thin) * pow(min(1, max(0, value)), 0.7)
+    }
+
     /// 1 for a pen at rest, towards 0 the faster it goes.
-    private func slowness(_ samples: [StrokeSample], _ distances: [Double]) -> [Double] {
-        samples.indices.map { i in
-            // Single events come at uneven times, so the speed is taken over a few.
-            let a = max(0, i - 3), b = min(samples.count - 1, i + 3)
-            let time = samples[b].time - samples[a].time
-            guard time > 0 else { return 1 }
-            let share = (distances[b] - distances[a]) * scale / time / Self.briskSpeed
-            return 1 / (1 + share * share)
-        }
+    func slowness(at i: Int, _ samples: [StrokeSample], _ distances: [Double]) -> Double {
+        // Single events come at uneven times, so the speed is taken over a few.
+        let a = max(0, i - Self.speedSpan), b = min(samples.count - 1, i + Self.speedSpan)
+        let time = samples[b].time - samples[a].time
+        guard time > 0 else { return 1 }
+        let share = (distances[b] - distances[a]) * scale / time / Self.briskSpeed
+        return 1 / (1 + share * share)
     }
 
     private func averaged(_ values: [Double], _ distances: [Double], reach: Double) -> [Double] {
@@ -89,28 +99,45 @@ struct StrokeWidths {
     }
 
     /// As few stops as tell the widths to within two percent, after Douglas and Peucker.
-    private static func reduced(_ stops: [WidthProfile.Stop]) -> [WidthProfile.Stop] {
-        var tolerance = 0.02
-        while true {
-            var kept = [0, stops.count - 1]
-            var open = [(0, stops.count - 1)]
-            while let (a, b) = open.popLast() {
-                guard b - a > 1 else { continue }
-                let first = stops[a], last = stops[b]
-                let span = last.position - first.position
-                var worst = (index: a, error: tolerance)
-                for i in (a + 1)..<b {
-                    let t = span > 0 ? (stops[i].position - first.position) / span : 0.5
-                    let error = abs(stops[i].left - first.left - (last.left - first.left) * t)
-                    if error > worst.error { worst = (i, error) }
-                }
-                guard worst.index != a else { continue }
-                kept.append(worst.index)
-                open += [(a, worst.index), (worst.index, b)]
+    /// A line too long for that keeps the stops that tell the most.
+    static func reduced(_ stops: [WidthProfile.Stop]) -> [WidthProfile.Stop] {
+        /// The stop between two others that lies farthest from the straight run between them.
+        func worst(_ a: Int, _ b: Int) -> (index: Int, error: Double)? {
+            guard b - a > 1 else { return nil }
+            let first = stops[a], last = stops[b]
+            let span = last.position - first.position
+            var worst = (index: a, error: 0.0)
+            for i in (a + 1)..<b {
+                let t = span > 0 ? (stops[i].position - first.position) / span : 0.5
+                let error = abs(stops[i].left - first.left - (last.left - first.left) * t)
+                if error > worst.error { worst = (i, error) }
             }
-            if kept.count <= WidthProfile.maximumStops { return kept.sorted().map { stops[$0] } }
-            tolerance *= 1.5
+            return worst.index == a ? nil : worst
         }
+
+        var kept = [0, stops.count - 1]
+        var open = [(0, stops.count - 1)]
+        while let (a, b) = open.popLast() {
+            guard let worst = worst(a, b), worst.error > 0.02 else { continue }
+            kept.append(worst.index)
+            open += [(a, worst.index), (worst.index, b)]
+        }
+        if kept.count > WidthProfile.maximumStops {
+            // Loosening the tolerance until they fit can leave next to none, and
+            // a line that has lost its widths. The largest errors first instead.
+            kept = [0, stops.count - 1]
+            var spans = [(a: 0, b: stops.count - 1, worst: worst(0, stops.count - 1))]
+            while kept.count < WidthProfile.maximumStops {
+                let errors = spans.map { $0.worst?.error ?? 0 }
+                guard let next = errors.indices.max(by: { errors[$0] < errors[$1] }),
+                      let split = spans[next].worst else { break }
+                let (a, b) = (spans[next].a, spans[next].b)
+                kept.append(split.index)
+                spans[next] = (a, split.index, worst(a, split.index))
+                spans.append((split.index, b, worst(split.index, b)))
+            }
+        }
+        return kept.sorted().map { stops[$0] }
     }
 }
 
@@ -131,8 +158,12 @@ extension Editor {
     public func refinePressure(_ estimate: Int, to pressure: Double) {
         guard var current = gesture, case .stroke(var samples) = current.kind,
               let index = samples.lastIndex(where: { $0.estimate == estimate }) else { return }
+        // Let go of the other holders, so that the samples are not copied.
+        gesture = nil
+        current.kind = .none
         samples[index].pressure = pressure
         samples[index].estimate = nil
+        current.live?.refine(index, to: samples[index])
         current.kind = .stroke(samples)
         gesture = current
     }

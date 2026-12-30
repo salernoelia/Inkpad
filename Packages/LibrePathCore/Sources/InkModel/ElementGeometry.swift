@@ -50,18 +50,18 @@ public struct ElementGeometry: Sendable {
         case .path(let p, _), .textOnPath(let p, _, _):
             p.bounds
         case .compoundPath(let paths, _):
-            Rect.union(paths.map(\.bounds))
+            Rect.union(paths.lazy.map(\.bounds))
         case .text, .image:
             frameCorners(of: element).flatMap { Rect.bounding($0) }
         case .group(let children):
-            Rect.union(children.map { bounds(of: $0) })
+            Rect.union(children.lazy.map { bounds(of: $0) })
         case .replica:
-            Rect.union(copies(of: element).map { bounds(of: $0) })
+            Rect.union(copies(of: element).lazy.map { bounds(of: $0) })
         }
     }
 
     public func bounds<S: Sequence>(of elements: S) -> Rect? where S.Element == Element {
-        Rect.union(elements.map { bounds(of: $0) })
+        Rect.union(elements.lazy.map { bounds(of: $0) })
     }
 
     /// Everything the element can paint: strokes, arrowheads, glyphs and shadow.
@@ -73,7 +73,7 @@ public struct ElementGeometry: Sendable {
         case .path(let path, let style):
             result = brushed(element).map { Rect.union($0.bounds, path.bounds) } ?? strokeBounds([path], style.visibleStroke)
         case .compoundPath(let paths, let style):
-            result = brushed(element).map { Rect.union([$0.bounds] + paths.map(\.bounds)) }
+            result = brushed(element).map { paths.reduce($0.bounds) { Rect.union($0, $1.bounds) } }
                 ?? strokeBounds(paths, style.visibleStroke)
         case .text(let box, let style):
             let layout = textEngine.layout(box)
@@ -84,9 +84,9 @@ public struct ElementGeometry: Sendable {
         case .image:
             result = bounds(of: element)
         case .group(let children):
-            result = Rect.union(children.map { styleBounds(of: $0) })
+            result = Rect.union(children.lazy.map { styleBounds(of: $0) })
         case .replica:
-            result = Rect.union(copies(of: element).map { styleBounds(of: $0) })
+            result = Rect.union(copies(of: element).lazy.map { styleBounds(of: $0) })
         }
         if let shadow = element.shadow, let rect = result {
             result = shadow.expanding(rect)
@@ -101,7 +101,7 @@ public struct ElementGeometry: Sendable {
     }
 
     private func strokeBounds(_ paths: [PathData], _ stroke: LineStyle?) -> Rect? {
-        var result = Rect.union(paths.map(\.bounds))
+        var result = Rect.union(paths.lazy.map(\.bounds))
         guard let stroke, var box = result else { return result }
         // Square caps reach out diagonally.
         if stroke.profile != nil { return box.expanded(by: stroke.reach * 2.0.squareRoot() + tolerance) }

@@ -48,6 +48,10 @@ public struct ElementFragment: Hashable, Sendable {
     }
 
     public func encoded() throws -> Data {
+        try encoded(fast: true)
+    }
+
+    func encoded(fast: Bool) throws -> Data {
         do {
             let payload = Payload(
                 formatVersion: DrawingArchive.formatVersion,
@@ -57,7 +61,7 @@ public struct ElementFragment: Hashable, Sendable {
                           mimeType: $0.value.mimeType, data: $0.value.data)
                 },
                 patterns: patterns.isEmpty ? nil : try ElementRecords.flatten(patterns))
-            return try ArchiveJSON.encoder().encode(payload)
+            return fast ? try NodeArrays.encode(payload) : try ArchiveJSON.encoder().encode(payload)
         } catch let error as ElementRecords.Malformed {
             throw DrawingArchiveError.encodingFailed(error.reason)
         } catch {
@@ -67,20 +71,28 @@ public struct ElementFragment: Hashable, Sendable {
 
     /// Element identifiers are those of the source; `Drawing.append` assigns new ones.
     public init(data: Data) throws {
+        try self.init(data: data, fast: true)
+    }
+
+    init(data: Data, fast: Bool) throws {
         struct Version: Codable { var formatVersion: Int }
-        guard !ArchiveJSON.isTooDeep(data) else { throw DrawingArchiveError.invalidDrawing("too deeply nested") }
-        let decoder = ArchiveJSON.decoder()
         let payload: Payload
-        do {
-            let version = try decoder.decode(Version.self, from: data).formatVersion
-            guard version == DrawingArchive.formatVersion else {
-                throw DrawingArchiveError.unsupportedVersion(version)
+        if fast, let read = NodeArrays.decode(Payload.self, from: data), read.formatVersion == DrawingArchive.formatVersion {
+            payload = read
+        } else {
+            guard !ArchiveJSON.isTooDeep(data) else { throw DrawingArchiveError.invalidDrawing("too deeply nested") }
+            let decoder = ArchiveJSON.decoder()
+            do {
+                let version = try decoder.decode(Version.self, from: data).formatVersion
+                guard version == DrawingArchive.formatVersion else {
+                    throw DrawingArchiveError.unsupportedVersion(version)
+                }
+                payload = try decoder.decode(Payload.self, from: data)
+            } catch let error as DrawingArchiveError {
+                throw error
+            } catch {
+                throw DrawingArchiveError.invalidDrawing(String(describing: error))
             }
-            payload = try decoder.decode(Payload.self, from: data)
-        } catch let error as DrawingArchiveError {
-            throw error
-        } catch {
-            throw DrawingArchiveError.invalidDrawing(String(describing: error))
         }
         var images: [ImageID: ImageAsset] = [:]
         for image in payload.images {

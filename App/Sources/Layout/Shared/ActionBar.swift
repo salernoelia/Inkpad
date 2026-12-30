@@ -22,9 +22,6 @@ struct ActionBar: View {
 
     @State private var locked = false
     @State private var pressedAt: Date?
-    /// Where the selection was when Select Multiple was pressed: the bar must not run away from
-    /// the finger holding it.
-    @State private var held: CGRect?
     @GestureState private var pressed = false
 
     /// With a keyboard at hand, Shift does it.
@@ -43,31 +40,30 @@ struct ActionBar: View {
         let drawing = model.observe { $0.isDrawingWithPen }
         let selecting = Self.offersMultiple && model.tool.selectsObjects
         // Stays while multiple selection is on, even with nothing selected.
-        let shown = !busy && (pressed || ((locked || (selected && !drawing)) && !model.canvas.isMoving))
-        GeometryReader { space in
-            BesideSelection(target: held ?? target(in: space), margins: margins, panel: panel) {
-                if shown {
-                    HStack(spacing: 0) {
-                        // Outside the part that scrolls, so it is never out of reach.
-                        if selecting {
-                            multiSelect.padding(.leading, 4)
-                            if selected { separator }
-                        }
-                        // Scrolls only where the window is too narrow for every button.
-                        if selected {
-                            ViewThatFits(in: .horizontal) {
-                                row
-                                ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
-                            }
+        // A finger on empty canvas has let the selection go while it is still drawn. The bar
+        // leaves then, whole, rather than first losing the buttons that no longer apply.
+        let letGo = model.observe { $0.selection.isEmpty && !$0.displayedSelection.isEmpty }
+        let shown = !busy && (pressed || ((locked || (selected && !drawing && !letGo)) && !model.canvas.isMoving))
+        BarPlacement(model: model, margins: margins, panel: panel, holds: pressed) {
+            if shown {
+                HStack(spacing: 0) {
+                    // Outside the part that scrolls, so it is never out of reach.
+                    if selecting {
+                        multiSelect.padding(.leading, 4)
+                        if selected { separator }
+                    }
+                    // Scrolls only where the window is too narrow for every button.
+                    if selected {
+                        ViewThatFits(in: .horizontal) {
+                            row
+                            ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
                         }
                     }
-                    .padding(.trailing, selected ? 0 : 4)
-                    .frame(height: Self.height)
-                    .clipShape(Capsule())
-                    .themedGlass()
-                    .transition(.opacity)
-                    .onChange(of: pressed) { _, down in held = down ? target(in: space) : nil }
                 }
+                .padding(.trailing, selected ? 0 : 4)
+                .frame(height: Self.height)
+                .clipShape(Capsule())
+                .transition(GlassFade())
             }
         }
         .animation(.snappy, value: shown)
@@ -75,17 +71,6 @@ struct ActionBar: View {
         .onChange(of: selecting) { _, selecting in
             if !selecting { set(locked: false) }
         }
-    }
-
-    /// The selection as it lies in `space`, which begins below the toolbar while the canvas runs
-    /// on under it.
-    private func target(in space: GeometryProxy) -> CGRect? {
-        let viewport = model.canvas.viewport
-        let points = model.observe { $0.selectionOutline }.map(viewport.toView)
-        guard let first = points.first else { return nil }
-        let start = CGRect(x: first.x, y: first.y, width: 0, height: 0)
-        return points.reduce(start) { $0.union(CGRect(x: $1.x, y: $1.y, width: 0, height: 0)) }
-            .offsetBy(dx: -space.safeAreaInsets.leading, dy: -space.safeAreaInsets.top)
     }
 
     @ViewBuilder private var multiSelect: some View {
@@ -218,6 +203,40 @@ struct ActionBar: View {
             .font(.system(size: Self.glyph))
             .frame(width: Self.button.width, height: Self.button.height)
             .contentShape(Rectangle())
+    }
+}
+
+/// Keeps the bar by the selection as the view moves. The bar is handed to it ready made, so
+/// that a pan moves the buttons without building them again.
+private struct BarPlacement<Bar: View>: View {
+    let model: EditorModel
+    let margins: EdgeInsets
+    let panel: CGSize
+    /// Whether to stay put: the bar must not run away from the finger holding Select Multiple.
+    let holds: Bool
+    @ViewBuilder let bar: Bar
+    /// Where the selection was when the holding began.
+    @State private var held: CGRect?
+
+    var body: some View {
+        // Asked for here, as a pan does not change it. The grips on a selection keep their
+        // size on screen, so a zoom does.
+        _ = model.canvas.zoomScale
+        let outline = model.observe { $0.selectionOutline }
+        return GeometryReader { space in
+            BesideSelection(target: held ?? target(outline, in: space), margins: margins, panel: panel) { bar }
+                .onChange(of: holds) { _, holds in held = holds ? target(outline, in: space) : nil }
+        }
+    }
+
+    /// The selection as it lies in `space`, which begins below the toolbar while the canvas runs
+    /// on under it.
+    private func target(_ outline: [Vec2], in space: GeometryProxy) -> CGRect? {
+        guard !outline.isEmpty else { return nil }
+        let points = outline.map(model.canvas.viewport.toView)
+        let start = CGRect(x: points[0].x, y: points[0].y, width: 0, height: 0)
+        return points.reduce(start) { $0.union(CGRect(x: $1.x, y: $1.y, width: 0, height: 0)) }
+            .offsetBy(dx: -space.safeAreaInsets.leading, dy: -space.safeAreaInsets.top)
     }
 }
 

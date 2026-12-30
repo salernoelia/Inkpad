@@ -75,12 +75,16 @@ public struct Rect: Hashable, Sendable, Codable {
 
     public func offsetBy(_ delta: Vec2) -> Rect { Rect(origin: origin + delta, size: size) }
 
+    // Inlinable so that other modules get loops made for their sequences; the
+    // unspecialized ones look types up at run time for every element.
+    @inlinable
     public static func bounding<S: Sequence>(_ points: S) -> Rect? where S.Element == Vec2 {
         var result: Rect?
         for p in points { result = result?.union(p) ?? Rect(origin: p, size: .zero) }
         return result
     }
 
+    @inlinable
     public static func union<S: Sequence>(_ rects: S) -> Rect? where S.Element == Rect? {
         var result: Rect?
         for case let r? in rects { result = result?.union(r) ?? r }

@@ -38,6 +38,15 @@ struct TransformFrame {
     var knob: Vec2
 }
 
+extension Rect {
+    /// How far `point` is from the box, nothing inside it.
+    fileprivate func distance(to point: Vec2) -> Double {
+        let dx = max(minX - point.x, 0, point.x - maxX)
+        let dy = max(minY - point.y, 0, point.y - maxY)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+}
+
 extension Editor {
     /// Reach of a finger or pointer, in screen points.
     public static let tolerance = 12.0
@@ -52,7 +61,7 @@ extension Editor {
     public var selectionOutline: [Vec2] {
         let grips = effectControls.map(\.point)
         if let frame = transformFrame() { return frame.corners + [frame.knob] + grips }
-        return (geometry.bounds(of: elements(of: displayedSelection))?.corners ?? []) + grips
+        return (bounds(of: elements(of: displayedSelection))?.corners ?? []) + grips
     }
 
     /// The box around whole selected objects, for resizing and turning them.
@@ -83,7 +92,7 @@ extension Editor {
             guard let corners = geometry.frameCorners(of: first) else { return nil }
             outline = corners
         default:
-            guard let bounds = geometry.bounds(of: selected) else { return nil }
+            guard let bounds = bounds(of: selected) else { return nil }
             outline = bounds.corners
         }
         guard outline.count == 4 else { return nil }
@@ -284,6 +293,9 @@ extension Editor {
             let edgeReach = reach + (style.visibleStroke?.reach ?? 0)
             var closest: (distance: Double, part: PickPart)?
             for (c, contour) in contours.enumerated() {
+                // The outline is no nearer than its box.
+                guard let box = contour.bounds,
+                      box.distance(to: point) <= min(edgeReach, closest?.distance ?? .infinity) + 1e-6 else { continue }
                 if let location = contour.nearest(to: point), location.distance <= edgeReach,
                    location.distance < (closest?.distance ?? .infinity) {
                     closest = (location.distance, .edge(contour: c, segment: location.segment, t: location.t))

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// How overlapping contours are filled.
 public enum FillRule: String, Hashable, Sendable, Codable, CaseIterable {
@@ -6,14 +7,49 @@ public enum FillRule: String, Hashable, Sendable, Codable, CaseIterable {
     case evenOdd
 }
 
+/// Bounds worked out once and shared by the copies of an unchanged path. Render
+/// threads ask at the same time, hence the lock.
+private final class BoundsCache: Sendable {
+    let bounds = Mutex<Rect?>(nil)
+}
+
 /// A single contour of Bézier nodes.
 public struct PathData: Hashable, Sendable, Codable {
-    public var nodes: [BezierNode]
-    public var closed: Bool
+    public var nodes: [BezierNode] {
+        didSet { forgetBounds() }
+    }
+    public var closed: Bool {
+        didSet { forgetBounds() }
+    }
+    private var cache = BoundsCache()
+
+    /// Leaves the cache out of documents.
+    private enum CodingKeys: String, CodingKey {
+        case nodes, closed
+    }
 
     public init(nodes: [BezierNode] = [], closed: Bool = false) {
         self.nodes = nodes
         self.closed = closed
+    }
+
+    public static func == (lhs: PathData, rhs: PathData) -> Bool {
+        lhs.closed == rhs.closed && lhs.nodes == rhs.nodes
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(nodes)
+        hasher.combine(closed)
+    }
+
+    /// A box of its own is emptied in place, so that editing many nodes in a
+    /// row does not allocate each time.
+    private mutating func forgetBounds() {
+        if isKnownUniquelyReferenced(&cache) {
+            cache.bounds.withLock { $0 = nil }
+        } else {
+            cache = BoundsCache()
+        }
     }
 
     public init(points: [Vec2], closed: Bool = false) {
@@ -57,20 +93,34 @@ public struct PathData: Hashable, Sendable, Codable {
     /// Tight bounds of the drawn outline.
     public var bounds: Rect? {
         guard let first = nodes.first else { return nil }
+        if let known = cache.bounds.withLock({ $0 }) { return known }
         var box = Rect(origin: first.anchor, size: .zero)
         for i in 0..<segmentCount { box = box.union(segment(i).bounds) }
+        cache.bounds.withLock { $0 = box }
         return box
     }
 
     /// Bounds including all handles.
     public var controlBounds: Rect? {
-        Rect.bounding(nodes.flatMap { [$0.inPoint, $0.anchor, $0.outPoint] })
+        guard let first = nodes.first else { return nil }
+        var box = Rect(origin: first.inPoint, size: .zero)
+        for node in nodes {
+            box = box.union(node.inPoint).union(node.anchor).union(node.outPoint)
+        }
+        return box
     }
 
     public var length: Double { segments.reduce(0) { $0 + $1.length } }
 
     public func transformed(_ t: Transform) -> PathData {
-        PathData(nodes: nodes.map { $0.transformed(t) }, closed: closed)
+        let result = PathData(nodes: nodes.map { $0.transformed(t) }, closed: closed)
+        // Without turn or slant the box of the copy is this one's carried along,
+        // which spares solving every curve again.
+        if t.b == 0, t.c == 0, let known = cache.bounds.withLock({ $0 }) {
+            let box = Rect(t.apply(known.origin), t.apply(Vec2(known.maxX, known.maxY)))
+            result.cache.bounds.withLock { $0 = box }
+        }
+        return result
     }
 
     public func reversed() -> PathData {
@@ -111,7 +161,9 @@ public struct PathData: Hashable, Sendable, Codable {
         var winding = 0
         var crossings = 0
         for path in paths {
-            guard let box = path.controlBounds, point.y >= box.minY, point.y <= box.maxY, point.x <= box.maxX else { continue }
+            // A contour adds nothing for a point outside its box. To the left of
+            // it the ray crosses twice as often one way as the other.
+            guard let box = path.bounds?.expanded(by: 1e-9), box.contains(point) else { continue }
             let w = Self.winding(of: point, in: path.flattened(tolerance: tolerance))
             winding += w.winding
             crossings += w.crossings

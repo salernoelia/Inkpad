@@ -6,7 +6,7 @@ import Testing
 @MainActor @Suite struct HoverTests {
     private func outlines(_ editor: Editor) -> Int {
         editor.overlay().reduce(0) { count, primitive in
-            if case .outline = primitive { count + 1 } else { count }
+            if case .outlines(let contours, _, _) = primitive { count + contours.count } else { count }
         }
     }
 

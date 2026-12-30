@@ -89,8 +89,8 @@ struct StraightenButton: View {
     let canvas: CanvasController
 
     var body: some View {
-        let degrees = Int((canvas.viewport.rotation * 180 / .pi).rounded())
-        if canvas.viewport.rotation != 0 {
+        let degrees = Int((canvas.rotation * 180 / .pi).rounded())
+        if canvas.rotation != 0 {
             Button {
                 canvas.rotate(to: 0)
             } label: {
@@ -118,7 +118,7 @@ extension EditorModel {
 
     /// Straight rulers cannot measure a turned page.
     var showsRulers: Bool {
-        observe { $0.drawing.settings.rulersVisible } && canvas.viewport.rotation == 0
+        observedDrawing.settings.rulersVisible && canvas.rotation == 0
     }
 }
 

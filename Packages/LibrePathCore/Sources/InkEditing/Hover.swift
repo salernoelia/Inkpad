@@ -36,13 +36,17 @@ extension Editor {
     /// which hides input latency. Predictions are never committed.
     public func predict(_ points: [Vec2]) {
         guard !points.isEmpty, tool != .eraser, let gesture, case .stroke(let recorded) = gesture.kind else { return }
-        let stale = previewBounds()
-        var samples = recorded
-        for point in points {
-            // The hand is expected to go on as it did.
-            let last = samples.last
-            samples.append(StrokeSample(point, pressure: last?.pressure ?? 1, time: (last?.time ?? 0) + 1 / 120))
+        // The hand is expected to go on as it did.
+        let last = recorded.last
+        let ahead = points.enumerated().map { index, point in
+            StrokeSample(point, pressure: last?.pressure ?? 1, time: (last?.time ?? 0) + Double(index + 1) / 120)
         }
+        if let live = gesture.live {
+            live.predict(ahead)
+            return notifyLiveStroke(live)
+        }
+        let stale = previewBounds()
+        let samples = recorded + ahead
         preview.additions = mirrored([freehand(PathData(points: samples.map(\.point), closed: false), samples,
                                                stylus: gesture.stylus, fill: tool == .closedFreehand)])
         var change = ChangeSet()

@@ -117,6 +117,17 @@ final class EditorModel {
         return read(editor)
     }
 
+    /// The drawing alone, for what a change of selection or tool leaves as it is.
+    var observedDrawing: Drawing {
+        _ = documentRevision
+        return editor.drawing
+    }
+
+    var hasSelection: Bool {
+        _ = selectionRevision
+        return !editor.selection.isEmpty
+    }
+
     // MARK: Tools
 
     var tool: ToolKind {

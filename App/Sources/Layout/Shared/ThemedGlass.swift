@@ -8,14 +8,46 @@ extension View {
     }
 }
 
+/// Glass that comes and goes with everything on it, in place of `themedGlass` on a view that
+/// is added and removed.
+///
+/// UIKit's glass does not draw while it is see-through: faded like any view, what is on it
+/// showed over the bare page and the glass popped in at the end. So its contents fade while
+/// the glass itself forms and dissolves. The glass is added here, as SwiftUI no longer
+/// updates what is inside a view it is taking away.
+struct GlassFade: Transition {
+    var cornerRadius: CGFloat?
+
+    static let properties = TransitionProperties(hasMotion: false)
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        #if os(iOS)
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            // Glass dissolves sooner than a view fades, and must not leave first.
+            .transaction { if phase == .didDisappear { $0.animation = .easeOut(duration: 0.1) } }
+            .modifier(ThemedGlass(cornerRadius: cornerRadius, isShown: phase.isIdentity))
+        #else
+        // AppKit's glass fades as it should.
+        content
+            .modifier(ThemedGlass(cornerRadius: cornerRadius))
+            .opacity(phase.isIdentity ? 1 : 0)
+        #endif
+    }
+}
+
 private struct ThemedGlass: ViewModifier {
     /// Nil rounds the ends off fully.
     let cornerRadius: CGFloat?
     @Environment(\.colorScheme) private var colorScheme
+    /// UIKit only: whether the glass is there, or forming or dissolving on the way.
+    var isShown = true
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.background { GlassBacking(style: colorScheme == .dark ? .dark : .light, cornerRadius: cornerRadius) }
+        content.background {
+            GlassBacking(style: colorScheme == .dark ? .dark : .light, cornerRadius: cornerRadius, isShown: isShown)
+        }
         #else
         content
             .background {
@@ -54,20 +86,23 @@ private struct GlassBacking: NSViewRepresentable {
 private struct GlassBacking: UIViewRepresentable {
     let style: UIUserInterfaceStyle
     let cornerRadius: CGFloat?
+    let isShown: Bool
 
     func makeUIView(context: Context) -> UIVisualEffectView {
         let view = UIVisualEffectView()
         view.overrideUserInterfaceStyle = style
         view.cornerConfiguration = cornerRadius.map { .corners(radius: .fixed($0)) } ?? .capsule()
-        view.effect = glass
+        view.effect = isShown ? glass : nil
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
-        guard view.overrideUserInterfaceStyle != style else { return }
+        let restyled = view.overrideUserInterfaceStyle != style
         view.overrideUserInterfaceStyle = style
-        // Glass that is already there does not always follow.
-        view.effect = glass
+        // Glass that is already there does not always follow a new style.
+        guard restyled || (view.effect != nil) != isShown else { return }
+        // Setting the effect inside an animation is how UIKit fades glass, here in step with SwiftUI.
+        context.animate { view.effect = isShown ? glass : nil }
     }
 
     private var glass: UIGlassEffect {

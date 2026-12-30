@@ -1,6 +1,7 @@
 import CoreGraphics
 import InkGeometry
 import InkModel
+import Synchronization
 
 extension Vec2 {
     public var cgPoint: CGPoint { CGPoint(x: x, y: y) }
@@ -40,7 +41,12 @@ extension CGMutablePath {
 }
 
 extension CGPath {
+    /// Every tile and frame asks for the same outlines, so large ones are kept.
     public static func make(_ paths: [PathData]) -> CGPath {
+        PathCache.shared.path(for: paths)
+    }
+
+    fileprivate static func build(_ paths: [PathData]) -> CGPath {
         let result = CGMutablePath()
         for path in paths { result.add(path) }
         return result
@@ -98,6 +104,84 @@ extension CGPath {
         }
         finish(closed: false)
         return result
+    }
+}
+
+/// Recently built paths, found again by where their data lives. An entry holds
+/// on to that data, so the address cannot be given to anything else, and a later
+/// edit of the original copies it instead of changing what is cached.
+private final class PathCache: Sendable {
+    static let shared = PathCache()
+
+    private struct Key: Hashable {
+        var address: UInt
+        var count: Int
+        /// Set for a single contour, which is found by its nodes because the
+        /// array around it is made anew each time.
+        var closed: Bool?
+    }
+
+    /// Unchecked for the CGPath, which is immutable once built.
+    private struct Entry: @unchecked Sendable {
+        var paths: [PathData]
+        var path: CGPath
+        var nodes: Int
+        var used: Int
+    }
+
+    private struct State {
+        var entries: [Key: Entry] = [:]
+        var nodes = 0
+        var clock = 0
+    }
+
+    /// Fewer nodes than this are built faster than they are looked up.
+    private static let smallest = 64
+    /// Bounds the memory held, at roughly a hundred bytes a node.
+    private static let budget = 600_000
+
+    private let state = Mutex(State())
+
+    func path(for paths: [PathData]) -> CGPath {
+        let single = paths.count == 1 ? paths[0] : nil
+        if paths.isEmpty || (single.map { $0.nodes.count < Self.smallest } ?? false) { return CGPath.build(paths) }
+        let key = if let single {
+            Key(address: single.nodes.withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) },
+                count: single.nodes.count, closed: single.closed)
+        } else {
+            Key(address: paths.withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) },
+                count: paths.count, closed: nil)
+        }
+        let known: CGPath? = state.withLock { state in
+            guard var entry = state.entries[key] else { return nil }
+            state.clock += 1
+            entry.used = state.clock
+            state.entries[key] = entry
+            return entry.path
+        }
+        if let known { return known }
+        // Built outside the lock, so that other tiles are not kept waiting.
+        let built = CGPath.build(paths)
+        let nodes = paths.reduce(0) { $0 + $1.nodes.count }
+        guard nodes >= Self.smallest, nodes <= Self.budget else { return built }
+        let entry = Entry(paths: paths, path: built, nodes: nodes, used: 0)
+        state.withLock { state in
+            var entry = entry
+            state.clock += 1
+            entry.used = state.clock
+            if let other = state.entries.updateValue(entry, forKey: key) {
+                state.nodes -= other.nodes
+            }
+            state.nodes += nodes
+            guard state.nodes > Self.budget else { return }
+            // Well below the limit, so that this does not run for every path.
+            for (old, entry) in state.entries.sorted(by: { $0.value.used < $1.value.used }) {
+                guard state.nodes > Self.budget * 3 / 4 else { break }
+                state.entries[old] = nil
+                state.nodes -= entry.nodes
+            }
+        }
+        return built
     }
 }
 
