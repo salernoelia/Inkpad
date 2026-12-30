@@ -42,7 +42,6 @@ The project file is generated: change `project.yml`, then run `xcodegen generate
 | `Packages/LibrePathCore` | Geometry, documents, editing, SVG and tracing, without Apple UI frameworks |
 | `Packages/LibrePathPlatform` | Rendering, canvas, Inkpad import and the `librepath-render` command |
 | `Fixtures/Goldens` | Reference files made with the original Inkpad |
-| `docs/REWRITE_PLAN.md` | Design of the rewrite |
 
 ## Contribute
 
