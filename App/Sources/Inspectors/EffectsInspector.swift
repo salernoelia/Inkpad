@@ -2,7 +2,8 @@ import InkEditing
 import InkModel
 import SwiftUI
 
-/// The effects on the selected object, in the order they are applied.
+/// The effects on the selected object, in the order they are applied. A linked mirror or repeat
+/// leads them, as the one that holds its objects.
 struct EffectsInspector: View {
     let model: EditorModel
     @State private var adding = false
@@ -21,23 +22,25 @@ struct EffectsInspector: View {
 
     var body: some View {
         let effects = model.observe { $0.effectStack?.effects ?? [] }
+        let replica = model.observe { $0.selectedReplicas.first }
+        let rows = effects.count + (replica == nil ? 0 : 1)
         VStack(spacing: 4) {
             HStack {
                 Text("Effects").font(Self.titleFont)
                 Spacer()
-                if !effects.isEmpty {
+                if !effects.isEmpty || model.observe({ $0.canPerform(.expandEffects) }) {
                     Button("Apply Effects", systemImage: "checkmark.circle") { model.editor.applyEffects() }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .frame(minWidth: Self.buttonSide, minHeight: Self.buttonSide)
-                        .accessibilityHint("Turns the effects into ordinary outlines")
-                        .help("Apply Effects")
+                        .tooltip(.applyEffects)
                 }
                 Button("Add Effect", systemImage: "plus") { adding = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .frame(minWidth: Self.buttonSide, minHeight: Self.buttonSide)
                     .disabled(!model.observe { $0.canAddEffect })
+                    .tooltip(.addEffect)
                     .popover(isPresented: $adding) {
                         EffectGrid(model: model) {
                             adding = false
@@ -46,8 +49,9 @@ struct EffectsInspector: View {
                             .presentationCompactAdaptation(.popover)
                     }
             }
-            if !effects.isEmpty {
+            if rows > 0 {
                 List {
+                    if let replica, let replicator = replica.replicator { replicaRow(replica.id, replicator) }
                     ForEach(effects) { row($0) }
                         .onMove { source, destination in
                             guard let from = source.first else { return }
@@ -58,7 +62,7 @@ struct EffectsInspector: View {
                 .scrollContentBackground(.hidden)
                 .scrollDisabled(true)
                 .environment(\.defaultMinListRowHeight, Self.rowHeight)
-                .frame(height: Double(effects.count) * Self.rowHeight + 4)
+                .frame(height: Double(rows) * Self.rowHeight + 4)
                 .padding(.horizontal, -Self.overhang)
             }
         }
@@ -75,6 +79,39 @@ struct EffectsInspector: View {
         #endif
     }
 
+    private func replicaRow(_ id: ElementID, _ replicator: Replicator) -> some View {
+        let active = model.observe { $0.replicaSession?.existing == id }
+        let title: LocalizedStringResource = replicator.isSymmetry ? "Mirror" : "Repeat"
+        return HStack(spacing: 10) {
+            Image(systemName: replicator.isSymmetry ? "flip.horizontal" : "square.grid.3x3")
+                .frame(width: 30)
+            Text(title).font(Panel.label).lineLimit(1)
+            Spacer()
+            Text(verbatim: "×\(replicator.transforms.count)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .effectCapsule(active: active, height: Self.rowHeight, overhang: Self.overhang)
+        .tooltip(Tip(title, "Click to adjust it on the canvas; Apply Effects makes its copies real"))
+        .onTapGesture { editReplica() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction { editReplica() }
+        .moveDisabled(true)
+        .swipeActions(edge: .trailing) {
+            Button("Release Copies", role: .destructive) { model.editor.perform(.releaseCopies) }.tint(.red)
+        }
+        .contextMenu {
+            Button("Release Copies", systemImage: "xmark.square", role: .destructive) {
+                model.editor.perform(.releaseCopies)
+            }
+        }
+    }
+
+    private func editReplica() {
+        model.editor.editSelectedReplica()
+        leave()
+    }
+
     private func row(_ effect: Effect) -> some View {
         let active = model.observe { $0.effectSession?.effect == effect.id }
         return HStack(spacing: 10) {
@@ -87,6 +124,7 @@ struct EffectsInspector: View {
             }
             .frame(width: 30)
             Text(effect.kind.title).font(Panel.label).lineLimit(1)
+                .tooltip(Tip(effect.kind.title, Tip.effectRow.use))
             Spacer()
             Button {
                 model.editor.setEffect(effect.id, enabled: !effect.enabled)
@@ -98,25 +136,33 @@ struct EffectsInspector: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(effect.enabled ? Text("Hide effect") : Text("Show effect"))
+            .tooltip(.effectVisibility)
         }
         .foregroundStyle(effect.enabled ? .primary : .secondary)
-        .padding(.leading, Self.overhang)
-        .padding(.trailing, Self.overhang + 4)
-        .frame(height: Self.rowHeight - 4)
-        .background { if active { AnyShape.control.fill(Color.accentColor.opacity(0.14)) } }
-        .contentShape(Capsule())
+        .effectCapsule(active: active, height: Self.rowHeight, overhang: Self.overhang)
         .onTapGesture { adjust(effect) }
         .accessibilityElement(children: .contain)
         .accessibilityAction { adjust(effect) }
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
-        .listRowBackground(Color.clear)
         .swipeActions(edge: .trailing) {
             Button("Delete", role: .destructive) { model.editor.removeEffect(effect.id) }.tint(.red)
         }
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) { model.editor.removeEffect(effect.id) }
         }
+    }
+}
+
+private extension View {
+    /// The shape of one row of the list, lit while it is being adjusted.
+    func effectCapsule(active: Bool, height: Double, overhang: Double) -> some View {
+        padding(.leading, overhang)
+            .padding(.trailing, overhang + 4)
+            .frame(height: height - 4)
+            .background { if active { AnyShape.control.fill(Color.accentColor.opacity(0.14)) } }
+            .contentShape(Capsule())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+            .listRowBackground(Color.clear)
     }
 }
 
@@ -157,6 +203,6 @@ private struct EffectGrid: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
-        .help(Text(title))
+        .tooltip(Tip(title, Tip.effectPreset.use))
     }
 }

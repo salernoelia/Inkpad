@@ -3,6 +3,7 @@ import SwiftUI
 /// A labelled slider with a typed value. A drag is one undo step.
 struct ValueSlider: View {
     let title: LocalizedStringKey
+    var tip: Tip?
     let value: Double
     let range: ClosedRange<Double>
     var format: FloatingPointFormatStyle<Double> = .number.precision(.fractionLength(0...1))
@@ -50,6 +51,7 @@ struct ValueSlider: View {
                 .numberField(focused: typing)
                 .frame(width: 46)
         }
+        .tooltip(tip)
     }
     #else
     var body: some View {

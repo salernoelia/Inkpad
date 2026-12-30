@@ -131,10 +131,10 @@ struct ActionBar: View {
         switch action {
         // The two kinds of point are words, lit for what the picked ones are.
         case .smoothAnchors:
-            kind("Curve", .smoothAnchors, current: allCurves)
+            kind("Curve", .smoothAnchors, .smoothAnchors, current: allCurves)
         case .cornerAnchors:
             let single = model.observe { $0.selection.nodes.count == 1 }
-            kind("Corner", .cornerAnchors,
+            kind("Corner", .cornerAnchors, .cornerAnchors,
                  current: !allCurves && (single || model.observe { !$0.canPerform(.cornerAnchors) }))
         case .delete, .deleteAnchors:
             button(command).foregroundStyle(Color.red)
@@ -150,7 +150,7 @@ struct ActionBar: View {
         model.observe { !$0.canPerform(.smoothAnchors) }
     }
 
-    private func kind(_ title: LocalizedStringKey, _ command: Command, current: Bool) -> some View {
+    private func kind(_ title: LocalizedStringKey, _ command: Command, _ action: MenuAction, current: Bool) -> some View {
         Button {
             model.perform(command)
         } label: {
@@ -163,6 +163,7 @@ struct ActionBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(current ? .isSelected : [])
+        .tooltip(CommandRegistry.command(action).tip)
     }
 
     private var separator: some View {
@@ -181,7 +182,7 @@ struct ActionBar: View {
         .buttonStyle(HoverButtonStyle())
         .disabled(!command.isEnabled(model))
         .accessibilityLabel(Text(command.title))
-        .help(Text(command.title))
+        .tooltip(command.tip)
     }
 
     private func menu(_ menu: ActionMenu) -> some View {
@@ -195,7 +196,7 @@ struct ActionBar: View {
         .menuStyle(.button)
         .buttonStyle(HoverButtonStyle())
         .accessibilityLabel(Text(menu.title))
-        .help(Text(menu.title))
+        .tooltip(Tip(menu.title, menu.use))
     }
 
     private func icon(_ symbol: String) -> some View {

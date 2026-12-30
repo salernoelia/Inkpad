@@ -19,7 +19,9 @@ extension ElementGeometry {
     /// elements come back as they are.
     public func resolved(_ element: Element) -> Element {
         guard element.effects != nil else { return element }
-        let result = effectCache.result(for: element, geometry: self) { EffectResolver(geometry: self).resolve(element) }
+        // Marked tiles are only of use to who asked for them.
+        let result = marksTiles ? EffectResolver(geometry: self).resolve(element)
+            : effectCache.result(for: element, geometry: self) { EffectResolver(geometry: self).resolve(element) }
         guard element.id == source else { return result }
         var ghost = result
         ghost.opacity *= 0.3
@@ -359,16 +361,16 @@ struct EffectResolver {
         // Without itself, so that a tile filled with itself comes to an end.
         var inner = self
         inner.geometry.patterns[use.pattern] = nil
-        let elements = tile.elements.map(inner.lowered)
+        let stamp = TileStamp(tile, placement: placement, geometry: inner.geometry)
         var result: [Element] = []
         for row in range.rows {
             for column in range.columns {
                 let cell = use.cell(column: column, row: row, size: tile.size)
                 guard cell.apply(Rect(origin: .zero, size: tile.size)).intersects(area) else { continue }
-                let place = cell.concatenating(placement)
-                result += elements.map { $0.transformed(place) }
+                result += stamp.placed(cell.concatenating(placement))
             }
         }
+        if geometry.marksTiles { for i in result.indices { result[i].id = PatternWriter.tileID } }
         return result
     }
 

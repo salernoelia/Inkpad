@@ -9,6 +9,8 @@ struct AppCommand: Identifiable {
     let title: LocalizedStringResource
     let symbol: String
     var shortcut: KeyboardShortcut?
+    /// What it is for, shown with the name in its tooltip.
+    var use: LocalizedStringResource?
     /// For settings: whether it is on, which menus show with a tick.
     var isOn: (@MainActor (EditorModel) -> Bool)?
     let isEnabled: @MainActor (EditorModel) -> Bool
@@ -19,6 +21,7 @@ struct AppCommand: Identifiable {
     init(_ action: MenuAction, _ title: LocalizedStringResource, _ symbol: String,
          shortcut: KeyboardShortcut? = nil, perform: (@MainActor (EditorModel) -> Void)? = nil) {
         id = action.rawValue
+        use = action.use
         self.title = title
         self.symbol = symbol
         self.shortcut = shortcut
@@ -30,11 +33,114 @@ struct AppCommand: Identifiable {
          isEnabled: @escaping @MainActor (EditorModel) -> Bool = { _ in true },
          perform: @escaping @MainActor (EditorModel) -> Void) {
         self.id = id
+        use = Self.use(of: id)
         self.title = title
         self.symbol = symbol
         self.shortcut = shortcut
         self.isEnabled = isEnabled
         self.perform = perform
+    }
+
+    var tip: Tip { Tip(title, use ?? title, shortcut: shortcut) }
+
+    /// The uses of the commands that are not actions of the editor's menus.
+    private static func use(of id: String) -> LocalizedStringResource? {
+        switch id {
+        case "undo": "Reverses the last change"
+        case "redo": "Brings back the change that was last undone"
+        case "zoomIn": "Enlarges the view of the canvas"
+        case "zoomOut": "Shrinks the view of the canvas to show more of the drawing"
+        case "zoomFit": "Zooms so that the whole page fits in the window"
+        case "zoomActual": "Shows the drawing at its actual size"
+        case "outline": "Shows objects only as outlines, without fills"
+        case "grid": "Shows the grid behind the drawing"
+        case "rulers": "Shows rulers along the edges of the canvas"
+        case "showGuides": "Shows or hides the guide lines you have placed"
+        case "snapGrid": "Makes objects and points snap to the grid lines"
+        case "snapPoints": "Makes objects and points snap to other points"
+        case "snapEdges": "Makes objects snap to the edges of other objects"
+        case "guides": "Shows guides while you move objects, to line them up with others"
+        case "isolate": "Shows and edits only the active layer, leaving out the others"
+        case "guideLayout": "Lays out guide lines over the page as margins, columns and rows"
+        case "removeGuides": "Removes every guide line from the page"
+        default: nil
+        }
+    }
+}
+
+private extension MenuAction {
+    var use: LocalizedStringResource {
+        switch self {
+        case .cut: "Cuts the selection and puts it on the clipboard"
+        case .copy: "Copies the selection to the clipboard"
+        case .paste: "Pastes the clipboard contents onto the active layer"
+        case .delete: "Deletes the selected objects"
+        case .duplicate: "Makes a copy of the selection, offset from the original"
+        case .duplicateInPlace: "Makes a copy of the selection exactly on top of the original"
+        case .transformAgain: "Applies the last move, scale or rotation to the selection again"
+        case .duplicateTransform: "Duplicates the selection and applies the last transform to the copy"
+        case .selectAll: "Selects all objects"
+        case .selectLayer: "Selects all objects on the active layer"
+        case .selectNone: "Clears the selection"
+        case .focus: "Opens a group so that its parts can be selected and edited"
+        case .group: "Groups the selected objects so they move and transform together"
+        case .ungroup: "Splits a group back into its separate objects"
+        case .separate: "Splits groups and compound paths into their loose pieces"
+        case .compound: "Joins shapes into one path so that their outlines act as one object"
+        case .releaseCompound: "Splits a compound path back into separate shapes"
+        case .mask: "Uses the topmost object as a mask for the objects beneath it"
+        case .releaseMask: "Removes the mask and keeps the masked objects"
+        case .flatten: "Turns mirrors, repeats and pattern fills into ordinary editable shapes"
+        case .releaseCopies: "Removes the copies of a mirror or repeat and keeps the originals"
+        case .forward: "Moves the selection up one step in the stacking order"
+        case .front: "Moves the selection to the top of the stacking order"
+        case .backward: "Moves the selection down one step in the stacking order"
+        case .back: "Moves the selection to the bottom of the stacking order"
+        case .alignLeft: "Aligns the selected objects to their left edge"
+        case .alignCenter: "Aligns the selected objects to their horizontal center"
+        case .alignRight: "Aligns the selected objects to their right edge"
+        case .alignTop: "Aligns the selected objects to their top edge"
+        case .alignMiddle: "Aligns the selected objects to their vertical center"
+        case .alignBottom: "Aligns the selected objects to their bottom edge"
+        case .distributeH: "Spaces the selected objects evenly from left to right"
+        case .distributeV: "Spaces the selected objects evenly from top to bottom"
+        case .flipH: "Mirrors the selection from left to right"
+        case .flipV: "Mirrors the selection from top to bottom"
+        case .smoothAnchors: "Turns the picked points into smooth curve points"
+        case .cornerAnchors: "Turns the picked points into sharp corner points"
+        case .connectAnchors: "Joins two picked path ends with a line, without moving them"
+        case .mergeAnchors: "Merges the picked points into a single point"
+        case .splitAtAnchor: "Splits a path into separate parts at the picked points"
+        case .insertAnchor: "Adds a point halfway along each picked segment"
+        case .deleteAnchors: "Deletes the picked points and reshapes the path around them"
+        case .selectAllAnchors: "Selects every point of the selected paths"
+        case .addAnchors: "Adds a point halfway between each pair of neighboring points"
+        case .simplify: "Reduces the number of points on a path and keeps its shape"
+        case .join: "Joins open path ends, or closes a single open path"
+        case .reverse: "Reverses the direction of a path, swapping its start and end"
+        case .outlineStroke: "Turns the stroke of a shape into a filled shape you can edit"
+        case .traceImage: "Turns a picture into editable shapes"
+        case .unite: "Merges overlapping shapes into a single shape"
+        case .subtract: "Cuts the front shape out of the shapes behind it"
+        case .intersect: "Keeps only the area where all selected shapes overlap"
+        case .exclude: "Keeps only the areas covered by exactly one of the shapes"
+        case .cutShapes: "Slices the shapes below with the front path"
+        case .textOnPath: "Sets the selected text along the path you pick next"
+        case .editText: "Opens the selected text for editing"
+        case .outlines: "Converts the text into editable outlines"
+        case .resetText: "Resets the text's transform to its original size and angle"
+        case .expandEffects: "Writes effects and linked mirrors or repeats into real objects for good"
+        case .copyEffects: "Copies the effects of the selected object"
+        case .pasteEffects: "Applies the copied effects to the selected objects"
+        case .clearEffects: "Removes all effects from the selected objects"
+        case .blendStack: "Blends fill colors evenly across three or more objects, back to front"
+        case .blendH: "Blends fill colors evenly across objects from left to right"
+        case .blendV: "Blends fill colors evenly across objects from top to bottom"
+        case .desaturate: "Removes the color from the selection, leaving grays"
+        case .invert: "Replaces every color in the selection with its opposite"
+        case .hueSaturation: "Opens a sheet to shift the hue and saturation of the colors"
+        case .colorBalance: "Opens a sheet to shift the color balance of the selection"
+        }
     }
 }
 
@@ -54,8 +160,8 @@ enum CommandRegistry {
     static let pasteboard = make([.cut, .copy, .paste, .delete])
     static let duplication = make([.duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform])
     static let selection = make([.selectAll, .selectLayer, .selectNone])
-    static let object = make([.focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
-                              .expand, .releaseCopies, .traceImage])
+    static let object = make([.focus, .group, .ungroup, .separate, .compound, .releaseCompound, .mask, .releaseMask,
+                              .flatten, .releaseCopies, .traceImage])
     static let effects = make([.copyEffects, .pasteEffects, .expandEffects, .clearEffects])
     static let stacking = make([.forward, .front, .backward, .back])
     static let alignment = make([.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom])
@@ -91,13 +197,14 @@ enum CommandRegistry {
         case .focus: AppCommand(action, "Edit Parts", "viewfinder")
         case .group: AppCommand(action, "Group", "square.on.square.squareshape.controlhandles", shortcut: keys("g"))
         case .ungroup: AppCommand(action, "Ungroup", "square.on.square.dashed", shortcut: keys("g", [.command, .shift]))
+        case .separate: AppCommand(action, "Separate Parts", "square.split.2x2")
         case .compound: AppCommand(action, "Make Compound Path", "circle.circle", shortcut: keys("8"))
         case .releaseCompound: AppCommand(action, "Release Compound Path", "circle.dashed.inset.filled",
                                           shortcut: keys("8", [.command, .option]))
         case .mask: AppCommand(action, "Make Mask", "theatermasks", shortcut: keys("7"))
         case .releaseMask: AppCommand(action, "Release Mask", "theatermasks.fill",
                                       shortcut: keys("7", [.command, .option]))
-        case .expand: AppCommand(action, "Expand", "square.on.square.dashed")
+        case .flatten: AppCommand(action, "Flatten", "square.on.square.dashed")
         case .releaseCopies: AppCommand(action, "Release Copies", "xmark.square")
         case .copyEffects: AppCommand(action, "Copy Effects", "doc.on.doc")
         case .pasteEffects: AppCommand(action, "Paste Effects", "doc.on.clipboard")

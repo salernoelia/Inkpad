@@ -2,6 +2,37 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "Click to adjust it on the canvas; Apply Effects makes its copies real" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicken, um auf der Fläche anzupassen; «Effekte anwenden» macht die Kopien zu echten Objekten"
+          }
+        }
+      }
+    },
+    "Writes effects and linked mirrors or repeats into real objects for good" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt Effekte und verknüpfte Spiegelungen oder Wiederholungen dauerhaft als echte Objekte"
+          }
+        }
+      }
+    },
+    "“%@” could not be imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht importiert werden."
+          }
+        }
+      }
+    },
+    "%@" : {},
     "%@ (%@)" : {
       "localizations" : {
         "de" : {
@@ -109,6 +140,16 @@
         }
       }
     },
+    "Actions beside the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen neben der Auswahl"
+          }
+        }
+      }
+    },
     "Actual Size" : {
       "localizations" : {
         "de" : {
@@ -207,6 +248,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Farbfeld hinzufügen"
+          }
+        }
+      }
+    },
+    "Adds a new, empty layer to the drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt der Zeichnung eine neue, leere Ebene hinzu"
+          }
+        }
+      }
+    },
+    "Adds a point halfway along each picked segment" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt auf jedem gewählten Segment einen Punkt in der Mitte hinzu"
+          }
+        }
+      }
+    },
+    "Adds a point halfway between each pair of neighboring points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt zwischen benachbarten Punkten je einen weiteren Punkt hinzu"
+          }
+        }
+      }
+    },
+    "Adds a shadow behind the object" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt dem Objekt einen Schatten hinzu"
+          }
+        }
+      }
+    },
+    "Adds an anchor where you click a selected path, and removes one you click" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt an der angeklickten Stelle eines gewählten Pfads einen Ankerpunkt hinzu und entfernt angeklickte"
+          }
+        }
+      }
+    },
+    "Adds another effect on top of the object's existing effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt dem Objekt einen weiteren Effekt über den bestehenden hinzu"
+          }
+        }
+      }
+    },
+    "Adds guides through the middle of the page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt Hilfslinien durch die Mitte der Seite"
+          }
+        }
+      }
+    },
+    "Adds or removes blue in the selection's colours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blau in den Farben der Auswahl verstärken oder abschwächen"
+          }
+        }
+      }
+    },
+    "Adds or removes green in the selection's colours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grün in den Farben der Auswahl verstärken oder abschwächen"
+          }
+        }
+      }
+    },
+    "Adds or removes red in the selection's colours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot in den Farben der Auswahl verstärken oder abschwächen"
+          }
+        }
+      }
+    },
+    "Adds the clipboard contents to the drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt den Inhalt der Zwischenablage in die Zeichnung ein"
+          }
+        }
+      }
+    },
+    "Adds this effect to the object" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt dem Objekt diesen Effekt hinzu"
           }
         }
       }
@@ -589,6 +750,96 @@
         }
       }
     },
+    "Aligns and distributes the picked points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Punkte aus und verteilt sie"
+          }
+        }
+      }
+    },
+    "Aligns the lines to the left" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die Zeilen linksbündig aus"
+          }
+        }
+      }
+    },
+    "Aligns the lines to the right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die Zeilen rechtsbündig aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their bottom edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte an der unteren Kante aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their horizontal center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte horizontal an ihrer Mitte aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their left edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte an der linken Kante aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their right edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte an der rechten Kante aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their top edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte an der oberen Kante aus"
+          }
+        }
+      }
+    },
+    "Aligns the selected objects to their vertical center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die gewählten Objekte vertikal an ihrer Mitte aus"
+          }
+        }
+      }
+    },
     "Already simple" : {
       "localizations" : {
         "de" : {
@@ -625,6 +876,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Darstellung"
+          }
+        }
+      }
+    },
+    "Applies settings suited to a logo, sketch, photo or black and white" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet Einstellungen für Logo, Skizze, Foto oder Schwarzweiss an"
+          }
+        }
+      }
+    },
+    "Applies the colour change to fills" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbänderung auf Füllungen anwenden"
+          }
+        }
+      }
+    },
+    "Applies the colour change to outlines and strokes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbänderung auf Umrisse und Linien anwenden"
+          }
+        }
+      }
+    },
+    "Applies the colour change to shadows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbänderung auf Schatten anwenden"
+          }
+        }
+      }
+    },
+    "Applies the copied effects to the selected objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet die kopierten Effekte auf die gewählten Objekte an"
+          }
+        }
+      }
+    },
+    "Applies the last move, scale or rotation to the selection again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet die letzte Verschiebung, Skalierung oder Drehung erneut auf die Auswahl an"
+          }
+        }
+      }
+    },
+    "Applies this color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet diese Farbe an"
+          }
+        }
+      }
+    },
+    "Applies this color; right-click to remove it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet diese Farbe an; Rechtsklick entfernt sie"
+          }
+        }
+      }
+    },
+    "Applies this gradient; right-click to remove it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wendet diesen Verlauf an; Rechtsklick entfernt ihn"
           }
         }
       }
@@ -767,6 +1108,26 @@
         }
       }
     },
+    "Ask for the page size each time you start a new drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei jeder neuen Zeichnung nach der Seitengrösse fragen"
+          }
+        }
+      }
+    },
+    "Ask for the size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach der Grösse fragen"
+          }
+        }
+      }
+    },
     "Ask for the size every time" : {
       "localizations" : {
         "de" : {
@@ -817,6 +1178,36 @@
         }
       }
     },
+    "Bar above the picked points, for curves, corners and joins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leiste über den gewählten Punkten für Kurven, Ecken und Verbindungen"
+          }
+        }
+      }
+    },
+    "Bar above the selected objects with the most common actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leiste über den gewählten Objekten mit den häufigsten Aktionen"
+          }
+        }
+      }
+    },
+    "Bar for the paths being edited with Point Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leiste für die Pfade, die mit der Punktauswahl bearbeitet werden"
+          }
+        }
+      }
+    },
     "Bend" : {
       "localizations" : {
         "de" : {
@@ -833,6 +1224,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kacheln biegen"
+          }
+        }
+      }
+    },
+    "Bends each tile to follow the curve of the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biegt jede Kachel dem Verlauf der Linie entlang"
+          }
+        }
+      }
+    },
+    "Bends the clicked object into a preset shape and keeps it editable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biegt das angeklickte Objekt in eine Vorgabeform, die bearbeitbar bleibt"
+          }
+        }
+      }
+    },
+    "Bends the object into this shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biegt das Objekt in diese Form"
           }
         }
       }
@@ -1085,6 +1506,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "垂直混合"
+          }
+        }
+      }
+    },
+    "Blends and adjusts the colors of the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicht die Farben der Auswahl ab und passt sie an"
+          }
+        }
+      }
+    },
+    "Blends fill colors evenly across objects from left to right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicht die Flächenfarben von links nach rechts ab"
+          }
+        }
+      }
+    },
+    "Blends fill colors evenly across objects from top to bottom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicht die Flächenfarben von oben nach unten ab"
+          }
+        }
+      }
+    },
+    "Blends fill colors evenly across three or more objects, back to front" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicht die Flächenfarben von mindestens drei Objekten hinten nach vorne ab"
+          }
+        }
+      }
+    },
+    "Blends the colors along a straight line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die Farben entlang einer Geraden übergehen"
+          }
+        }
+      }
+    },
+    "Blends the colors outward from a center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die Farben von der Mitte nach aussen übergehen"
           }
         }
       }
@@ -1401,6 +1882,26 @@
         }
       }
     },
+    "Brings a picture or drawing into the document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holt ein Bild oder eine Zeichnung in das Dokument"
+          }
+        }
+      }
+    },
+    "Brings back the change that was last undone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellt die zuletzt rückgängig gemachte Änderung wieder her"
+          }
+        }
+      }
+    },
     "Brush" : {
       "localizations" : {
         "de" : {
@@ -1529,6 +2030,26 @@
         }
       }
     },
+    "Centers the lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zentriert die Zeilen"
+          }
+        }
+      }
+    },
+    "Changes this color on every shape with the pattern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändert diese Farbe in jeder Form mit diesem Muster"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "de" : {
@@ -1539,12 +2060,142 @@
         }
       }
     },
+    "Chooses a file format such as PNG, SVG or PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiformat wie PNG, SVG oder PDF wählen"
+          }
+        }
+      }
+    },
+    "Chooses a solid, dotted or dashed line pattern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt eine durchgezogene, gepunktete oder gestrichelte Linienart"
+          }
+        }
+      }
+    },
+    "Chooses an arrowhead for the end of the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt eine Pfeilspitze für das Ende der Linie"
+          }
+        }
+      }
+    },
+    "Chooses an arrowhead for the start of the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt eine Pfeilspitze für den Anfang der Linie"
+          }
+        }
+      }
+    },
+    "Chooses bold, italic or another weight of the typeface" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt Fett, Kursiv oder einen anderen Schriftschnitt"
+          }
+        }
+      }
+    },
+    "Chooses the typeface of the selected text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt die Schrift des gewählten Textes"
+          }
+        }
+      }
+    },
+    "Chooses the units used for measurements in this drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masseinheit für Messungen in dieser Zeichnung wählen"
+          }
+        }
+      }
+    },
+    "Chooses which kind of effect the object gets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt die Art des Effekts für das Objekt"
+          }
+        }
+      }
+    },
+    "Chooses which layer to export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene wählen, die exportiert werden soll"
+          }
+        }
+      }
+    },
     "Clear Effects" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effekte entfernen"
+          }
+        }
+      }
+    },
+    "Clears the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hebt die Auswahl auf"
+          }
+        }
+      }
+    },
+    "Click to add a color stop; drag a stop to move it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicken fügt einen Farbstopp hinzu; Ziehen verschiebt ihn"
+          }
+        }
+      }
+    },
+    "Click to adjust it on the canvas; drag to reorder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicken passt ihn auf der Arbeitsfläche an; Ziehen ändert die Reihenfolge"
+          }
+        }
+      }
+    },
+    "Click to draw on it; double-click to rename" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicken macht sie aktiv; Doppelklick benennt sie um"
           }
         }
       }
@@ -1755,6 +2406,16 @@
         }
       }
     },
+    "Combines mirroring and rotation around a center point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kombiniert Spiegelung und Drehung um einen Mittelpunkt"
+          }
+        }
+      }
+    },
     "Compound Path" : {
       "localizations" : {
         "de" : {
@@ -1795,12 +2456,62 @@
         }
       }
     },
+    "Converts the text into editable outlines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt den Text in bearbeitbare Konturen um"
+          }
+        }
+      }
+    },
     "Copies" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopien"
+          }
+        }
+      }
+    },
+    "Copies the effects of the selected object" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert die Effekte des gewählten Objekts"
+          }
+        }
+      }
+    },
+    "Copies the look of a clicked object and applies it to the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernimmt das Aussehen eines angeklickten Objekts und wendet es auf die Auswahl an"
+          }
+        }
+      }
+    },
+    "Copies the selection to the clipboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert die Auswahl in die Zwischenablage"
+          }
+        }
+      }
+    },
+    "Copies, pastes, applies and clears the effects of the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert, setzt ein, wendet an und entfernt die Effekte der Auswahl"
           }
         }
       }
@@ -2009,6 +2720,36 @@
         }
       }
     },
+    "Creates a new random result with the same settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzeugt mit denselben Einstellungen ein neues Zufallsergebnis"
+          }
+        }
+      }
+    },
+    "Creates a text box by dragging, or edits text by clicking it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt ein Textfeld per Ziehen oder bearbeitet Text per Klick"
+          }
+        }
+      }
+    },
+    "Creates the new drawing with this page size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Zeichnung mit dieser Seitengrösse erstellen"
+          }
+        }
+      }
+    },
     "Curve" : {
       "localizations" : {
         "de" : {
@@ -2093,6 +2834,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mit Pfad ausschneiden"
+          }
+        }
+      }
+    },
+    "Cuts a path where you click it, or splits it at the anchor you click" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneidet einen Pfad an der angeklickten Stelle oder am Ankerpunkt durch"
+          }
+        }
+      }
+    },
+    "Cuts the corners flat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneidet die Ecken flach ab"
+          }
+        }
+      }
+    },
+    "Cuts the front shape out of the shapes behind it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneidet die vorderste Form aus den Formen dahinter heraus"
+          }
+        }
+      }
+    },
+    "Cuts the selection and puts it on the clipboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneidet die Auswahl aus und legt sie in die Zwischenablage"
           }
         }
       }
@@ -2243,6 +3024,16 @@
         }
       }
     },
+    "Dashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linienart"
+          }
+        }
+      }
+    },
     "Decay" : {
       "localizations" : {
         "de" : {
@@ -2384,6 +3175,26 @@
         }
       }
     },
+    "Deletes the picked points and reshapes the path around them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löscht die gewählten Punkte; der Pfad passt sich dort an"
+          }
+        }
+      }
+    },
+    "Deletes the selected objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löscht die gewählten Objekte"
+          }
+        }
+      }
+    },
     "Desaturate" : {
       "localizations" : {
         "de" : {
@@ -2510,12 +3321,32 @@
         }
       }
     },
+    "Dims the other layers and keeps them from being edited" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet andere Ebenen ab und sperrt sie für die Bearbeitung"
+          }
+        }
+      }
+    },
     "Direction" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Richtung"
+          }
+        }
+      }
+    },
+    "Discards the changes and leaves this mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwirft die Änderungen und beendet diesen Modus"
           }
         }
       }
@@ -2611,6 +3442,36 @@
         }
       }
     },
+    "Dragged objects jump to nearby anchor points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschobene Objekte rasten an nahen Ankerpunkten ein"
+          }
+        }
+      }
+    },
+    "Dragged objects jump to nearby edges" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschobene Objekte rasten an nahen Kanten ein"
+          }
+        }
+      }
+    },
+    "Dragged objects jump to the nearest grid line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschobene Objekte rasten an der nächsten Rasterlinie ein"
+          }
+        }
+      }
+    },
     "Drawing" : {
       "localizations" : {
         "de" : {
@@ -2675,6 +3536,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeichenbereich"
+          }
+        }
+      }
+    },
+    "Draws a freehand line, smoothed and with width from pressure or speed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet eine Freihandlinie, geglättet und mit Breite nach Druck oder Tempo"
+          }
+        }
+      }
+    },
+    "Draws a freehand shape that closes itself and is filled" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet eine Freihandform, die sich schliesst und gefüllt wird"
+          }
+        }
+      }
+    },
+    "Draws a rectangle; hold Shift for a square" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet ein Rechteck; mit Shift entsteht ein Quadrat"
+          }
+        }
+      }
+    },
+    "Draws a regular polygon, starting from its center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet ein regelmässiges Vieleck vom Mittelpunkt aus"
+          }
+        }
+      }
+    },
+    "Draws a spiral that shrinks with each quarter turn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet eine Spirale, die sich mit jeder Viertelumdrehung verkleinert"
+          }
+        }
+      }
+    },
+    "Draws a star with an adjustable number of points and inner radius" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet einen Stern mit einstellbarer Zackenzahl und Innenradius"
+          }
+        }
+      }
+    },
+    "Draws a straight line; hold Shift to snap it to 45-degree steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet eine gerade Linie; mit Shift in 45°-Schritten"
+          }
+        }
+      }
+    },
+    "Draws an ellipse; hold Shift for a circle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet eine Ellipse; mit Shift entsteht ein Kreis"
+          }
+        }
+      }
+    },
+    "Draws no outline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet keine Kontur"
+          }
+        }
+      }
+    },
+    "Draws paths point by point; drag at a point to shape a curve" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet Pfade Punkt für Punkt; am Punkt ziehen formt eine Kurve"
+          }
+        }
+      }
+    },
+    "Draws the line with the same width all along" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet die Linie überall gleich breit"
+          }
+        }
+      }
+    },
+    "Draws the outline in a single color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnet die Kontur in einer Farbe"
           }
         }
       }
@@ -2853,6 +3834,16 @@
         }
       }
     },
+    "Duplicates the selection and applies the last transform to the copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliziert die Auswahl und wendet die letzte Transformation auf die Kopie an"
+          }
+        }
+      }
+    },
     "Dynamic Guides" : {
       "localizations" : {
         "de" : {
@@ -2985,6 +3976,16 @@
         }
       }
     },
+    "Edits and outlines the selected text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeitet und umrandet den gewählten Text in Konturen"
+          }
+        }
+      }
+    },
     "Effect" : {
       "localizations" : {
         "de" : {
@@ -3015,12 +4016,52 @@
         }
       }
     },
+    "Ends the editing and keeps the result" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet die Bearbeitung und behält das Ergebnis"
+          }
+        }
+      }
+    },
+    "Ends the line exactly at its last point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet die Linie genau am letzten Punkt"
+          }
+        }
+      }
+    },
+    "Enlarges the view of the canvas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrössert die Ansicht des Zeichenbereichs"
+          }
+        }
+      }
+    },
     "Eraser" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Radierer"
+          }
+        }
+      }
+    },
+    "Erases parts of paths and shapes wherever you drag over them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radiert Teile von Pfaden und Formen weg, wo Sie darüber ziehen"
           }
         }
       }
@@ -3155,16 +4196,6 @@
         }
       }
     },
-    "Expand" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erweitern"
-          }
-        }
-      }
-    },
     "Expanded" : {
       "localizations" : {
         "de" : {
@@ -3191,6 +4222,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportieren…"
+          }
+        }
+      }
+    },
+    "Exports the whole page, only the selection, or one layer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganze Seite, nur die Auswahl oder eine Ebene exportieren"
+          }
+        }
+      }
+    },
+    "Extends the corners to a sharp point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führt die Ecken spitz zusammen"
+          }
+        }
+      }
+    },
+    "Extends the ends flat beyond the last point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlängert die Enden gerade über den letzten Punkt hinaus"
           }
         }
       }
@@ -3283,6 +4344,66 @@
         }
       }
     },
+    "Fills the enclosed areas you click or drag over with a color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt die umschlossenen Flächen, die Sie anklicken oder überfahren, mit einer Farbe"
+          }
+        }
+      }
+    },
+    "Fills with a repeating tile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt mit einer wiederholten Kachel"
+          }
+        }
+      }
+    },
+    "Fills with a single color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt mit einer einzelnen Farbe"
+          }
+        }
+      }
+    },
+    "Fills with colors that blend into each other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt mit ineinander übergehenden Farben"
+          }
+        }
+      }
+    },
+    "Fills with this pattern; right-click to edit it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt mit diesem Muster; Rechtsklick bearbeitet es"
+          }
+        }
+      }
+    },
+    "Finds any tool or action by typing its name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Werkzeug und jede Aktion per Namen suchen"
+          }
+        }
+      }
+    },
     "Fish" : {
       "localizations" : {
         "de" : {
@@ -3319,6 +4440,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flagge"
+          }
+        }
+      }
+    },
+    "Flatten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduzieren"
           }
         }
       }
@@ -3449,6 +4580,16 @@
         }
       }
     },
+    "Flips the tiles over to their other side" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreht die Kacheln auf ihre andere Seite"
+          }
+        }
+      }
+    },
     "Font" : {
       "localizations" : {
         "de" : {
@@ -3537,6 +4678,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allgemein"
+          }
+        }
+      }
+    },
+    "Goes back to the color used before the current one" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselt zurück zur Farbe, die vorher verwendet wurde"
           }
         }
       }
@@ -3809,6 +4960,16 @@
         }
       }
     },
+    "Groups the selected objects so they move and transform together" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppiert die gewählten Objekte, damit sie zusammen bewegt werden"
+          }
+        }
+      }
+    },
     "Guide Layout…" : {
       "localizations" : {
         "de" : {
@@ -3933,6 +5094,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ebene ausblenden"
+          }
+        }
+      }
+    },
+    "Hides the layer or brings it back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet die Ebene aus oder wieder ein"
           }
         }
       }
@@ -4195,6 +5366,7 @@
       }
     },
     "Import a picture or drawing" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4468,6 +5640,76 @@
         }
       }
     },
+    "Joins all areas of the overlapping shapes at once" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet alle Flächen der überlappenden Formen auf einmal"
+          }
+        }
+      }
+    },
+    "Joins open path ends, or closes a single open path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet offene Pfadenden oder schliesst einen offenen Pfad"
+          }
+        }
+      }
+    },
+    "Joins or removes the areas where overlapping shapes meet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet oder entfernt die Flächen, wo sich überlappende Formen treffen"
+          }
+        }
+      }
+    },
+    "Joins shapes into one path so that their outlines act as one object" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet Formen zu einem Pfad, damit ihre Konturen als ein Objekt wirken"
+          }
+        }
+      }
+    },
+    "Joins the areas you drag over into one shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet die Flächen, über die Sie ziehen, zu einer Form"
+          }
+        }
+      }
+    },
+    "Joins the two mirrored halves where they meet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet die beiden gespiegelten Hälften an ihrer Berührungslinie"
+          }
+        }
+      }
+    },
+    "Joins two picked path ends with a line, without moving them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet zwei gewählte Pfadenden, ohne sie zu verschieben"
+          }
+        }
+      }
+    },
     "Kaleidoscope" : {
       "localizations" : {
         "de" : {
@@ -4514,6 +5756,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bild behalten"
+          }
+        }
+      }
+    },
+    "Keeps each tile's shape and only places it along the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält die Form jeder Kachel und setzt sie nur entlang der Linie"
+          }
+        }
+      }
+    },
+    "Keeps only the area where all selected shapes overlap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält nur den Bereich, in dem sich alle gewählten Formen überschneiden"
+          }
+        }
+      }
+    },
+    "Keeps only the areas covered by exactly one of the shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält nur die Bereiche, die von genau einer Form bedeckt sind"
+          }
+        }
+      }
+    },
+    "Keeps sharp corners while the curves are simplified" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält scharfe Ecken bei, während die Kurven vereinfacht werden"
+          }
+        }
+      }
+    },
+    "Keeps the changes and leaves this mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernimmt die Änderungen und beendet diesen Modus"
+          }
+        }
+      }
+    },
+    "Keeps the original picture in the drawing beside the shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält das Originalbild neben den Formen in der Zeichnung"
           }
         }
       }
@@ -4704,12 +6006,52 @@
         }
       }
     },
+    "Lays a repeating tile along the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt eine wiederholte Kachel entlang der Linie"
+          }
+        }
+      }
+    },
+    "Lays out guide lines over the page as margins, columns and rows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt Hilfslinien als Ränder, Spalten und Zeilen über die Seite"
+          }
+        }
+      }
+    },
     "Leave out white" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weiß weglassen"
+          }
+        }
+      }
+    },
+    "Leaves out tiny spots smaller than the chosen size in pixels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt winzige Flecken unter der gewählten Grösse in Pixeln weg"
+          }
+        }
+      }
+    },
+    "Leaves the inside empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die Fläche leer"
           }
         }
       }
@@ -4734,6 +6076,46 @@
         }
       }
     },
+    "Less common actions for paths, text, effects and colors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Aktionen für Pfade, Text, Effekte und Farben"
+          }
+        }
+      }
+    },
+    "Lets neighboring shapes share their edges without gaps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt angrenzende Formen ohne Lücke aneinanderstossen"
+          }
+        }
+      }
+    },
+    "Lets the effects also distort the outline of the stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die Effekte auch die Konturlinie verzerren"
+          }
+        }
+      }
+    },
+    "Lets the layer be edited again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die Ebene wieder bearbeitbar"
+          }
+        }
+      }
+    },
     "LibrePath on GitHub" : {
       "localizations" : {
         "de" : {
@@ -4750,6 +6132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hell"
+          }
+        }
+      }
+    },
+    "Light, dark, or whatever your Mac is using" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell, dunkel oder wie am Mac eingestellt"
           }
         }
       }
@@ -4980,6 +6372,126 @@
         }
       }
     },
+    "Makes a copy of the pattern that can be changed on its own" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt eine Kopie des Musters, die sich separat ändern lässt"
+          }
+        }
+      }
+    },
+    "Makes a copy of the selection exactly on top of the original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt eine Kopie genau über dem Original"
+          }
+        }
+      }
+    },
+    "Makes a copy of the selection, offset from the original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt eine versetzte Kopie der Auswahl"
+          }
+        }
+      }
+    },
+    "Makes a stroke wider or narrower at any place along it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht eine Kontur an beliebiger Stelle breiter oder schmaler"
+          }
+        }
+      }
+    },
+    "Makes objects and points snap to other points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt Objekte und Punkte an anderen Punkten einrasten"
+          }
+        }
+      }
+    },
+    "Makes objects and points snap to the grid lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt Objekte und Punkte an den Rasterlinien einrasten"
+          }
+        }
+      }
+    },
+    "Makes objects snap to the edges of other objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt Objekte an den Kanten anderer Objekte einrasten"
+          }
+        }
+      }
+    },
+    "Makes the line thinner the faster the pointer moves" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die Linie dünner, je schneller sich der Zeiger bewegt"
+          }
+        }
+      }
+    },
+    "Makes the line wider where the stylus presses harder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die Linie breiter, wo der Stift stärker drückt"
+          }
+        }
+      }
+    },
+    "Makes the selection's colours lighter or darker" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben der Auswahl heller oder dunkler machen"
+          }
+        }
+      }
+    },
+    "Makes the selection's colours more vivid or greyer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben der Auswahl kräftiger oder grauer machen"
+          }
+        }
+      }
+    },
+    "Makes the tiles differ in size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die Kacheln unterschiedlich gross werden"
+          }
+        }
+      }
+    },
     "Many anchors; editing may be slow" : {
       "localizations" : {
         "de" : {
@@ -5000,12 +6512,42 @@
         }
       }
     },
+    "Menu on right click over the canvas, with the most common actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü per Rechtsklick auf dem Zeichenbereich mit den häufigsten Aktionen"
+          }
+        }
+      }
+    },
     "Merge Points" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Punkte zusammenführen"
+          }
+        }
+      }
+    },
+    "Merges overlapping shapes into a single shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vereint überlappende Formen zu einer einzigen Form"
+          }
+        }
+      }
+    },
+    "Merges the picked points into a single point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führt die gewählten Punkte zu einem einzigen Punkt zusammen"
           }
         }
       }
@@ -5036,6 +6578,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gespiegelt"
+          }
+        }
+      }
+    },
+    "Mirrors the selection from left to right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelt die Auswahl von links nach rechts"
+          }
+        }
+      }
+    },
+    "Mirrors the selection from top to bottom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelt die Auswahl von oben nach unten"
           }
         }
       }
@@ -5076,6 +6638,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkzeugleiste auf die andere Seite verschieben"
+          }
+        }
+      }
+    },
+    "Moves the selected objects onto this layer and keeps their order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebt die gewählten Objekte auf diese Ebene und behält ihre Reihenfolge"
+          }
+        }
+      }
+    },
+    "Moves the selection down one step in the stacking order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schiebt die Auswahl eine Stufe nach hinten"
+          }
+        }
+      }
+    },
+    "Moves the selection to the bottom of the stacking order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schiebt die Auswahl ganz nach hinten"
+          }
+        }
+      }
+    },
+    "Moves the selection to the top of the stacking order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringt die Auswahl ganz nach vorne"
+          }
+        }
+      }
+    },
+    "Moves the selection up one step in the stacking order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringt die Auswahl eine Stufe nach vorne"
+          }
+        }
+      }
+    },
+    "Moves the tiles off their places at random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebt die Kacheln zufällig von ihrem Platz"
           }
         }
       }
@@ -5422,6 +7044,16 @@
         }
       }
     },
+    "Offsets every other row by half a step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versetzt jede zweite Zeile um einen halben Schritt"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -5440,6 +7072,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "On: export the page size. Off: fit to the exported content" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein: Seitengrösse exportieren. Aus: Auf den Inhalt zuschneiden"
           }
         }
       }
@@ -5524,6 +7166,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnen …"
+          }
+        }
+      }
+    },
+    "Opens a bundled example drawing to explore" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beispielzeichnung zum Ausprobieren öffnen"
+          }
+        }
+      }
+    },
+    "Opens a group so that its parts can be selected and edited" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet eine Gruppe, damit ihre Teile einzeln bearbeitet werden können"
+          }
+        }
+      }
+    },
+    "Opens a sheet to shift the color balance of the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet ein Fenster, um die Farbbalance der Auswahl anzupassen"
+          }
+        }
+      }
+    },
+    "Opens a sheet to shift the hue and saturation of the colors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet ein Fenster, um Farbton und Sättigung der Farben zu verschieben"
+          }
+        }
+      }
+    },
+    "Opens an existing drawing from disk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestehende Zeichnung von der Festplatte öffnen"
+          }
+        }
+      }
+    },
+    "Opens the selected text for editing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den gewählten Text zum Bearbeiten"
+          }
+        }
+      }
+    },
+    "Opens the tile on its own to change its artwork" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Kachel allein, um ihre Vorlage zu ändern"
           }
         }
       }
@@ -5884,6 +7596,16 @@
         }
       }
     },
+    "Pastes the clipboard contents onto the active layer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt den Inhalt der Zwischenablage auf der aktiven Ebene ein"
+          }
+        }
+      }
+    },
     "Path" : {
       "localizations" : {
         "de" : {
@@ -6024,6 +7746,46 @@
         }
       }
     },
+    "Picks a color by its hue and saturation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt eine Farbe nach Farbton und Sättigung"
+          }
+        }
+      }
+    },
+    "Picks a new random arrangement of the tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt eine neue zufällige Anordnung der Kacheln"
+          }
+        }
+      }
+    },
+    "Picks a standard page size such as A4 or Letter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Standardgrösse wie A4 oder Letter wählen"
+          }
+        }
+      }
+    },
+    "Picks single anchors and handles to edit the shape of a path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt einzelne Ankerpunkte und Griffe aus, um die Form eines Pfads zu bearbeiten"
+          }
+        }
+      }
+    },
     "Place Text on Path" : {
       "localizations" : {
         "de" : {
@@ -6078,6 +7840,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沿路径排列文本"
+          }
+        }
+      }
+    },
+    "Places a picture or drawing into the current one" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild oder Zeichnung in die aktuelle Zeichnung einfügen"
           }
         }
       }
@@ -6224,6 +7996,16 @@
         }
       }
     },
+    "Previous color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorherige Farbe"
+          }
+        }
+      }
+    },
     "Print…" : {
       "localizations" : {
         "de" : {
@@ -6278,6 +8060,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打印…"
+          }
+        }
+      }
+    },
+    "Prints the current drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Zeichnung drucken"
+          }
+        }
+      }
+    },
+    "Prints what would be exported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drucken, was exportiert würde"
           }
         }
       }
@@ -6406,6 +8208,26 @@
         }
       }
     },
+    "Reduces the number of points on a path and keeps its shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verringert die Anzahl Punkte eines Pfads und behält seine Form"
+          }
+        }
+      }
+    },
+    "Reflects the drawing across a line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelt die Zeichnung an einer Achse"
+          }
+        }
+      }
+    },
     "Release Compound Path" : {
       "localizations" : {
         "de" : {
@@ -6466,6 +8288,96 @@
         }
       }
     },
+    "Removes all effects from the selected objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt alle Effekte von den gewählten Objekten"
+          }
+        }
+      }
+    },
+    "Removes every guide line from the page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt alle Hilfslinien von der Seite"
+          }
+        }
+      }
+    },
+    "Removes the color from the selection, leaving grays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmt der Auswahl die Farbe und lässt Graustufen übrig"
+          }
+        }
+      }
+    },
+    "Removes the copies of a mirror or repeat and keeps the originals" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die Kopien einer Spiegelung oder Wiederholung und behält die Originale"
+          }
+        }
+      }
+    },
+    "Removes the guides already on the page before applying the layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die bestehenden Hilfslinien, bevor das Layout angewendet wird"
+          }
+        }
+      }
+    },
+    "Removes the mask and keeps the masked objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hebt die Maske auf und behält die Objekte"
+          }
+        }
+      }
+    },
+    "Removes the mirror line, so new drawing is no longer mirrored" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die Spiegelachse, damit neue Zeichnungen nicht mehr gespiegelt werden"
+          }
+        }
+      }
+    },
+    "Removes the random variation from the tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die zufällige Variation der Kacheln"
+          }
+        }
+      }
+    },
+    "Removes the selected color stop from the gradient" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt den gewählten Farbstopp aus dem Verlauf"
+          }
+        }
+      }
+    },
     "Rename" : {
       "localizations" : {
         "de" : {
@@ -6506,12 +8418,72 @@
         }
       }
     },
+    "Repeats the clicked object in a grid or in a circle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholt das angeklickte Objekt in einem Raster oder im Kreis"
+          }
+        }
+      }
+    },
+    "Repeats the drawing around a center point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholt die Zeichnung um einen Mittelpunkt"
+          }
+        }
+      }
+    },
+    "Repeats the drawing as mirror images around a line or a center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelt die Zeichnung an einer Achse oder einem Zentrum"
+          }
+        }
+      }
+    },
+    "Repeats the object around a circle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholt das Objekt im Kreis"
+          }
+        }
+      }
+    },
+    "Repeats the object in rows and columns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholt das Objekt in Zeilen und Spalten"
+          }
+        }
+      }
+    },
     "Replace Guides" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hilfslinien ersetzen"
+          }
+        }
+      }
+    },
+    "Replaces every color in the selection with its opposite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzt jede Farbe der Auswahl durch ihr Gegenteil"
           }
         }
       }
@@ -6532,6 +8504,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Texttransformation zurücksetzen"
+          }
+        }
+      }
+    },
+    "Resets the text's transform to its original size and angle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt die Transformation des Textes auf Grösse und Winkel zurück"
+          }
+        }
+      }
+    },
+    "Resizes the drawing along with the page when its size changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnung beim Ändern der Seite mit skalieren"
           }
         }
       }
@@ -6663,6 +8655,36 @@
         }
       }
     },
+    "Reverses the direction of a path, swapping its start and end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehrt die Richtung eines Pfads um, also Anfang und Ende"
+          }
+        }
+      }
+    },
+    "Reverses the last change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die letzte Änderung rückgängig"
+          }
+        }
+      }
+    },
+    "Reverses the width profile along the stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehrt das Breitenprofil entlang der Kontur um"
+          }
+        }
+      }
+    },
     "Ridges" : {
       "localizations" : {
         "de" : {
@@ -6729,6 +8751,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ecken abrunden"
+          }
+        }
+      }
+    },
+    "Rounds off the ends beyond the last point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rundet die Enden über den letzten Punkt hinaus ab"
+          }
+        }
+      }
+    },
+    "Rounds the corners of new rectangles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rundet die Ecken neuer Rechtecke ab"
+          }
+        }
+      }
+    },
+    "Rounds the corners off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rundet die Ecken ab"
+          }
+        }
+      }
+    },
+    "Rounds the zigzag peaks into waves" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rundet die Zacken zu Wellen ab"
           }
         }
       }
@@ -6891,6 +8953,46 @@
         }
       }
     },
+    "Saves the current color as a swatch to reuse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert die aktuelle Farbe als Farbfeld zur Wiederverwendung"
+          }
+        }
+      }
+    },
+    "Saves the current gradient to reuse on other objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert den aktuellen Verlauf, um ihn bei anderen Objekten zu verwenden"
+          }
+        }
+      }
+    },
+    "Saves the drawing as a file in another format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert die Zeichnung als Datei in einem anderen Format"
+          }
+        }
+      }
+    },
+    "Saves the export to a file on your Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export als Datei auf dem Mac sichern"
+          }
+        }
+      }
+    },
     "Scale" : {
       "localizations" : {
         "de" : {
@@ -6907,6 +9009,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inhalt skalieren"
+          }
+        }
+      }
+    },
+    "Scales the selection by dragging its handles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skaliert die Auswahl über ihre Griffe"
           }
         }
       }
@@ -7186,6 +9298,86 @@
         }
       }
     },
+    "Selection commands in the navigation bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahlbefehle in der Navigationsleiste"
+          }
+        }
+      }
+    },
+    "Selects all objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt alle Objekte aus"
+          }
+        }
+      }
+    },
+    "Selects all objects on the active layer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt alle Objekte auf der aktiven Ebene aus"
+          }
+        }
+      }
+    },
+    "Selects every point of the selected paths" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt alle Punkte der gewählten Pfade aus"
+          }
+        }
+      }
+    },
+    "Selects objects by clicking them or dragging a rectangle over them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt Objekte per Klick oder mit einem gezogenen Rechteck aus"
+          }
+        }
+      }
+    },
+    "Selects objects inside a freehand loop drawn around them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt Objekte in einer frei gezeichneten Schlaufe aus"
+          }
+        }
+      }
+    },
+    "Selects the objects that a dragged line crosses" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt die Objekte aus, die eine gezogene Linie berührt"
+          }
+        }
+      }
+    },
+    "Selects, simplifies, subdivides and reverses the picked points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt die gewählten Punkte aus, vereinfacht, unterteilt und kehrt sie um"
+          }
+        }
+      }
+    },
     "Send Backward" : {
       "localizations" : {
         "de" : {
@@ -7302,6 +9494,656 @@
         }
       }
     },
+    "Separate Parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Einzelteile trennen"
+          }
+        }
+      }
+    },
+    "Sets ends, corners, dashes and arrowheads" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt Enden, Ecken, Strichelung und Pfeilspitzen fest"
+          }
+        }
+      }
+    },
+    "Sets how closely the shapes follow the details of the image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie genau die Formen den Details des Bildes folgen"
+          }
+        }
+      }
+    },
+    "Sets how deep the valleys between a star's points reach" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie tief die Täler zwischen den Zacken reichen"
+          }
+        }
+      }
+    },
+    "Sets how far a freehand line is smoothed out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark eine Freihandlinie geglättet wird"
+          }
+        }
+      }
+    },
+    "Sets how far apart the grid lines are" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abstand zwischen den Rasterlinien festlegen"
+          }
+        }
+      }
+    },
+    "Sets how far points move sideways at random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit sich Punkte zufällig seitlich verschieben"
+          }
+        }
+      }
+    },
+    "Sets how far points move up or down at random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit sich Punkte zufällig auf- oder abwärts verschieben"
+          }
+        }
+      }
+    },
+    "Sets how far the edge zigzags in and out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit die Kante zackig hin und her geht"
+          }
+        }
+      }
+    },
+    "Sets how far the edges are displaced at random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit die Kanten zufällig verschoben werden"
+          }
+        }
+      }
+    },
+    "Sets how far the guides sit from the page edges" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit die Hilfslinien vom Seitenrand entfernt sind"
+          }
+        }
+      }
+    },
+    "Sets how far the object is pulled in or pushed out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark das Objekt eingezogen oder aufgebläht wird"
+          }
+        }
+      }
+    },
+    "Sets how far the object is twisted around its center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit das Objekt um seine Mitte verdreht wird"
+          }
+        }
+      }
+    },
+    "Sets how far the outline moves out, or in when negative" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit die Kontur nach aussen wandert, bei negativen Werten nach innen"
+          }
+        }
+      }
+    },
+    "Sets how far the points are reduced; the count shows the result" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark die Punkte reduziert werden; die Zahl zeigt das Ergebnis"
+          }
+        }
+      }
+    },
+    "Sets how far the shadow is moved from the object" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit der Schatten vom Objekt versetzt ist"
+          }
+        }
+      }
+    },
+    "Sets how far the tiles are shifted along the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weit die Kacheln entlang der Linie verschoben sind"
+          }
+        }
+      }
+    },
+    "Sets how large each tile is drawn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie gross jede Kachel gezeichnet wird"
+          }
+        }
+      }
+    },
+    "Sets how large the drawing appears on screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie gross die Zeichnung auf dem Bildschirm erscheint"
+          }
+        }
+      }
+    },
+    "Sets how many colors the traced shapes use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Farben die nachgezeichneten Formen verwenden"
+          }
+        }
+      }
+    },
+    "Sets how many columns of guides the page gets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Spalten von Hilfslinien die Seite erhält"
+          }
+        }
+      }
+    },
+    "Sets how many columns the mesh has" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Spalten das Gitternetz hat"
+          }
+        }
+      }
+    },
+    "Sets how many copies sit one above the other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Kopien übereinander stehen"
+          }
+        }
+      }
+    },
+    "Sets how many copies sit side by side" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Kopien nebeneinander stehen"
+          }
+        }
+      }
+    },
+    "Sets how many copies the mirror or repeat makes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Kopien die Spiegelung oder Wiederholung erzeugt"
+          }
+        }
+      }
+    },
+    "Sets how many irregular points the edges get" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele unregelmässige Punkte die Kanten erhalten"
+          }
+        }
+      }
+    },
+    "Sets how many peaks the zigzag has along each edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Spitzen die Zickzacklinie entlang jeder Kante hat"
+          }
+        }
+      }
+    },
+    "Sets how many rows of guides the page gets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Zeilen von Hilfslinien die Seite erhält"
+          }
+        }
+      }
+    },
+    "Sets how many rows the mesh has" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie viele Zeilen das Gitternetz hat"
+          }
+        }
+      }
+    },
+    "Sets how much the corners of the path are rounded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark die Ecken des Pfads abgerundet werden"
+          }
+        }
+      }
+    },
+    "Sets how much the spiral shrinks with each quarter turn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark die Spirale mit jeder Viertelumdrehung schrumpft"
+          }
+        }
+      }
+    },
+    "Sets how see-through the object is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie durchsichtig das Objekt ist"
+          }
+        }
+      }
+    },
+    "Sets how see-through the whole layer is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie durchsichtig die ganze Ebene ist"
+          }
+        }
+      }
+    },
+    "Sets how smooth the outlines of the traced shapes are" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie glatt die Konturen der nachgezeichneten Formen sind"
+          }
+        }
+      }
+    },
+    "Sets how soft the edge of the shadow is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie weich die Kante des Schattens ist"
+          }
+        }
+      }
+    },
+    "Sets how strongly the object is bent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie stark das Objekt gebogen wird"
+          }
+        }
+      }
+    },
+    "Sets how tall the page is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhe der Seite festlegen"
+          }
+        }
+      }
+    },
+    "Sets how the colors of the layer mix with the layers beneath" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie sich die Farben der Ebene mit den darunterliegenden mischen"
+          }
+        }
+      }
+    },
+    "Sets how the object's colors mix with what lies beneath" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie sich die Farben des Objekts mit dem Darunterliegenden mischen"
+          }
+        }
+      }
+    },
+    "Sets how the tiles are arranged: grid, brick, hex or mirrored" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Anordnung der Kacheln fest: Raster, Versatz, Sechseck oder gespiegelt"
+          }
+        }
+      }
+    },
+    "Sets how thin the line gets at its thinnest point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie dünn die Linie an ihrer dünnsten Stelle wird"
+          }
+        }
+      }
+    },
+    "Sets how transparent the chosen color is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie transparent die gewählte Farbe ist"
+          }
+        }
+      }
+    },
+    "Sets how wide the page is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breite der Seite festlegen"
+          }
+        }
+      }
+    },
+    "Sets how wide the stroke is at points along its length" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie breit die Kontur an einzelnen Stellen ist"
+          }
+        }
+      }
+    },
+    "Sets how widely neighboring tiles vary together" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wie grossflächig sich benachbarte Kacheln gemeinsam ändern"
+          }
+        }
+      }
+    },
+    "Sets the color of the shadow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Farbe des Schattens fest"
+          }
+        }
+      }
+    },
+    "Sets the direction in which the shadow falls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Richtung fest, in die der Schatten fällt"
+          }
+        }
+      }
+    },
+    "Sets the gap between neighboring tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt den Abstand zwischen benachbarten Kacheln fest"
+          }
+        }
+      }
+    },
+    "Sets the gap between the tiles along the line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt den Abstand der Kacheln entlang der Linie fest"
+          }
+        }
+      }
+    },
+    "Sets the height of the selection's frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Höhe des Rahmens der Auswahl fest"
+          }
+        }
+      }
+    },
+    "Sets the horizontal position of the selection's frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die horizontale Position des Rahmens der Auswahl fest"
+          }
+        }
+      }
+    },
+    "Sets the length of each dash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Länge jedes Strichs fest"
+          }
+        }
+      }
+    },
+    "Sets the number of points of a new star" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Anzahl Zacken eines neuen Sterns fest"
+          }
+        }
+      }
+    },
+    "Sets the number of sides of a new polygon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Anzahl Seiten eines neuen Vielecks fest"
+          }
+        }
+      }
+    },
+    "Sets the page to portrait or landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite im Hoch- oder Querformat ausrichten"
+          }
+        }
+      }
+    },
+    "Sets the pixel size multiplier for raster images" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixelgrösse von Rastergrafiken als Faktor festlegen"
+          }
+        }
+      }
+    },
+    "Sets the selected text along the path you pick next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet den gewählten Text am danach gewählten Pfad aus"
+          }
+        }
+      }
+    },
+    "Sets the size of the text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Schriftgrösse des Textes fest"
+          }
+        }
+      }
+    },
+    "Sets the size, units, grid and snapping of this drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt Grösse, Einheiten, Raster und Einrasten dieser Zeichnung fest"
+          }
+        }
+      }
+    },
+    "Sets the space between neighboring columns and rows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt den Abstand zwischen benachbarten Spalten und Zeilen fest"
+          }
+        }
+      }
+    },
+    "Sets the space between the dashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt den Abstand zwischen den Strichen fest"
+          }
+        }
+      }
+    },
+    "Sets the thickness of the stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Dicke der Kontur fest"
+          }
+        }
+      }
+    },
+    "Sets the vertical position of the selection's frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die vertikale Position des Rahmens der Auswahl fest"
+          }
+        }
+      }
+    },
+    "Sets the width of the eraser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Breite des Radierers fest"
+          }
+        }
+      }
+    },
+    "Sets the width of the selection's frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Breite des Rahmens der Auswahl fest"
+          }
+        }
+      }
+    },
     "Shadow" : {
       "localizations" : {
         "ar" : {
@@ -7386,6 +10228,16 @@
         }
       }
     },
+    "Shares the export through the system share menu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export über das Teilen-Menü des Systems weitergeben"
+          }
+        }
+      }
+    },
     "Shell Lower" : {
       "localizations" : {
         "de" : {
@@ -7402,6 +10254,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muschel oben"
+          }
+        }
+      }
+    },
+    "Shifts the colour hue of the selection around the wheel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbton der Auswahl auf dem Farbkreis verschieben"
           }
         }
       }
@@ -7487,7 +10349,28 @@
         }
       }
     },
+    "Show or hide effect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekt ein- oder ausblenden"
+          }
+        }
+      }
+    },
+    "Show or hide layer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene ein- oder ausblenden"
+          }
+        }
+      }
+    },
     "Show or hide the inspector" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7498,11 +10381,32 @@
       }
     },
     "Show or hide the layers" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ebenen ein- oder ausblenden"
+          }
+        }
+      }
+    },
+    "Show points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte anzeigen"
+          }
+        }
+      }
+    },
+    "Show Points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte anzeigen"
           }
         }
       }
@@ -7533,6 +10437,206 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld von %2$lld Kacheln sichtbar"
+          }
+        }
+      }
+    },
+    "Shows a grid over the page to help line things up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster über die Seite legen, um Objekte auszurichten"
+          }
+        }
+      }
+    },
+    "Shows a small bar of quick actions beside the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleine Leiste mit Schnellaktionen neben der Auswahl zeigen"
+          }
+        }
+      }
+    },
+    "Shows alignment lines while you drag objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausrichtungslinien beim Verschieben von Objekten zeigen"
+          }
+        }
+      }
+    },
+    "Shows and changes the properties of the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Eigenschaften der Auswahl und ändert sie"
+          }
+        }
+      }
+    },
+    "Shows and edits only the active layer, leaving out the others" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt und bearbeitet nur die aktive Ebene; die übrigen bleiben aussen vor"
+          }
+        }
+      }
+    },
+    "Shows guides while you move objects, to line them up with others" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt beim Verschieben Hilfslinien, um Objekte an anderen auszurichten"
+          }
+        }
+      }
+    },
+    "Shows objects only as outlines, without fills" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt Objekte nur als Konturen, ohne Füllungen"
+          }
+        }
+      }
+    },
+    "Shows only outlines, without fills or effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Umrisse zeigen, ohne Füllungen oder Effekte"
+          }
+        }
+      }
+    },
+    "Shows or hides the grid, rulers, guides and snapping" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet Raster, Lineale, Hilfslinien und Einrasten ein oder aus"
+          }
+        }
+      }
+    },
+    "Shows or hides the guide lines you have placed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt oder verbirgt die Hilfslinien, die Sie gesetzt haben"
+          }
+        }
+      }
+    },
+    "Shows or hides the guides you have placed on the rulers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Hilfslinien von den Linealen ein- oder ausblenden"
+          }
+        }
+      }
+    },
+    "Shows rulers along the edges of the canvas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt Lineale am Rand des Zeichenbereichs"
+          }
+        }
+      }
+    },
+    "Shows rulers along the top and left edges of the canvas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineale am oberen und linken Rand der Fläche zeigen"
+          }
+        }
+      }
+    },
+    "Shows the anchor points of the traced outlines as a preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Ankerpunkte der nachgezeichneten Konturen als Vorschau"
+          }
+        }
+      }
+    },
+    "Shows the drawing at its actual size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Zeichnung in ihrer tatsächlichen Grösse"
+          }
+        }
+      }
+    },
+    "Shows the grid behind the drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt das Raster hinter der Zeichnung"
+          }
+        }
+      }
+    },
+    "Shows the layers with their order, visibility and locking" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Ebenen mit Reihenfolge, Sichtbarkeit und Sperre"
+          }
+        }
+      }
+    },
+    "Shows the original picture for as long as the button is held" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt das Originalbild, solange die Taste gehalten wird"
+          }
+        }
+      }
+    },
+    "Shows the welcome window whenever LibrePath opens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Start von LibrePath das Willkommensfenster zeigen"
+          }
+        }
+      }
+    },
+    "Shrinks the view of the canvas to show more of the drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkleinert die Ansicht, damit mehr von der Zeichnung sichtbar ist"
           }
         }
       }
@@ -7583,6 +10687,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skizze"
+          }
+        }
+      }
+    },
+    "Skips white areas, so that only the colored shapes remain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringt weisse Flächen, sodass nur die farbigen Formen bleiben"
+          }
+        }
+      }
+    },
+    "Slices the shapes below with the front path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneidet die Formen darunter mit dem vordersten Pfad in Stücke"
           }
         }
       }
@@ -7947,6 +11071,36 @@
         }
       }
     },
+    "Spaces the color stops of the gradient evenly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verteilt die Farbstopps des Verlaufs gleichmässig"
+          }
+        }
+      }
+    },
+    "Spaces the selected objects evenly from left to right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verteilt die gewählten Objekte gleichmässig von links nach rechts"
+          }
+        }
+      }
+    },
+    "Spaces the selected objects evenly from top to bottom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verteilt die gewählten Objekte gleichmässig von oben nach unten"
+          }
+        }
+      }
+    },
     "Spacing" : {
       "localizations" : {
         "de" : {
@@ -7973,6 +11127,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An Punkt teilen"
+          }
+        }
+      }
+    },
+    "Splits a compound path back into separate shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löst einen Verbundpfad wieder in einzelne Formen auf"
+          }
+        }
+      }
+    },
+    "Splits a group back into its separate objects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löst eine Gruppe wieder in ihre einzelnen Objekte auf"
+          }
+        }
+      }
+    },
+    "Splits a path into separate parts at the picked points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilt einen Pfad an den gewählten Punkten in einzelne Teile"
+          }
+        }
+      }
+    },
+    "Splits groups and compound paths into their loose pieces" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerlegt Gruppen und Verbundpfade in ihre losen Teile"
           }
         }
       }
@@ -8008,6 +11202,16 @@
         }
       }
     },
+    "Stacking order, alignment and distribution of the selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stapelreihenfolge, Ausrichtung und Verteilung der Auswahl"
+          }
+        }
+      }
+    },
     "Stagger rows" : {
       "localizations" : {
         "de" : {
@@ -8038,12 +11242,42 @@
         }
       }
     },
+    "Starts an empty drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Zeichnung beginnen"
+          }
+        }
+      }
+    },
+    "Steps out of this group to the one around it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlässt diese Gruppe und geht eine Ebene zurück"
+          }
+        }
+      }
+    },
     "Stop mirroring" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spiegelung beenden"
+          }
+        }
+      }
+    },
+    "Stops the tiles at corners so that they fit between them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hält die Kacheln an Ecken an, damit sie dazwischen passen"
           }
         }
       }
@@ -8146,6 +11380,16 @@
         }
       }
     },
+    "Subdivides, simplifies, joins and reverses the selected paths" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterteilt, vereinfacht, verbindet und kehrt die gewählten Pfade um"
+          }
+        }
+      }
+    },
     "Subtract Front" : {
       "localizations" : {
         "de" : {
@@ -8214,6 +11458,36 @@
         }
       }
     },
+    "Swaps the page width and height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenbreite und -höhe vertauschen"
+          }
+        }
+      }
+    },
+    "Swaps the start and end colors of the gradient" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauscht Anfangs- und Endfarbe des Verlaufs"
+          }
+        }
+      }
+    },
+    "Swatch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbfeld"
+          }
+        }
+      }
+    },
     "Swatch %@" : {
       "localizations" : {
         "de" : {
@@ -8224,12 +11498,32 @@
         }
       }
     },
+    "Switches the bend between horizontal and vertical" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselt die Biegung zwischen horizontal und vertikal"
+          }
+        }
+      }
+    },
     "System" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
+          }
+        }
+      }
+    },
+    "Takes the areas you drag over out of the drawing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die Flächen, über die Sie ziehen, aus der Zeichnung"
           }
         }
       }
@@ -8460,12 +11754,133 @@
         }
       }
     },
+    "Turns a picture into editable shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt ein Bild in bearbeitbare Formen um"
+          }
+        }
+      }
+    },
+    "Turns each tile by a random amount" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreht jede Kachel um einen zufälligen Betrag"
+          }
+        }
+      }
+    },
+    "Turns each tile to follow the direction of the path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreht jede Kachel in die Richtung des Pfads"
+          }
+        }
+      }
+    },
+    "Turns mirrors, repeats and pattern fills into ordinary editable shapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt Spiegelungen, Wiederholungen und Musterfüllungen in normale Formen um"
+          }
+        }
+      }
+    },
     "Turns the effects into ordinary outlines" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macht aus den Effekten gewöhnliche Umrisse"
+          }
+        }
+      }
+    },
+    "Turns the pattern around its origin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreht das Muster um seinen Ursprung"
+          }
+        }
+      }
+    },
+    "Turns the picked points into sharp corner points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die gewählten Punkte zu scharfen Eckpunkten"
+          }
+        }
+      }
+    },
+    "Turns the picked points into smooth curve points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die gewählten Punkte zu glatten Kurvenpunkten"
+          }
+        }
+      }
+    },
+    "Turns the selection around its pivot point; hold Shift to snap to 45°" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreht die Auswahl um ihren Drehpunkt; mit Shift in 45°-Schritten"
+          }
+        }
+      }
+    },
+    "Turns the selection into a tile for pattern fills" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht aus der Auswahl eine Kachel für Musterfüllungen"
+          }
+        }
+      }
+    },
+    "Turns the stroke of a shape into a filled shape you can edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt die Kontur einer Form in eine bearbeitbare, gefüllte Form um"
+          }
+        }
+      }
+    },
+    "Turns the warped object into a mesh you can pull by hand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt das verformte Objekt in ein Gitternetz um, das Sie von Hand ziehen"
+          }
+        }
+      }
+    },
+    "Turns this effect on or off without removing it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet diesen Effekt ein oder aus, ohne ihn zu entfernen"
           }
         }
       }
@@ -8506,6 +11921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ"
+          }
+        }
+      }
+    },
+    "Type a color as a hex code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe als Hex-Code eingeben"
           }
         }
       }
@@ -8714,6 +12139,36 @@
         }
       }
     },
+    "Updates all copies when the original changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiert alle Kopien, wenn sich das Original ändert"
+          }
+        }
+      }
+    },
+    "Uses the topmost object as a mask for the objects beneath it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet das oberste Objekt als Maske für die Objekte darunter"
+          }
+        }
+      }
+    },
+    "Varies the position, size and turn of the tiles at random" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verändert Lage, Grösse und Drehung der Kacheln zufällig"
+          }
+        }
+      }
+    },
     "Vertical" : {
       "localizations" : {
         "de" : {
@@ -8805,6 +12260,16 @@
         }
       }
     },
+    "Welcome window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommensfenster"
+          }
+        }
+      }
+    },
     "Width" : {
       "localizations" : {
         "de" : {
@@ -8879,6 +12344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breite folgt dem Tempo"
+          }
+        }
+      }
+    },
+    "Width Profile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breitenprofil"
           }
         }
       }
@@ -8963,12 +12438,12 @@
         }
       }
     },
-    "“%@” could not be imported." : {
+    "Zooms so that the whole page fits in the window" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ konnte nicht importiert werden."
+            "value" : "Zoomt, bis die ganze Seite im Fenster Platz hat"
           }
         }
       }

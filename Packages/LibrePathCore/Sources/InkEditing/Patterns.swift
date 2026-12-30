@@ -366,50 +366,6 @@ extension Editor {
         }
     }
 
-    // MARK: Expanding
-
-    /// The most tiles one shape is written out as.
-    private static var maximumExpandedTiles: Int { 2000 }
-
-    /// A path with its patterned fill and brush written out, or nothing when it has neither.
-    func expandedPatterns(_ element: Element) -> Element? {
-        let filled = expandedPattern(element)
-        let base = filled ?? element
-        guard let tiles = geometry.brushed(base) else { return filled }
-        return ElementGeometry.replacingStroke(of: base, with: tiles.elements)
-    }
-
-    /// A patterned path as a mask over real copies of its tile, or nothing for
-    /// other objects and patterns too fine to write out.
-    func expandedPattern(_ element: Element) -> Element? {
-        switch element.content {
-        case .path, .compoundPath: break
-        default: return nil
-        }
-        guard var style = element.style, case .pattern(let fill) = style.fill, style.masked == nil,
-              let tile = drawing.patterns[fill.pattern] ?? PatternTile.preset(fill.pattern),
-              let placement = keyTile(of: element)?.placement, let inverse = placement.inverted(),
-              let bounds = geometry.bounds(of: element) else { return nil }
-        let area = inverse.apply(bounds)
-        let range = fill.cells(covering: area, size: tile.size)
-        guard range.columns.count <= Self.maximumExpandedTiles, range.rows.count <= Self.maximumExpandedTiles,
-              range.columns.count * range.rows.count <= Self.maximumExpandedTiles else { return nil }
-        var copies: [Element] = []
-        for row in range.rows {
-            for column in range.columns {
-                let cell = fill.cell(column: column, row: row, size: tile.size).concatenating(placement)
-                guard cell.apply(Rect(origin: .zero, size: tile.size)).intersects(bounds) else { continue }
-                copies += tile.elements.map { $0.transformed(cell) }
-            }
-        }
-        style.fill = nil
-        style.fillTransform = nil
-        style.masked = copies
-        var result = element
-        result.style = style
-        return result
-    }
-
     // MARK: Editing the tile
 
     /// Opens the tile of the selected shape.

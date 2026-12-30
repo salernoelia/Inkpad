@@ -12,7 +12,7 @@ import Testing
         /// About whole objects, which the point pointer is not.
         let objectsOnly: Set<MenuAction> = [
             .cut, .copy, .duplicate, .duplicateInPlace, .transformAgain, .duplicateTransform,
-            .focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask, .expand, .releaseCopies,
+            .focus, .group, .ungroup, .separate, .compound, .releaseCompound, .mask, .releaseMask, .flatten, .releaseCopies,
             .forward, .front, .backward, .back, .textOnPath, .editText, .outlines, .resetText,
             .desaturate, .invert, .hueSaturation, .colorBalance,
         ]

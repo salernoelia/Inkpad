@@ -156,7 +156,7 @@ struct EffectOptions: View {
         if let kind = session.kind {
             controls(kind)
             if !session.stack.effects.isEmpty {
-                toggle("Distort stroke", "lineweight", isOn: session.stack.distortStroke) {
+                toggle("Distort stroke", "lineweight", .distortStroke, isOn: session.stack.distortStroke) {
                     model.editor.setDistortStroke(!session.stack.distortStroke)
                 }
             }
@@ -177,6 +177,7 @@ struct EffectOptions: View {
                 }), in: -1...1)
                     .frame(width: 120)
                     .accessibilityLabel("Bend")
+                    .tooltip(.warpBend)
                 Text(verbatim: "\(Int((warp.bend * 100).rounded()))%")
                     .font(.subheadline.weight(.semibold)).monospacedDigit()
                     .frame(width: 48, alignment: .trailing)
@@ -189,49 +190,52 @@ struct EffectOptions: View {
             }
             .buttonStyle(BarButtonStyle(.plain))
             .accessibilityValue(warp.axis == .horizontal ? Text("Horizontal") : Text("Vertical"))
+            .tooltip(.warpDirection)
             Button("Convert to Mesh", systemImage: "grid") { model.editor.convertToMesh() }
                 .buttonStyle(BarButtonStyle(.plain))
+                .tooltip(.convertToMesh)
         case .envelope(let mesh):
-            CountControl(title: "Columns", symbol: "arrow.left.and.right", label: "\(mesh.columns)", value: mesh.columns,
+            CountControl(title: "Columns", symbol: "arrow.left.and.right", tip: .meshColumns, label: "\(mesh.columns)", value: mesh.columns,
                          range: 1...Envelope.maximumSide) { model.editor.setMesh(columns: $0, rows: mesh.rows) }
-            CountControl(title: "Rows", symbol: "arrow.up.and.down", label: "\(mesh.rows)", value: mesh.rows,
+            CountControl(title: "Rows", symbol: "arrow.up.and.down", tip: .meshRows, label: "\(mesh.rows)", value: mesh.rows,
                          range: 1...Envelope.maximumSide) { model.editor.setMesh(columns: mesh.columns, rows: $0) }
         case .twirl(let angle):
-            chip("Angle", "angle", angle * 180 / .pi, -360...360, "°") { set(.twirl(angle: $0 * .pi / 180)) }
+            chip("Angle", "angle", .twirlAngle, angle * 180 / .pi, -360...360, "°") { set(.twirl(angle: $0 * .pi / 180)) }
         case .puckerBloat(let amount):
-            chip("Amount", "sparkle", amount * 100, -100...100, "%") { set(.puckerBloat(amount: $0 / 100)) }
+            chip("Amount", "sparkle", .puckerAmount, amount * 100, -100...100, "%") { set(.puckerBloat(amount: $0 / 100)) }
         case .roundCorners(let radius):
-            chip("Corner Radius", "app", radius, 0...reach) { set(.roundCorners(radius: $0)) }
+            chip("Corner Radius", "app", .roundRadius, radius, 0...reach) { set(.roundCorners(radius: $0)) }
         case .zigzag(let amplitude, let ridges, let smooth):
-            chip("Size", "arrow.up.and.down", amplitude, -reach...reach) {
+            chip("Size", "arrow.up.and.down", .zigzagSize, amplitude, -reach...reach) {
                 set(.zigzag(amplitude: $0, ridges: ridges, smooth: smooth))
             }
-            CountControl(title: "Ridges", label: "\(ridges)", value: ridges, range: 1...50) {
+            CountControl(title: "Ridges", tip: .zigzagRidges, label: "\(ridges)", value: ridges, range: 1...50) {
                 set(.zigzag(amplitude: amplitude, ridges: $0, smooth: smooth))
             }
-            toggle("Smooth", "point.topleft.down.to.point.bottomright.curvepath", isOn: smooth) {
+            toggle("Smooth", "point.topleft.down.to.point.bottomright.curvepath", .zigzagSmooth, isOn: smooth) {
                 set(.zigzag(amplitude: amplitude, ridges: ridges, smooth: !smooth))
             }
         case .roughen(let size, let detail, let smooth, let seed):
-            chip("Size", "arrow.up.and.down", size, 0...reach) {
+            chip("Size", "arrow.up.and.down", .roughenSize, size, 0...reach) {
                 set(.roughen(size: $0, detail: detail, smooth: smooth, seed: seed))
             }
-            chip("Detail", "waveform", detail, 1...60) {
+            chip("Detail", "waveform", .roughenDetail, detail, 1...60) {
                 set(.roughen(size: size, detail: $0.rounded(), smooth: smooth, seed: seed))
             }
             dice { set(.roughen(size: size, detail: detail, smooth: smooth, seed: seed &+ 1)) }
         case .tweak(let amount, let seed):
-            chip("Horizontal", "arrow.left.and.right", amount.x, 0...reach) {
+            chip("Horizontal", "arrow.left.and.right", .tweakHorizontal, amount.x, 0...reach) {
                 set(.tweak(amount: Vec2($0, amount.y), seed: seed))
             }
-            chip("Vertical", "arrow.up.and.down", amount.y, 0...reach) {
+            chip("Vertical", "arrow.up.and.down", .tweakVertical, amount.y, 0...reach) {
                 set(.tweak(amount: Vec2(amount.x, $0), seed: seed))
             }
             dice { set(.tweak(amount: amount, seed: seed &+ 1)) }
         case .offset(let distance, let join):
-            chip("Distance", "arrow.left.and.right", distance, -reach...reach) { set(.offset(distance: $0, join: join)) }
+            chip("Distance", "arrow.left.and.right", .offsetDistance, distance, -reach...reach) { set(.offset(distance: $0, join: join)) }
             SegmentedCapsule(selection: join, options: [
-                (.miter, "Miter", "square"), (.round, "Round", "app"), (.bevel, "Bevel", "octagon"),
+                (.miter, "Miter", "square", .joinMiter), (.round, "Round", "app", .joinRound),
+                (.bevel, "Bevel", "octagon", .joinBevel),
             ]) { set(.offset(distance: distance, join: $0)) }
         }
     }
@@ -252,7 +256,7 @@ struct EffectOptions: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(style.title))
                         .accessibilityAddTraits(chosen ? .isSelected : [])
-                        .help(Text(style.title))
+                        .tooltip(Tip(style.title, Tip.warpPreset.use))
                         // A mouse or a hovering Pencil tries it on.
                         .onHover { inside in
                             var trial = warp
@@ -290,6 +294,7 @@ struct EffectOptions: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Effect")
         .accessibilityValue(Text(kind.template.title))
+        .tooltip(.effectKind)
     }
 
     /// The largest length worth offering for the object at hand.
@@ -300,25 +305,27 @@ struct EffectOptions: View {
 
     private func set(_ kind: Effect.Kind) { model.editor.setEffect(kind) }
 
-    private func chip(_ title: LocalizedStringKey, _ symbol: String, _ value: Double, _ range: ClosedRange<Double>,
-                      _ unit: String = "", set: @escaping (Double) -> Void) -> some View {
-        ValueChip(model: model, title: title, symbol: symbol, value: value, range: range, unit: unit,
+    private func chip(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip, _ value: Double,
+                      _ range: ClosedRange<Double>, _ unit: String = "", set: @escaping (Double) -> Void) -> some View {
+        ValueChip(model: model, title: title, symbol: symbol, tip: tip, value: value, range: range, unit: unit,
                   interaction: nil, set: set)
     }
 
     private func dice(_ action: @escaping () -> Void) -> some View {
         Button("Shuffle", systemImage: "dice", action: action).buttonStyle(BarButtonStyle(.plain))
+            .tooltip(.effectShuffle)
     }
 
     private var separator: some View {
         Rectangle().fill(.separator).frame(width: 1, height: 22)
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ symbol: String, isOn: Bool,
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip, isOn: Bool,
                         action: @escaping () -> Void) -> some View {
         Button(title, systemImage: symbol, action: action)
             .buttonStyle(BarButtonStyle(isOn ? .on : .plain))
             .accessibilityAddTraits(isOn ? .isSelected : [])
+            .tooltip(tip)
     }
 }
 

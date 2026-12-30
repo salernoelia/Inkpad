@@ -77,6 +77,7 @@ struct ExportSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Export").font(.title3.weight(.semibold)).padding(.bottom, 4)
                     PageRow(title: "Content", selection: scope, pages: scopes) { scope = $0 }
+                        .tooltip(.exportContent)
                     if scope == .layer {
                         InspectorRow("Layer") {
                             menu(layers.first { $0.id == chosenLayer }?.name ?? "") {
@@ -85,6 +86,7 @@ struct ExportSheet: View {
                                 }
                             }
                         }
+                        .tooltip(.exportLayer)
                     }
                     InspectorRow("Format") {
                         menu(format.title) {
@@ -93,32 +95,36 @@ struct ExportSheet: View {
                             }
                         }
                     }
+                    .tooltip(.exportFormat)
                     if format.isRaster {
                         InspectorRow("Scale") {
                             ChoiceRow(choices: [1.0, 2.0, 3.0, 4.0], selection: scale, name: { "\(Int($0))×" },
                                       onPick: { scale = $0 }) { Text(verbatim: "\(Int($0))×").font(Panel.label) }
                                 .frame(width: Panel.choices)
                         }
+                        .tooltip(.exportScale)
                     }
                     if scope != .selection {
                         Toggle("Trim to Artboard", isOn: $trimToArtboard)
                             .font(Panel.label)
                             .panelSwitch()
                             .frame(minHeight: Panel.row)
+                            .tooltip(.exportTrim)
                     }
                 }
                 .frame(width: 250)
             }
             HStack(spacing: 8) {
                 ShareLink(item: item, preview: SharePreview(name)) { Image(systemName: "square.and.arrow.up") }
-                    .help("Share…")
+                    .tooltip(.exportShare)
                     .accessibilityLabel("Share…")
                 Button { model.printDrawing(drawing) } label: { Image(systemName: "printer") }
-                    .help("Print…")
+                    .tooltip(.exportPrint)
                     .accessibilityLabel("Print…")
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Export…") { save() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                    .tooltip(.exportSave)
             }
             .controlSize(.large)
         }

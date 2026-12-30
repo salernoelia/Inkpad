@@ -149,6 +149,7 @@ struct ColorPanel: View {
                 }
                 .onEnded { _ in release() })
         }
+        .tooltip(.colorWheel)
         .accessibilityElement()
         .accessibilityLabel("Color wheel")
         .accessibilityValue(Text(verbatim: color.hexString))
@@ -186,6 +187,7 @@ struct ColorPanel: View {
                 .onEnded { _ in release() })
         }
         .frame(height: 28)
+        .tooltip(.colorOpacity)
         .accessibilityElement()
         .accessibilityLabel("Opacity")
         .accessibilityValue(Text(color.alpha, format: .percent.precision(.fractionLength(0))))
@@ -204,6 +206,7 @@ struct ColorPanel: View {
                     (original ?? color).color.frame(width: 36, height: 32)
                 }
                 .accessibilityLabel("Back to the previous color")
+                .tooltip(.previousColor)
                 color.color.frame(width: 36, height: 32)
                     .accessibilityHidden(true)
             }
@@ -227,6 +230,7 @@ struct ColorPanel: View {
                 .font(.subheadline.monospaced())
                 .frame(width: 92, height: 32)
                 .background(.fill.tertiary, in: Capsule())
+                .tooltip(.hexColor)
                 .onSubmit {
                     if let typed = InkColor(hex: hex, alpha: color.alpha) { pick(typed) }
                     typing = false
@@ -254,6 +258,7 @@ struct PaintColor: View {
 /// A round sample that opens the colour panel.
 struct ColorWell: View {
     let title: LocalizedStringKey
+    var tip: Tip?
     let color: InkColor
     let onEditing: (Bool) -> Void
     let onChange: (InkColor) -> Void
@@ -279,6 +284,7 @@ struct ColorWell: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(title))
+            .tooltip(tip)
             .popover(isPresented: $shown) {
                 ColorPanel(color: color, onEditing: onEditing, onChange: onChange)
                     .padding()
@@ -395,6 +401,7 @@ struct PageRow<Value: Hashable>: View {
     let title: LocalizedStringKey
     let selection: Value
     let pages: [(value: Value, name: LocalizedStringKey)]
+    var tip: (Value) -> Tip? = { _ in nil }
     let onPick: (Value) -> Void
 
     var body: some View {
@@ -405,7 +412,7 @@ struct PageRow<Value: Hashable>: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         #else
-        ChoiceRow(choices: pages.map(\.value), selection: selection, name: name, onPick: onPick) { value in
+        ChoiceRow(choices: pages.map(\.value), selection: selection, name: name, onPick: onPick, tip: tip) { value in
             Text(name(value))
                 .font(.system(size: 11.5, weight: value == selection ? .semibold : .regular))
                 .lineLimit(1)
@@ -427,6 +434,7 @@ struct ChoiceRow<Value: Hashable, Label: View>: View {
     let selection: Value
     let name: (Value) -> LocalizedStringKey
     let onPick: (Value) -> Void
+    var tip: (Value) -> Tip? = { _ in nil }
     @ViewBuilder let label: (Value) -> Label
     @Environment(\.colorScheme) private var scheme
 
@@ -451,6 +459,7 @@ struct ChoiceRow<Value: Hashable, Label: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(name(value)))
                 .accessibilityAddTraits(value == selection ? .isSelected : [])
+                .tooltip(tip(value))
             }
         }
         .padding(2)
@@ -641,6 +650,7 @@ struct SwatchRow: View {
             ForEach(colors, id: \.self) { color in
                 SwatchButton(fill: .color(color), selected: color == current) { onPick(color) }
                     .accessibilityLabel(Text("Swatch \(color.hexString)"))
+                    .tooltip(Tip("Swatch \(color.hexString)", Tip.swatch.use))
             }
         }
     }
@@ -662,12 +672,14 @@ struct SwatchGrid: View {
             ForEach(store.swatches, id: \.self) { swatch in
                 SwatchButton(fill: .color(swatch), selected: swatch == current) { onPick(swatch) }
                     .accessibilityLabel(Text("Swatch \(swatch.hexString)"))
+                    .tooltip(Tip("Swatch \(swatch.hexString)", Tip.savedSwatch.use))
                     .contextMenu {
                         Button("Remove Swatch", role: .destructive) { store.remove(swatch) }
                     }
             }
             if let current {
                 AddButton(label: "Add Swatch") { store.add(current) }
+                    .tooltip(.addSwatch)
             }
         }
     }
@@ -689,11 +701,13 @@ struct GradientSwatchGrid: View {
             ForEach(store.gradients, id: \.self) { gradient in
                 SwatchButton(fill: .gradient(gradient), selected: gradient == current) { onPick(gradient) }
                     .accessibilityLabel("Saved gradient")
+                    .tooltip(.savedGradient)
                     .contextMenu {
                         Button("Remove Swatch", role: .destructive) { store.remove(gradient) }
                     }
             }
             AddButton(label: "Save Gradient") { store.add(current) }
+                .tooltip(.saveGradient)
         }
     }
 }

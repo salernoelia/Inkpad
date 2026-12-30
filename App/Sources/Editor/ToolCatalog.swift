@@ -69,6 +69,42 @@ extension ToolKind {
         }
     }
 
+    /// The tool's name, what it does and its key, for its tooltip.
+    var tip: Tip {
+        Tip(title, use, shortcut: key.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: []) })
+    }
+
+    private var use: LocalizedStringResource {
+        switch self {
+        case .select: "Selects objects by clicking them or dragging a rectangle over them"
+        case .lassoSelect: "Selects objects inside a freehand loop drawn around them"
+        case .lineSelect: "Selects the objects that a dragged line crosses"
+        case .directSelect: "Picks single anchors and handles to edit the shape of a path"
+        case .pen: "Draws paths point by point; drag at a point to shape a curve"
+        case .addAnchor: "Adds an anchor where you click a selected path, and removes one you click"
+        case .scissors: "Cuts a path where you click it, or splits it at the anchor you click"
+        case .freehand: "Draws a freehand line, smoothed and with width from pressure or speed"
+        case .closedFreehand: "Draws a freehand shape that closes itself and is filled"
+        case .eraser: "Erases parts of paths and shapes wherever you drag over them"
+        case .width: "Makes a stroke wider or narrower at any place along it"
+        case .rectangle: "Draws a rectangle; hold Shift for a square"
+        case .oval: "Draws an ellipse; hold Shift for a circle"
+        case .star: "Draws a star with an adjustable number of points and inner radius"
+        case .polygon: "Draws a regular polygon, starting from its center"
+        case .line: "Draws a straight line; hold Shift to snap it to 45-degree steps"
+        case .spiral: "Draws a spiral that shrinks with each quarter turn"
+        case .text: "Creates a text box by dragging, or edits text by clicking it"
+        case .eyedropper: "Copies the look of a clicked object and applies it to the selection"
+        case .areaFill: "Fills the enclosed areas you click or drag over with a color"
+        case .scale: "Scales the selection by dragging its handles"
+        case .rotate: "Turns the selection around its pivot point; hold Shift to snap to 45°"
+        case .mirror: "Repeats the drawing as mirror images around a line or a center"
+        case .repeating: "Repeats the clicked object in a grid or in a circle"
+        case .warp: "Bends the clicked object into a preset shape and keeps it editable"
+        case .shapeBuilder: "Joins or removes the areas where overlapping shapes meet"
+        }
+    }
+
     /// Single-key shortcut used while the canvas has focus.
     var key: String? {
         switch self {

@@ -29,6 +29,7 @@ extension InkBlendMode {
 
 struct BlendModeMenu: View {
     let mode: InkBlendMode
+    var tip = Tip.blendMode
     let onPick: (InkBlendMode) -> Void
 
     var body: some View {
@@ -45,6 +46,7 @@ struct BlendModeMenu: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Blend Mode")
+        .tooltip(tip)
     }
 }
 
@@ -54,7 +56,7 @@ struct AppearanceInspector: View {
     var body: some View {
         let style = model.style
         VStack(alignment: .leading, spacing: Panel.spacing) {
-            ValueSlider(title: "Opacity", value: style.opacity * 100, range: 0...100,
+            ValueSlider(title: "Opacity", tip: .opacity, value: style.opacity * 100, range: 0...100,
                         onEditing: { model.setInteracting($0, name: "Change Opacity") }) {
                 model.apply(.opacity($0 / 100))
             }
@@ -76,15 +78,17 @@ struct ShadowInspector: View {
                 Text("Shadow").font(Panel.title)
             }
             .panelSwitch()
+            .tooltip(.shadow)
             if style.shadowVisible {
-                ColorWell(title: "Color", color: style.shadow.color, onEditing: editing) { model.apply(.shadowColor($0)) }
+                ColorWell(title: "Color", tip: .shadowColor, color: style.shadow.color, onEditing: editing) { model.apply(.shadowColor($0)) }
                 InspectorRow("Angle") {
                     AngleDial(angle: style.shadow.angle, onEditing: editing) { model.apply(.shadowAngle($0)) }
+                        .tooltip(.shadowAngle)
                 }
-                ValueSlider(title: "Offset", value: style.shadow.offset, range: 0...100, exponent: 2, onEditing: editing) {
+                ValueSlider(title: "Offset", tip: .shadowOffset, value: style.shadow.offset, range: 0...100, exponent: 2, onEditing: editing) {
                     model.apply(.shadowOffset($0))
                 }
-                ValueSlider(title: "Blur", value: style.shadow.radius, range: 0...50, exponent: 2, onEditing: editing) {
+                ValueSlider(title: "Blur", tip: .shadowBlur, value: style.shadow.radius, range: 0...50, exponent: 2, onEditing: editing) {
                     model.apply(.shadowRadius($0))
                 }
             }
@@ -155,6 +159,7 @@ struct TextInspector: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Font")
             .accessibilityValue(Text(verbatim: family))
+            .tooltip(.font)
             .popover(isPresented: $choosingFont) {
                 NavigationStack {
                     FontFamilyList(current: family) { chosen in
@@ -175,13 +180,15 @@ struct TextInspector: View {
                     MenuPill(text: Text(verbatim: faces.first { $0.name == style.fontName }?.style ?? style.fontName))
                 }
                 .buttonStyle(.plain)
+                .tooltip(.fontStyle)
             }
-            ValueSlider(title: "Size", value: style.fontSize, range: 4...400, exponent: 2,
+            ValueSlider(title: "Size", tip: .fontSize, value: style.fontSize, range: 4...400, exponent: 2,
                         onEditing: { model.setInteracting($0, name: "Change Font Size") }) {
                 model.apply(.fontSize($0))
             }
             ChoiceRow(choices: [TextAlign.left, .center, .right], selection: style.alignment, name: alignmentName,
-                      onPick: { model.apply(.textAlignment($0)) }) { alignment in
+                      onPick: { model.apply(.textAlignment($0)) },
+                      tip: { $0 == .left ? .textLeft : $0 == .center ? .textCenter : .textRight }) { alignment in
                 Image(systemName: alignment == .left ? "text.alignleft"
                                 : alignment == .center ? "text.aligncenter" : "text.alignright")
             }
@@ -258,12 +265,12 @@ struct FrameInspector: View {
             let unit = model.observe { $0.drawing.settings.units }
             Grid(horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
-                    field("X", frame.minX, unit) { set(frame, x: $0) }
-                    field("Y", frame.minY, unit) { set(frame, y: $0) }
+                    field("X", .frameX, frame.minX, unit) { set(frame, x: $0) }
+                    field("Y", .frameY, frame.minY, unit) { set(frame, y: $0) }
                 }
                 GridRow {
-                    field("W", frame.width, unit) { set(frame, width: $0) }
-                    field("H", frame.height, unit) { set(frame, height: $0) }
+                    field("W", .frameW, frame.width, unit) { set(frame, width: $0) }
+                    field("H", .frameH, frame.height, unit) { set(frame, height: $0) }
                 }
             }
         }
@@ -274,7 +281,7 @@ struct FrameInspector: View {
                                             width: width ?? frame.width, height: height ?? frame.height))
     }
 
-    private func field(_ title: LocalizedStringKey, _ points: Double, _ unit: DocumentUnit,
+    private func field(_ title: LocalizedStringKey, _ tip: Tip, _ points: Double, _ unit: DocumentUnit,
                        set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: 6) {
             Text(title).foregroundStyle(.secondary).frame(width: 12)
@@ -282,7 +289,7 @@ struct FrameInspector: View {
         }
         .font(Panel.label)
         .lineLimit(1)
-        .help(Text(verbatim: unit.abbreviation))
+        .tooltip(Tip("\(String(localized: tip.name)) (\(unit.abbreviation))", tip.use))
     }
 }
 
@@ -342,8 +349,8 @@ struct ArrangeInspector: View {
                 }
                 .buttonStyle(HoverButtonStyle(cornerRadius: 5))
                 .disabled(!command.isEnabled(model))
-                .help(Text(command.title))
                 .accessibilityLabel(Text(command.title))
+                .tooltip(command.tip)
             }
         }
         // The last icon, not the room around it, lines up with the fields.

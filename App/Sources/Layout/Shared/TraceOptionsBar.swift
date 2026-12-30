@@ -94,18 +94,21 @@ struct TraceOptionsBar: View {
     var body: some View {
         presets
         if !options.isMonochrome {
-            CountControl(title: "Colors", symbol: "paintpalette",
+            CountControl(title: "Colors", symbol: "paintpalette", tip: .traceColors,
                          label: options.colors.map(String.init) ?? String(localized: "Auto"),
                          value: options.colors ?? 1, range: 1...TraceOptions.colorRange.upperBound) { count in
                 change { $0.colors = count < TraceOptions.colorRange.lowerBound ? nil : count }
             }
         }
-        chip("Detail", "point.3.connected.trianglepath.dotted", options.detail, 0...100, "%") { value in change { $0.detail = value } }
-        chip("Smoothness", "scribble", options.smoothness, 0...100, "%") { value in change { $0.smoothness = value } }
-        chip("Ignore specks", "circle.dotted", options.specks, 0...100, " px") { value in change { $0.specks = value } }
-        toggle("Leave out white", "square.slash", options.ignoresWhite) { change { $0.ignoresWhite.toggle() } }
-        toggle("Edges meet", "square.split.2x1", options.abuts) { change { $0.abuts.toggle() } }
-        toggle("Keep the image", "photo.badge.checkmark", session.keepsImage) { model.editor.setTrace(keepsImage: !session.keepsImage) }
+        chip("Detail", "point.3.connected.trianglepath.dotted", .traceDetail, options.detail, 0...100, "%") { value in change { $0.detail = value } }
+        chip("Smoothness", "scribble", .traceSmoothness, options.smoothness, 0...100, "%") { value in change { $0.smoothness = value } }
+        chip("Ignore specks", "circle.dotted", .traceSpecks, options.specks, 0...100, " px") { value in change { $0.specks = value } }
+        toggle("Leave out white", "square.slash", .traceWhite, options.ignoresWhite) { change { $0.ignoresWhite.toggle() } }
+        toggle("Edges meet", "square.split.2x1", .traceAbut, options.abuts) { change { $0.abuts.toggle() } }
+        toggle("Keep the image", "photo.badge.checkmark", .traceKeepImage, session.keepsImage) { model.editor.setTrace(keepsImage: !session.keepsImage) }
+        toggle("Show Points", "point.topleft.down.curvedto.point.bottomright.up", .tracePoints, session.showsPoints) {
+            model.editor.setTrace(showsPoints: !session.showsPoints)
+        }
         CompareButton { model.editor.setTrace(compares: $0) }
         outcome
     }
@@ -128,6 +131,7 @@ struct TraceOptionsBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Preset"))
         .accessibilityValue(preset.map { Text($0.title) } ?? Text("Custom"))
+        .tooltip(.tracePreset)
     }
 
     /// How much there is to edit, or that there is nothing. The colours are there to see on the canvas.
@@ -171,17 +175,18 @@ struct TraceOptionsBar: View {
         model.editor.setTrace(options)
     }
 
-    private func chip(_ title: LocalizedStringKey, _ symbol: String, _ value: Double, _ range: ClosedRange<Double>,
+    private func chip(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip, _ value: Double, _ range: ClosedRange<Double>,
                       _ unit: String, set: @escaping (Double) -> Void) -> some View {
-        ValueChip(model: model, title: title, symbol: symbol, value: value, range: range, unit: unit,
+        ValueChip(model: model, title: title, symbol: symbol, tip: tip, value: value, range: range, unit: unit,
                   interaction: nil) { set($0.rounded()) }
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ isOn: Bool, _ action: @escaping () -> Void) -> some View {
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip, _ isOn: Bool,
+                        _ action: @escaping () -> Void) -> some View {
         Button(title, systemImage: symbol, action: action)
             .buttonStyle(BarButtonStyle(isOn ? .on : .plain))
             .accessibilityAddTraits(isOn ? .isSelected : [])
-            .help(Text(title))
+            .tooltip(tip)
     }
 }
 
@@ -199,7 +204,7 @@ private struct CompareButton: View {
             .contentShape(Circle())
             .gesture(DragGesture(minimumDistance: 0).updating($isHeld) { _, held, _ in held = true })
             .onChange(of: isHeld) { _, held in show(held) }
-            .help(Text("Hold to compare"))
+            .tooltip(.traceCompare)
             .accessibilityElement()
             .accessibilityLabel(Text("Hold to compare"))
             .accessibilityAddTraits(isLocked ? [.isButton, .isSelected] : .isButton)

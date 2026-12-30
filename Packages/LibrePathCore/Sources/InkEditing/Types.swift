@@ -219,6 +219,9 @@ public enum OverlayPrimitive: Equatable, Sendable {
     case outlines([PathData], InkColor, Transform?)
     case quad([Vec2], InkColor)
     case anchor(Vec2, selected: Bool, InkColor)
+    /// Points that are only shown, as of shapes not made yet. A view leaves them out
+    /// where so many are in sight that they would hide what they mark.
+    case points([Vec2], InkColor)
     case controlHandle(Vec2, from: Vec2, InkColor)
     case marquee(Rect)
     /// A selection stroke; closed when it is a lasso.

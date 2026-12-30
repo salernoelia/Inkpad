@@ -528,31 +528,69 @@ extension Editor {
 
     // MARK: Commands
 
-    /// Writes mirrors, repeats and pattern fills out as ordinary objects.
-    func expandReplicas() {
-        let targets = selectedElements
-        edit("Expand") {
-            var released = selection.elements
-            for element in targets {
-                guard let plain = element.replicator != nil ? drawing.expanded(element) : expandedPatterns(element)
-                else { continue }
-                let written = drawing.assigningNewIDs(to: plain)
-                drawing.modify(element.id) { $0 = written }
-                released.remove(element.id)
-                released.insert(written.id)
-            }
-            selection = Selection(elements: released)
+    /// The linked mirrors and repeats that are selected, or that the selection lies in, as what
+    /// was just drawn inside one does.
+    public var selectedReplicas: [Element] {
+        let direct = selectedElements.filter { $0.replicator != nil }
+        let holding = selectedTopLevel.filter { top in
+            top.replicator != nil && !direct.contains { $0.id == top.id }
         }
+        return direct + holding
+    }
+
+    /// Writes mirrors, repeats and patterns out as ordinary objects.
+    func flattenObjects() {
+        let replicas = selectedReplicas
+        let painted = selectedElements.filter { $0.replicator == nil }
+        edit("Flatten") {
+            var selected = selection.elements
+            for element in painted {
+                guard let plain = fineGeometry.patternsWrittenOut(element) else { continue }
+                selected.remove(element.id)
+                selected.insert(replace(element.id, with: plain))
+            }
+            for replica in replicas {
+                // As it is now, with what was just written inside it.
+                guard let current = drawing.find(replica.id) else { continue }
+                selected.subtract(current.allIDs)
+                selected.insert(replace(current.id, with: drawing.expanded(current)))
+            }
+            selection = Selection(elements: selected)
+        }
+        endGuide(of: replicas)
+    }
+
+    /// Puts `element` where `id` is, under new ids, and gives back its own.
+    func replace(_ id: ElementID, with element: Element) -> ElementID {
+        let written = drawing.assigningNewIDs(to: element)
+        drawing.modify(id) { $0 = written }
+        return written.id
+    }
+
+    /// A guide whose mirror has been written out has nothing left to collect.
+    func endGuide(of replicas: [Element]) {
+        guard let id = guide?.element, replicas.contains(where: { $0.id == id }) else { return }
+        guide = nil
+        if replicaSession?.isGuide == true { replicaSession = nil }
+        publishToolState()
+    }
+
+    /// Picks up the mirror or repeat that is selected, to change it on the canvas.
+    public func editSelectedReplica() {
+        guard let replicator = selectedReplicas.first?.replicator else { return }
+        finishEffectSession()
+        let wanted: ToolKind = replicator.isSymmetry ? .mirror : .repeating
+        if tool == wanted { beginReplicaSession() } else { tool = wanted }
     }
 
     /// Takes the copies away, leaving what was repeated.
     func releaseReplicas() {
-        let replicas = selectedElements.filter { $0.replicator != nil }
+        let replicas = selectedReplicas
         edit("Release Copies") {
             var released = selection.elements
             for replica in replicas {
                 let sources = replica.children ?? []
-                released.remove(replica.id)
+                released.subtract(replica.allIDs)
                 released.formUnion(sources.map(\.id))
                 if let position = drawing.position(of: replica.id) {
                     drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index, with: sources)

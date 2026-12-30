@@ -92,6 +92,7 @@ extension Editor {
         appendReplica(to: &result)
         appendEffectCage(to: &result)
         appendSimplified(color: activeColor, to: &result)
+        appendTraced(color: activeColor, to: &result)
         appendAreas(to: &result)
         appendWidths(shown, colors: colors, to: &result)
         appendKeyTile(color: activeColor, to: &result)
@@ -153,6 +154,13 @@ extension Editor {
         case .group(let children), .replica(_, let children):
             for child in children { appendOutline(child, moved: moved, color: color, geometry: geometry, to: &result) }
         }
+    }
+
+    /// The outlines an image is being turned into, with their points.
+    private func appendTraced(color: InkColor, to result: inout [OverlayPrimitive]) {
+        guard !traceOutlines.isEmpty else { return }
+        result.append(.outlines(traceOutlines, color, nil))
+        result.append(.points(traceOutlines.flatMap { $0.nodes.map(\.anchor) }, color))
     }
 
     /// Mirror lines and grips of the session, or the faint lines of the guide.

@@ -9,18 +9,19 @@ struct BrushShape: View {
 
     var body: some View {
         SegmentedCapsule(selection: brush.bends, options: [
-            (true, "Bend tiles", "point.topleft.down.to.point.bottomright.curvepath"),
-            (false, "Keep shape", "square.on.square"),
+            (true, "Bend tiles", "point.topleft.down.to.point.bottomright.curvepath", .bendTiles),
+            (false, "Keep shape", "square.on.square", .keepShape),
         ]) { bends in
             model.editor.setBrush { $0.bends = bends }
         }
         if !brush.bends {
             BrushSwitch(model: model, brush: brush, title: "Turn with path", symbol: "arrow.triangle.turn.up.right.diamond",
-                        path: \.turns)
+                        tip: .turnWithPath, path: \.turns)
         }
-        BrushSwitch(model: model, brush: brush, title: "Fit between corners", symbol: "square.dashed", path: \.stopsAtCorners)
+        BrushSwitch(model: model, brush: brush, title: "Fit between corners", symbol: "square.dashed", tip: .fitCorners,
+                    path: \.stopsAtCorners)
         BrushSwitch(model: model, brush: brush, title: "Other side up", symbol: "arrow.up.and.down.righttriangle.up.righttriangle.down",
-                    path: \.flips)
+                    tip: .otherSideUp, path: \.flips)
     }
 }
 
@@ -30,11 +31,11 @@ struct BrushPlacing: View {
     let brush: PathBrush
 
     var body: some View {
-        ValueChip(model: model, title: "Spacing", symbol: "arrow.left.and.right", value: brush.spacing * 100,
+        ValueChip(model: model, title: "Spacing", symbol: "arrow.left.and.right", tip: .brushSpacing, value: brush.spacing * 100,
                   range: -90...300, unit: "%", interaction: "Change Stroke") { value in
             model.editor.setBrush { $0.spacing = value / 100 }
         }
-        ValueChip(model: model, title: "Offset", symbol: "arrow.right.to.line", value: brush.offset * 100,
+        ValueChip(model: model, title: "Offset", symbol: "arrow.right.to.line", tip: .brushOffset, value: brush.offset * 100,
                   range: 0...99, unit: "%", interaction: "Change Stroke") { value in
             model.editor.setBrush { $0.offset = value / 100 }
         }
@@ -55,6 +56,7 @@ private struct BrushSwitch: View {
     let brush: PathBrush
     let title: LocalizedStringKey
     let symbol: String
+    let tip: Tip
     let path: WritableKeyPath<PathBrush, Bool> & Sendable
 
     var body: some View {
@@ -62,5 +64,6 @@ private struct BrushSwitch: View {
         Button(title, systemImage: symbol) { model.editor.setBrush { $0[keyPath: path].toggle() } }
             .buttonStyle(BarButtonStyle(on ? .on : .plain))
             .accessibilityAddTraits(on ? .isSelected : [])
+            .tooltip(tip)
     }
 }

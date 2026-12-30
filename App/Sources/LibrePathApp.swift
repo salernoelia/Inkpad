@@ -71,6 +71,7 @@ struct LibrePathCommands: Commands {
                         guard let drawing = SampleDrawings.drawing(at: url) else { return }
                         newDocument({ LibrePathDocument(drawing: drawing) })
                     }
+                    .help(Text(Tip.openSample.use))
                 }
             }
         }
@@ -88,14 +89,17 @@ struct LibrePathCommands: Commands {
             Button("Import Picture or Drawing…") { importAction?.run() }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(importAction == nil)
+                .help(Text(Tip.importFile.use))
             Button("Export…") { model?.sheet = .export }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(model == nil)
+                .help(Text(Tip.exportButton.use))
         }
         CommandGroup(replacing: .printItem) {
             Button("Print…") { model?.printDrawing() }
                 .keyboardShortcut("p")
                 .disabled(model == nil)
+                .help(Text(Tip.printDrawing.use))
         }
         CommandMenu("Object") {
             CommandMenuContent(groups: [CommandRegistry.object, CommandRegistry.effects], model: model, withShortcuts: true)
@@ -114,13 +118,16 @@ struct LibrePathCommands: Commands {
             Button("Search Tools and Actions…") { panels?.palette.wrappedValue.toggle() }
                 .keyboardShortcut("k")
                 .disabled(panels == nil)
+                .help(Text(Tip.searchCommands.use))
             Divider()
             Toggle("Inspector", isOn: panels?.inspector ?? .constant(false))
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(panels == nil)
+                .help(Text(Tip.inspectorPanel.use))
             Toggle("Layers", isOn: panels?.layers ?? .constant(false))
                 .keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(panels == nil)
+                .help(Text(Tip.layersPanel.use))
             Divider()
             #endif
             CommandMenuContent(groups: [CommandRegistry.view, CommandRegistry.viewOptions, CommandRegistry.guides], model: model,
@@ -129,6 +136,7 @@ struct LibrePathCommands: Commands {
             Button("Document Settings…") { model?.sheet = .documentSettings }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
                 .disabled(model == nil)
+                .help(Text(Tip.documentSettings.use))
         }
     }
 }

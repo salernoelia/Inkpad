@@ -53,6 +53,63 @@ import Testing
         #expect(editor.elements.allSatisfy { $0.replicator == nil && $0.path != nil })
     }
 
+    private func linkedMirror() -> Editor {
+        let (editor, _) = selectedRectangle()
+        editor.tool = .mirror
+        editor.setReplicaLive(true)
+        editor.finishReplicaSession(apply: true)
+        editor.tool = .select
+        return editor
+    }
+
+    @Test func applyingEffectsBakesALinkedMirror() {
+        let editor = linkedMirror()
+        #expect(editor.canPerform(.expandEffects))
+        editor.applyEffects()
+        let baked = editor.elements.first
+        #expect(editor.elements.count == 1)
+        #expect(baked?.replicator == nil)
+        #expect(baked?.children?.count == 2)
+        #expect(editor.selection.elements == Set([baked?.id].compactMap { $0 }))
+        #expect(!editor.canPerform(.expandEffects))
+        editor.undoManager.undo()
+        #expect(editor.elements.first?.replicator != nil)
+    }
+
+    @Test func applyingEffectsBakesWhatIsSetOnTheMirrorToo() {
+        let editor = linkedMirror()
+        editor.addEffect(.roughen)
+        editor.applyEffects()
+        #expect(editor.elements.first?.replicator == nil)
+        #expect(editor.elements.first?.effects == nil)
+        #expect(editor.elements.first?.children?.count == 2)
+    }
+
+    @Test func applyingEffectsWhileTheMirrorIsBeingAdjustedBakesIt() {
+        let editor = linkedMirror()
+        editor.tool = .mirror
+        editor.setMirrorMode(.kaleidoscope)
+        editor.applyEffects()
+        #expect(editor.replicaSession == nil)
+        #expect(editor.elements.first?.replicator == nil)
+        #expect((editor.elements.first?.children?.count ?? 0) > 2)
+    }
+
+    @Test func whatWasJustDrawnInTheGuideCanBeBaked() {
+        for command in [Command.expandEffects, .flatten] {
+            let editor = makeEditor()
+            editor.tool = .mirror
+            editor.finishReplicaSession()
+            let id = editor.rectangle(40, 40, 40, 40)
+            editor.select([id])
+            #expect(editor.selectedReplicas.count == 1)
+            editor.perform(command)
+            #expect(editor.guide == nil)
+            #expect(editor.elements.first?.replicator == nil)
+            #expect(editor.elements.first?.children?.count == 2)
+        }
+    }
+
     @Test func cancellingPutsAnExistingMirrorBack() {
         let (editor, _) = selectedRectangle()
         editor.tool = .mirror
@@ -78,13 +135,13 @@ import Testing
         #expect(editor.elements.allSatisfy { $0.replicator == nil && $0.path != nil })
     }
 
-    @Test func expandWritesOrdinaryObjects() {
+    @Test func flattenWritesOrdinaryObjects() {
         let (editor, _) = selectedRectangle()
         editor.tool = .repeating
         editor.setReplicaLive(true)
         editor.finishReplicaSession(apply: true)
         editor.tool = .select
-        editor.perform(.expand)
+        editor.perform(.flatten)
         #expect(editor.elements.first?.replicator == nil)
         #expect(editor.elements.first?.children?.count == 3)
     }
@@ -101,7 +158,7 @@ import Testing
         #expect(editor.drawing.layers[0].elements.count == 2)
     }
 
-    @Test func madePatternFillsTheNextShapeAndExpands() {
+    @Test func madePatternFillsTheNextShapeAndFlattens() {
         let (editor, _) = selectedRectangle()
         editor.makePattern()
         #expect(editor.drawing.patterns.count == 1)
@@ -109,7 +166,7 @@ import Testing
         #expect(editor.drawing.find(shape)?.style?.fill?.pattern != nil)
         editor.select([shape])
         editor.tool = .select
-        editor.perform(.expand)
+        editor.perform(.flatten)
         let style = editor.elements.last?.style
         #expect(style?.fill == nil)
         #expect((style?.masked?.count ?? 0) >= 25)
@@ -159,7 +216,7 @@ import Testing
         editor.setReplicaLive(true)
         editor.finishReplicaSession(apply: true)
         editor.tool = .select
-        editor.perform(.expand)
+        editor.perform(.flatten)
         let written = editor.elements.first?.children ?? []
         #expect(written.count == 1)
         #expect(written.first?.path?.closed == true)

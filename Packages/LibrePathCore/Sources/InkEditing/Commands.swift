@@ -21,6 +21,8 @@ public enum Command: Hashable, Sendable {
     case selectAll, selectAllOnActiveLayer, selectNone
     case group, ungroup
     case makeCompoundPath, releaseCompoundPath
+    /// Every loose piece of groups and compound paths as an object of its own.
+    case separateParts
     case makeMask, releaseMask
     case bringForward, bringToFront, sendBackward, sendToBack
     case align(AlignmentEdge), distribute(Axis), flip(Axis)
@@ -38,7 +40,7 @@ public enum Command: Hashable, Sendable {
     case placeTextOnPath, createTextOutlines, resetTextTransform
     case blendColors(ColorBlendOrder), desaturate, invertColors
     /// Writes a mirror or repeat out as ordinary objects, or drops its copies.
-    case expand, releaseCopies
+    case flatten, releaseCopies
     /// Turns effects into plain outlines, moves them between objects or drops them.
     case expandEffects, copyEffects, pasteEffects, clearEffects
 }
@@ -71,6 +73,8 @@ extension Editor {
             return top.filter(isShape).count > 1
         case .releaseCompoundPath:
             return selected.contains { if case .compoundPath = $0.content { true } else { false } }
+        case .separateParts:
+            return selected.contains { $0.isGroup || ($0.contours.count > 1 && $0.style?.masked == nil) }
         case .makeMask:
             guard top.count > 1, let mask = top.last else { return false }
             return isShape(mask) && mask.style?.masked == nil
@@ -124,11 +128,13 @@ extension Editor {
             return selected.filter { $0.style?.fill?.color != nil }.count > 2
         case .desaturate, .invertColors:
             return selectionHasColor
-        case .expand:
-            return selected.contains { $0.replicator != nil || $0.style?.patternIDs.isEmpty == false }
+        case .flatten:
+            return !selectedReplicas.isEmpty || selected.contains { $0.style?.patternIDs.isEmpty == false }
         case .releaseCopies:
-            return selected.contains { $0.replicator != nil }
-        case .expandEffects, .copyEffects, .clearEffects:
+            return !selectedReplicas.isEmpty
+        case .expandEffects:
+            return !selectedReplicas.isEmpty || selected.contains { $0.effects != nil }
+        case .copyEffects, .clearEffects:
             return selected.contains { $0.effects != nil }
         case .pasteEffects:
             return !selected.isEmpty && copiedEffects != nil
@@ -194,6 +200,7 @@ extension Editor {
         case .ungroup: ungroup()
         case .makeCompoundPath: makeCompoundPath()
         case .releaseCompoundPath: releaseCompoundPath()
+        case .separateParts: separateParts()
         case .makeMask: makeMask()
         case .releaseMask: releaseMask()
         case .bringForward: restack("Bring Forward") { Self.step($0, selected: $1, forward: true) }
@@ -234,7 +241,7 @@ extension Editor {
         case .blendColors(let order): blendColors(order)
         case .desaturate: adjustColors(name: "Desaturate") { $0.desaturated }
         case .invertColors: adjustColors(name: "Invert Colors") { $0.inverted }
-        case .expand: expandReplicas()
+        case .flatten: flattenObjects()
         case .releaseCopies: releaseReplicas()
         case .expandEffects: expandEffects()
         case .copyEffects: copyEffects()
@@ -436,6 +443,53 @@ extension Editor {
                 released.formUnion(parts.map(\.id))
             }
             selection = Selection(elements: released)
+        }
+    }
+
+    private func separateParts() {
+        let selected = selectedTopLevel
+        edit("Separate Parts") {
+            var released = selection.elements
+            for element in selected {
+                let parts = looseParts(of: element)
+                guard parts != [element] else { continue }
+                if let position = drawing.position(of: element.id) {
+                    drawing.layers[position.layer].elements.replaceSubrange(position.index...position.index, with: parts)
+                } else {
+                    for part in parts.reversed() { drawing.insert(part, after: element.id) }
+                    drawing.removeAnywhere([element.id])
+                }
+                released.remove(element.id)
+                released.formUnion(parts.map(\.id))
+            }
+            selection = Selection(elements: released)
+        }
+    }
+
+    /// The element as its loose pieces: groups come apart all the way down, and compound paths
+    /// where their outlines do not hang together.
+    private func looseParts(of element: Element) -> [Element] {
+        switch element.content {
+        case .group:
+            // Without the group its effects would go, so they are written out.
+            return (written(element).children ?? []).flatMap { child in
+                var child = child
+                child.opacity *= element.opacity
+                return looseParts(of: child)
+            }
+        case .compoundPath(let contours, let style) where style.masked == nil:
+            func pieces(_ contours: [PathData]) -> [[PathData]] {
+                PathData.looseParts(contours, isFilled: style.fill != nil, fillRule: style.fillRule)
+            }
+            guard pieces(contours).count > 1 else { return [element] }
+            let source = written(element)
+            return pieces(source.contours).map { contours in
+                var part = source
+                part.content = contours.count == 1 ? .path(contours[0], style) : .compoundPath(contours, style)
+                return drawing.assigningNewIDs(to: part)
+            }
+        default:
+            return [element]
         }
     }
 

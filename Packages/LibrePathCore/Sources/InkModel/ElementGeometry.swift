@@ -14,6 +14,8 @@ public struct ElementGeometry: Sendable {
     /// An element whose own outlines are being edited. It shows as it is, over a
     /// faint picture of what its effects make of it.
     public var source: ElementID?
+    /// Tiles that effects bend are given `PatternWriter.tileID`.
+    var marksTiles = false
 
     public init(images: [ImageID: ImageAsset], textEngine: any TextLayoutEngine,
                 areaEngine: any PathBooleanEngine = UnavailablePathBooleanEngine()) {

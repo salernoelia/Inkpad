@@ -126,6 +126,32 @@ import Testing
         _ = ids
     }
 
+    /// What a traced picture is made of: a group of compound paths.
+    @Test func separatingLooseParts() {
+        func square(_ x: Double, _ y: Double, _ size: Double, hole: Bool = false) -> PathData {
+            let path = PathData(points: [Vec2(x, y), Vec2(x + size, y), Vec2(x + size, y + size), Vec2(x, y + size)],
+                                closed: true)
+            return hole ? path.reversed() : path
+        }
+        let style = Style(fill: .color(.black))
+        // A ring with an island in its hole, and a square beside it.
+        let shapes = [square(0, 0, 100), square(10, 10, 80, hole: true), square(30, 30, 20), square(200, 0, 40)]
+        let group = Element(content: .group([Element(content: .compoundPath(shapes, style)),
+                                             Element(content: .group([Element(content: .path(square(0, 200, 10), style))]))]))
+        var drawing = Drawing(size: Size2(400, 400))
+        let id = drawing.append(group)
+        let editor = Editor(drawing: drawing)
+        editor.select([id])
+        editor.perform(.separateParts)
+
+        #expect(editor.elements.map(\.contours.count) == [2, 1, 1, 1])
+        #expect(editor.selection.elements == Set(editor.elements.map(\.id)))
+        #expect(Set(editor.elements.map(\.id)).count == 4)
+        #expect(!editor.canPerform(.separateParts) || editor.elements.count == 4)
+        editor.undo()
+        #expect(editor.elements.count == 1 && editor.elements[0].isGroup)
+    }
+
     @Test func masks() {
         let (editor, ids) = three()
         editor.perform(.makeMask)

@@ -11,6 +11,8 @@ public struct TraceSession: Equatable, Sendable {
     public internal(set) var options = TraceOptions()
     /// Leaves the image under the shapes instead of replacing it.
     public internal(set) var keepsImage = false
+    /// Marks the points of the shapes to come.
+    public internal(set) var showsPoints = true
     /// Shows the image as it was, to compare.
     public internal(set) var compares = false
     public internal(set) var result: TraceResult?
@@ -47,8 +49,9 @@ extension Editor {
         publishToolState()
     }
 
-    public func setTrace(keepsImage: Bool? = nil, compares: Bool? = nil) {
+    public func setTrace(keepsImage: Bool? = nil, compares: Bool? = nil, showsPoints: Bool? = nil) {
         guard traceSession != nil else { return }
+        if let showsPoints { traceSession?.showsPoints = showsPoints }
         if let keepsImage { traceSession?.keepsImage = keepsImage }
         if let compares { traceSession?.compares = compares }
         refreshTracePreview()
@@ -66,6 +69,7 @@ extension Editor {
     public func finishTraceSession(apply: Bool = true) {
         guard let session = traceSession else { return }
         traceSession = nil
+        traceOutlines = []
         cancelGesture()
         var change = ChangeSet()
         change.dirty = previewBounds()
@@ -119,6 +123,7 @@ extension Editor {
             refreshTracePreview()
         } else {
             traceSession = nil
+            traceOutlines = []
             preview = Preview()
         }
     }
@@ -128,6 +133,7 @@ extension Editor {
         var change = ChangeSet()
         change.dirty = previewBounds()
         var next = Preview()
+        traceOutlines = []
         if !session.compares, let image = drawing.find(session.element), let shapes = traced(session, image),
            let topID = drawing.topLevelID(of: session.element), var top = drawing.element(topID) {
             top.modify(session.element) {
@@ -141,6 +147,7 @@ extension Editor {
                 }
             }
             next.replacements[topID] = top
+            if session.showsPoints { traceOutlines = shapes.children?.flatMap(\.contours) ?? [] }
         }
         preview = next
         change.dirty = Rect.union(change.dirty, previewBounds())

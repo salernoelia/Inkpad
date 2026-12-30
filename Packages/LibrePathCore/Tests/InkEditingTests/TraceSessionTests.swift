@@ -57,6 +57,27 @@ import Testing
         #expect(editor.elements.first?.id == id)
     }
 
+    @Test func thePointsOfTheShapesCanBeShown() {
+        let (editor, _) = tracing()
+        var points: [Vec2] {
+            editor.overlay().compactMap { primitive -> [Vec2]? in
+                guard case .points(let points, _) = primitive else { return nil }
+                return points
+            }.flatMap(\.self)
+        }
+        #expect(points.isEmpty)
+        editor.showTrace(result, for: TraceOptions())
+        #expect(points.count == 8)
+        editor.setTrace(showsPoints: false)
+        #expect(points.isEmpty)
+        editor.setTrace(showsPoints: true)
+        editor.setTrace(compares: true)
+        #expect(points.isEmpty)
+        editor.setTrace(compares: false)
+        editor.finishTraceSession(apply: false)
+        #expect(points.isEmpty)
+    }
+
     @Test func holdingToCompareShowsTheImage() {
         let (editor, _) = tracing()
         editor.showTrace(result, for: TraceOptions())

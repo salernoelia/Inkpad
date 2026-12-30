@@ -61,7 +61,7 @@ struct LayersView: View {
                     Text("Blend Mode").font(Panel.label)
                     Spacer()
                     #if os(macOS)
-                    BlendModeMenu(mode: drawing.activeLayer.blendMode) {
+                    BlendModeMenu(mode: drawing.activeLayer.blendMode, tip: .layerBlend) {
                         model.editor.setLayer(drawing.activeLayerID, blendMode: $0)
                     }
                     #else
@@ -75,7 +75,7 @@ struct LayersView: View {
                     .fixedSize()
                     #endif
                 }
-                ValueSlider(title: "Opacity", value: drawing.activeLayer.opacity * 100, range: 0...100,
+                ValueSlider(title: "Opacity", tip: .layerOpacity, value: drawing.activeLayer.opacity * 100, range: 0...100,
                             onEditing: { model.setInteracting($0, name: "Layer Opacity") }) {
                     model.editor.setLayer(drawing.activeLayerID, opacity: $0 / 100)
                 }
@@ -100,10 +100,10 @@ struct LayersView: View {
                 Button("Move Selection Here", systemImage: "arrow.down.to.line") {
                     model.editor.moveSelection(toLayer: activeID)
                 }
-                .help("Move Selection Here")
+                .tooltip(.moveToLayer)
             }
             Button("Add Layer", systemImage: "plus") { model.editor.addLayer() }
-                .help("Add Layer")
+                .tooltip(.addLayer)
         }
         .labelStyle(BarIconLabel())
         .buttonStyle(.borderless)
@@ -124,6 +124,7 @@ struct LayersView: View {
     private func row(_ layer: InkLayer, active: Bool) -> some View {
         HStack(spacing: Self.gap) {
             LayerThumbnail(layer: layer, model: model)
+                .tooltip(Tip("\(layer.name)", Tip.layerRow.use))
             Text(verbatim: layer.name)
                 .font(Self.name)
                 .lineLimit(1)
@@ -137,6 +138,7 @@ struct LayersView: View {
                     Image(systemName: "lock.fill").frame(width: Self.button, height: Self.button)
                 }
                 .accessibilityLabel(Text("Unlock layer"))
+                .tooltip(.unlockLayer)
             }
             Button {
                 model.editor.setLayer(layer.id, visible: !layer.visible)
@@ -144,6 +146,7 @@ struct LayersView: View {
                 Image(systemName: layer.visible ? "eye" : "eye.slash").frame(width: Self.button, height: Self.button)
             }
             .accessibilityLabel(layer.visible ? Text("Hide layer") : Text("Show layer"))
+            .tooltip(.layerVisibility)
         }
         .buttonStyle(.borderless)
         .tint(.secondary)

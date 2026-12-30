@@ -113,9 +113,11 @@ private struct WelcomeView: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
+                .tooltip(.welcomeNew)
                 Button { NSDocumentController.shared.openDocument(nil) } label: {
                     Text("Open…").frame(maxWidth: .infinity)
                 }
+                .tooltip(.welcomeOpen)
             }
             .controlSize(.extraLarge)
             .buttonBorderShape(.capsule)

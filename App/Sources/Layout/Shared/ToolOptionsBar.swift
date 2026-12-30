@@ -37,6 +37,7 @@ struct TilePill: View {
                     .accessibilityValue(Text(verbatim: tile.name))
                 Button("Done", systemImage: "checkmark") { model.editor.finishTileEdit() }
                     .buttonStyle(BarButtonStyle(.confirm))
+                    .tooltip(.done)
             }
             .font(.subheadline.weight(.semibold))
             .padding(.leading, 16)
@@ -57,6 +58,7 @@ struct FocusPill: View {
                 if path.count > 1 {
                     Button("Back", systemImage: "chevron.left") { model.editor.leaveFocus() }
                         .buttonStyle(BarButtonStyle(.plain))
+                        .tooltip(.leaveGroup)
                 }
                 Label {
                     Text(title(group)).lineLimit(1)
@@ -69,6 +71,7 @@ struct FocusPill: View {
                 .accessibilityValue(Text(title(group)))
                 Button("Done", systemImage: "checkmark") { model.editor.leaveFocus(completely: true) }
                     .buttonStyle(BarButtonStyle(.confirm))
+                    .tooltip(.done)
                     .padding(.leading, 4)
             }
             .font(.subheadline.weight(.semibold))
@@ -90,7 +93,7 @@ struct GuidePill: View {
 
     var body: some View {
         if let guide = model.observe({ $0.replicaSession == nil ? $0.guide : nil }) {
-            CanvasPill(symbol: "flip.horizontal", dismiss: "Stop mirroring",
+            CanvasPill(symbol: "flip.horizontal", dismiss: "Stop mirroring", tip: .stopMirroring,
                        confirm: guide.element == nil ? nil : { model.editor.applyGuide() }) {
                 model.editor.exitGuide()
             } content: {
@@ -106,7 +109,7 @@ struct PathPickPill: View {
 
     var body: some View {
         if model.observe({ $0.textAwaitingPath != nil }) {
-            CanvasPill(symbol: "hand.tap", dismiss: "Cancel") {
+            CanvasPill(symbol: "hand.tap", dismiss: "Cancel", tip: .cancel) {
                 model.editor.requestTextOnPath()
             } content: {
                 Text("Tap a path")
@@ -119,6 +122,7 @@ struct PathPickPill: View {
 private struct CanvasPill<Content: View>: View {
     let symbol: String
     let dismiss: LocalizedStringKey
+    let tip: Tip
     /// Turns what the mode made into something permanent.
     var confirm: (() -> Void)?
     let action: () -> Void
@@ -131,9 +135,11 @@ private struct CanvasPill<Content: View>: View {
             if let confirm {
                 Button("Apply", systemImage: "checkmark", action: confirm)
                     .buttonStyle(BarButtonStyle(.confirm, size: Bar.small))
+                    .tooltip(.applyEffects)
             }
             Button(dismiss, systemImage: "xmark", action: action)
                 .buttonStyle(BarButtonStyle(.quiet, size: Bar.small))
+                .tooltip(tip)
         }
         .font(.subheadline.weight(.semibold))
         .padding(.leading, 14)
@@ -169,6 +175,7 @@ struct ToolOptionsBar: View {
                 Text("Editing original").font(.subheadline.weight(.semibold)).padding(.leading, 10)
                 Button("Done", systemImage: "checkmark") { model.editor.finishSourceEdit() }
                     .buttonStyle(BarButtonStyle(.confirm))
+                    .tooltip(.done)
             }
         } else if let session = model.observe({ $0.effectSession }) {
             fitted { EffectOptions(model: model, session: session) } pinned: {
@@ -213,7 +220,9 @@ struct ToolOptionsBar: View {
     private func closing(_ close: @escaping (_ apply: Bool) -> Void) -> some View {
         HStack(spacing: 8) {
             Button("Cancel", systemImage: "xmark") { close(false) }.buttonStyle(BarButtonStyle(.cancel))
+                .tooltip(.cancel)
             Button("Apply", systemImage: "checkmark") { close(true) }.buttonStyle(BarButtonStyle(.confirm))
+                .tooltip(.apply)
         }
     }
 
@@ -227,22 +236,22 @@ struct ToolOptionsBar: View {
 
     @ViewBuilder private func setting(_ setting: ToolSetting) -> some View {
         switch setting {
-        case .cornerRadius: slider("Corner Radius", \.cornerRadius, 0...100)
-        case .polygonSides: count("Sides", "hexagon", \.polygonSides, 3...20)
-        case .starPoints: count("Points", "star", \.starPoints, 3...50)
-        case .starInnerRatio: slider("Inner Radius", \.starInnerRatio, 0.05...2, fraction: 2)
-        case .spiralDecay: slider("Decay", \.spiralDecay, 10...99)
-        case .eraserSize: slider("Size", \.eraserSize, 2...100)
-        case .smoothing: slider("Smoothing", \.smoothing, 0.5...20)
+        case .cornerRadius: slider("Corner Radius", \.cornerRadius, 0...100).tooltip(.cornerRadius)
+        case .polygonSides: count("Sides", "hexagon", .polygonSides, \.polygonSides, 3...20)
+        case .starPoints: count("Points", "star", .starPoints, \.starPoints, 3...50)
+        case .starInnerRatio: slider("Inner Radius", \.starInnerRatio, 0.05...2, fraction: 2).tooltip(.starInnerRadius)
+        case .spiralDecay: slider("Decay", \.spiralDecay, 10...99).tooltip(.spiralDecay)
+        case .eraserSize: slider("Size", \.eraserSize, 2...100).tooltip(.eraserSize)
+        case .smoothing: slider("Smoothing", \.smoothing, 0.5...20).tooltip(.smoothing)
         case .widthSource:
             SegmentedCapsule(selection: model.options.widthSource, options: [
-                (.fixed, "Even width", "line.diagonal"),
-                (.pressure, "Width follows pressure", "applepencil.tip"),
-                (.speed, "Width follows speed", "hare"),
+                (.fixed, "Even width", "line.diagonal", .widthEven),
+                (.pressure, "Width follows pressure", "applepencil.tip", .widthPressure),
+                (.speed, "Width follows speed", "hare", .widthSpeed),
             ]) { model.options.widthSource = $0 }
         case .thinEnd:
             if model.options.widthSource != .fixed {
-                ValueChip(model: model, title: "Thinnest", symbol: "arrow.down.right.and.arrow.up.left",
+                ValueChip(model: model, title: "Thinnest", symbol: "arrow.down.right.and.arrow.up.left", tip: .thinnest,
                           value: model.options.thinEnd * 100, range: 0...100, unit: "%", interaction: nil) {
                     model.options.thinEnd = $0 / 100
                 }
@@ -269,10 +278,10 @@ struct ToolOptionsBar: View {
         }
     }
 
-    private func count(_ title: LocalizedStringKey, _ symbol: String, _ path: WritableKeyPath<ToolOptions, Int>,
-                       _ range: ClosedRange<Int>) -> some View {
+    private func count(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip,
+                       _ path: WritableKeyPath<ToolOptions, Int>, _ range: ClosedRange<Int>) -> some View {
         let value = model.options[keyPath: path]
-        return CountControl(title: title, symbol: symbol, label: "\(value)", value: value, range: range,
+        return CountControl(title: title, symbol: symbol, tip: tip, label: "\(value)", value: value, range: range,
                             sliding: { model.setInteracting($0, name: "Adjust Shape") }) {
             model.options[keyPath: path] = $0
         }
@@ -289,20 +298,21 @@ private struct ReplicaOptions: View {
         switch replicator.layout {
         case .symmetry(let origin, let angle, let order, let reflect):
             SegmentedCapsule(selection: replicator.mirrorMode ?? .mirror, options: [
-                (.mirror, "Mirror", "flip.horizontal"),
-                (.rotate, "Rotate", "arrow.triangle.2.circlepath"),
-                (.kaleidoscope, "Kaleidoscope", "snowflake"),
+                (.mirror, "Mirror", "flip.horizontal", .mirrorMode),
+                (.rotate, "Rotate", "arrow.triangle.2.circlepath", .rotateMode),
+                (.kaleidoscope, "Kaleidoscope", "snowflake", .kaleidoscope),
             ]) { model.editor.setMirrorMode($0) }
             let range = switch replicator.mirrorMode {
             case .mirror: 1...2
             case .rotate: 2...Replicator.maximumOrder
             default: 3...Replicator.maximumOrder
             }
-            CountControl(title: "Copies", label: "×\(replicator.transforms.count)", value: order, range: range) {
+            CountControl(title: "Copies", tip: .replicaCopies, label: "×\(replicator.transforms.count)", value: order,
+                         range: range) {
                 set(.symmetry(origin: origin, angle: angle, order: $0, reflect: reflect))
             }
             if reflect && order <= 2 {
-                toggle("Join halves", "arrow.right.and.line.vertical.and.arrow.left", isOn: replicator.join) {
+                toggle("Join halves", "arrow.right.and.line.vertical.and.arrow.left", .joinHalves, isOn: replicator.join) {
                     var next = replicator
                     next.join.toggle()
                     model.editor.setReplicator(next)
@@ -310,25 +320,25 @@ private struct ReplicaOptions: View {
             }
         case .grid(let columns, let rows, let step, let stagger):
             repeatMode
-            CountControl(title: "Columns", symbol: "arrow.left.and.right", label: "\(columns)", value: columns,
+            CountControl(title: "Columns", symbol: "arrow.left.and.right", tip: .repeatColumns, label: "\(columns)", value: columns,
                          range: 1...Replicator.maximumSide) {
                 set(.grid(columns: $0, rows: rows, step: step, stagger: stagger))
             }
-            CountControl(title: "Rows", symbol: "arrow.up.and.down", label: "\(rows)", value: rows,
+            CountControl(title: "Rows", symbol: "arrow.up.and.down", tip: .repeatRows, label: "\(rows)", value: rows,
                          range: 1...Replicator.maximumSide) {
                 set(.grid(columns: columns, rows: $0, step: step, stagger: stagger))
             }
-            toggle("Stagger rows", "rectangle.grid.3x2", isOn: stagger != 0) {
+            toggle("Stagger rows", "rectangle.grid.3x2", .staggerRows, isOn: stagger != 0) {
                 set(.grid(columns: columns, rows: rows, step: step, stagger: stagger == 0 ? 0.5 : 0))
             }
         case .radial(let center, let count, let sweep):
             repeatMode
-            CountControl(title: "Copies", label: "×\(count)", value: count, range: 2...Replicator.maximumOrder) {
+            CountControl(title: "Copies", tip: .replicaCopies, label: "×\(count)", value: count, range: 2...Replicator.maximumOrder) {
                 set(.radial(center: center, count: $0, sweep: sweep))
             }
         }
         if session.existing != nil || !session.sources.isEmpty {
-            toggle("Keep copies linked", "link", isOn: session.live) {
+            toggle("Keep copies linked", "link", .keepLinked, isOn: session.live) {
                 model.editor.setReplicaLive(!session.live)
             }
         }
@@ -336,16 +346,17 @@ private struct ReplicaOptions: View {
 
     private var repeatMode: some View {
         SegmentedCapsule(selection: replicator.repeatMode ?? .grid, options: [
-            (.grid, "Grid", "square.grid.3x3"),
-            (.radial, "Radial", "circle.dotted"),
+            (.grid, "Grid", "square.grid.3x3", .repeatGrid),
+            (.radial, "Radial", "circle.dotted", .repeatRadial),
         ]) { model.editor.setRepeatMode($0) }
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ symbol: String, isOn: Bool,
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip, isOn: Bool,
                         action: @escaping () -> Void) -> some View {
         Button(title, systemImage: symbol, action: action)
             .buttonStyle(BarButtonStyle(isOn ? .on : .plain))
             .accessibilityAddTraits(isOn ? .isSelected : [])
+            .tooltip(tip)
     }
 
     private func set(_ layout: Replicator.Layout) {
@@ -385,16 +396,17 @@ private struct PatternOptions: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Layout")
+        .tooltip(.patternLayout)
 
-        ValueChip(model: model, title: "Size", symbol: "arrow.up.left.and.arrow.down.right",
+        ValueChip(model: model, title: "Size", symbol: "arrow.up.left.and.arrow.down.right", tip: .patternSize,
                   value: model.observe { $0.patternScale * 100 }, range: 10...400, unit: "%") {
             model.editor.setPattern(scale: $0 / 100)
         }
-        ValueChip(model: model, title: "Angle", symbol: "angle",
+        ValueChip(model: model, title: "Angle", symbol: "angle", tip: .patternAngle,
                   value: model.observe { $0.patternAngle * 180 / .pi }, range: -180...180, unit: "°") {
             model.editor.setPattern(angle: $0 * .pi / 180)
         }
-        ValueChip(model: model, title: "Spacing", symbol: "arrow.left.and.right",
+        ValueChip(model: model, title: "Spacing", symbol: "arrow.left.and.right", tip: .patternSpacing,
                   value: fill.gap.x, range: -20...100, unit: "") { gap in
             model.editor.setPattern { $0.gap = Vec2(gap, gap) }
         }
@@ -402,8 +414,10 @@ private struct PatternOptions: View {
         ScatterButton(model: model, scatter: fill.scatter)
         Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(fill.pattern) }
             .buttonStyle(BarButtonStyle(.plain))
+            .tooltip(.duplicatePattern)
         Button("Edit tile", systemImage: "pencil") { model.editor.editTile() }
             .buttonStyle(BarButtonStyle(.plain))
+            .tooltip(.editTile)
     }
 }
 
@@ -417,6 +431,7 @@ private struct ScatterButton: View {
         Button("Scatter", systemImage: "shuffle") { open = true }
             .buttonStyle(BarButtonStyle(scatter.isOn ? .on : .plain))
             .accessibilityAddTraits(scatter.isOn ? .isSelected : [])
+            .tooltip(.scatter)
             .popover(isPresented: $open) {
                 VStack(spacing: 14) {
                     HStack(spacing: 4) {
@@ -426,6 +441,7 @@ private struct ScatterButton: View {
                             change { $0 = PatternScatter(seed: $0.seed) }
                         }
                         .disabled(!scatter.isOn && scatter.noiseSize == 1)
+                        .tooltip(.scatterReset)
                         Button("Shuffle", systemImage: "dice") {
                             change {
                                 // Shuffling tiles that all sit still would show nothing.
@@ -433,14 +449,15 @@ private struct ScatterButton: View {
                                 $0.seed = .random(in: 1...UInt64(UInt32.max))
                             }
                         }
+                        .tooltip(.scatterShuffle)
                     }
                     .buttonStyle(BarButtonStyle(.plain))
-                    row("Angle", "angle", \.turn, 0...1, text: "\(Int((scatter.turn * 180).rounded()))°")
-                    row("Size", "arrow.up.left.and.arrow.down.right", \.resize, 0...1, text: percent(scatter.resize))
-                    row("Position", "arrow.up.and.down.and.arrow.left.and.right", \.shift, 0...1,
+                    row("Angle", "angle", .scatterAngle, \.turn, 0...1, text: "\(Int((scatter.turn * 180).rounded()))°")
+                    row("Size", "arrow.up.left.and.arrow.down.right", .scatterSize, \.resize, 0...1, text: percent(scatter.resize))
+                    row("Position", "arrow.up.and.down.and.arrow.left.and.right", .scatterPosition, \.shift, 0...1,
                         text: percent(scatter.shift))
                     Divider()
-                    row("Noise size", "water.waves", \.noiseSize, PatternScatter.noiseSizes,
+                    row("Noise size", "water.waves", .scatterNoise, \.noiseSize, PatternScatter.noiseSizes,
                         text: "\(Int(scatter.noiseSize.rounded()))")
                         .disabled(!scatter.isOn)
                 }
@@ -456,12 +473,12 @@ private struct ScatterButton: View {
         model.editor.setPattern { change(&$0.scatter) }
     }
 
-    private func row(_ title: LocalizedStringKey, _ symbol: String, _ path: WritableKeyPath<PatternScatter, Double>,
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip,
+                     _ path: WritableKeyPath<PatternScatter, Double>,
                      _ range: ClosedRange<Double>, text: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 24)
                 .accessibilityHidden(true)
-                .help(Text(title))
             Slider(value: Binding(get: { scatter[keyPath: path] }, set: { value in
                 change { $0[keyPath: path] = value }
             }), in: range) { model.setInteracting($0, name: "Change Pattern") }
@@ -471,6 +488,7 @@ private struct ScatterButton: View {
                 .frame(width: 44, alignment: .trailing)
                 .accessibilityHidden(true)
         }
+        .tooltip(tip)
     }
 }
 
@@ -578,6 +596,7 @@ struct ValueChip: View {
     let model: EditorModel
     let title: LocalizedStringKey
     let symbol: String
+    var tip: Tip?
     let value: Double
     let range: ClosedRange<Double>
     let unit: String
@@ -604,6 +623,7 @@ struct ValueChip: View {
                                 set: set))
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(verbatim: text))
+        .tooltip(tip)
         .popover(isPresented: $open) {
             VStack(spacing: 10) {
                 HStack {
@@ -627,6 +647,7 @@ struct ValueChip: View {
 struct CountControl: View {
     let title: LocalizedStringKey
     var symbol: String?
+    var tip: Tip?
     let label: String
     let value: Int
     let range: ClosedRange<Int>
@@ -654,13 +675,14 @@ struct CountControl: View {
                                 travel: 14, sliding: sliding) { set(Int($0)) })
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(title))
+        .tooltip(tip)
     }
 }
 
 /// One of a few, on a track with the chosen one raised.
 struct SegmentedCapsule<Value: Hashable>: View {
     let selection: Value
-    let options: [(value: Value, title: LocalizedStringKey, symbol: String)]
+    let options: [(value: Value, title: LocalizedStringKey, symbol: String, tip: Tip)]
     let choose: (Value) -> Void
 
     var body: some View {
@@ -684,6 +706,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(option.title))
                 .accessibilityAddTraits(chosen ? .isSelected : [])
+                .tooltip(option.tip)
             }
         }
         .padding(3)

@@ -24,7 +24,8 @@ struct FillInspector: View {
         let kind = browsing ? .pattern : applied
         VStack(alignment: .leading, spacing: Panel.spacing) {
             PageRow(title: "Fill", selection: kind,
-                    pages: [(.none, "None"), (.color, "Color"), (.gradient, "Gradient"), (.pattern, "Pattern")]) {
+                    pages: [(.none, "None"), (.color, "Color"), (.gradient, "Gradient"), (.pattern, "Pattern")],
+                    tip: fillTip) {
                 setKind($0, from: fill)
             }
 
@@ -46,6 +47,15 @@ struct FillInspector: View {
             case .pattern:
                 EmptyView()
             } }
+        }
+    }
+
+    private func fillTip(_ kind: Kind) -> Tip {
+        switch kind {
+        case .none: .fillNone
+        case .color: .fillColor
+        case .gradient: .fillGradient
+        case .pattern: .fillPattern
         }
     }
 
@@ -95,6 +105,7 @@ private struct PatternPicker: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: item.tile.name))
+                .tooltip(Tip("\(item.tile.name)", Tip.patternSwatch.use))
                 .contextMenu {
                     Button("Edit", systemImage: "pencil") { edit(item.id) }
                     Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(item.id) }
@@ -115,6 +126,7 @@ private struct PatternPicker: View {
             .buttonStyle(.plain)
             .disabled(model.observe { !$0.canMakePattern })
             .accessibilityLabel("Make pattern from selection")
+            .tooltip(.makePattern)
         }
         // While it is open its colours are changed on the canvas.
         .disabled(model.observe { $0.tileEdit != nil })
@@ -168,8 +180,10 @@ private struct PatternColors: View {
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicatePattern(id) }
                 .buttonStyle(BarButtonStyle(.quiet))
+                .tooltip(.duplicatePattern)
             Button("Edit tile", systemImage: "pencil", action: edit)
                 .buttonStyle(BarButtonStyle(.quiet))
+                .tooltip(.editTile)
         }
         .onChange(of: tile) { _, tile in
             // Undone, or changed elsewhere.
@@ -198,6 +212,7 @@ private struct PatternColors: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Color \(index + 1)")
         .accessibilityAddTraits(chosen ? .isSelected : [])
+        .tooltip(Tip("Color \(index + 1)", Tip.patternColor.use))
     }
 }
 
@@ -246,7 +261,8 @@ struct GradientEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Panel.spacing) {
-            PageRow(title: "Type", selection: gradient.kind, pages: [(.linear, "Linear"), (.radial, "Radial")]) { kind in
+            PageRow(title: "Type", selection: gradient.kind, pages: [(.linear, "Linear"), (.radial, "Radial")],
+                    tip: { $0 == .linear ? .gradientLinear : .gradientRadial }) { kind in
                 var updated = gradient
                 updated.kind = kind
                 update(updated)
@@ -255,13 +271,13 @@ struct GradientEditor: View {
             bar
 
             HStack(spacing: 8) {
-                action("Delete Stop", "minus") {
+                action("Delete Stop", "minus", .gradientDeleteStop) {
                     update(gradient.removingStop(at: index))
                     selected = max(0, index - 1)
                 }
                 .disabled(gradient.stops.count <= 2)
-                action("Reverse", "arrow.left.arrow.right") { update(gradient.reversed()) }
-                action("Distribute", "distribute.horizontal") { update(gradient.distributedEvenly()) }
+                action("Reverse", "arrow.left.arrow.right", .gradientReverse) { update(gradient.reversed()) }
+                action("Distribute", "distribute.horizontal", .gradientDistribute) { update(gradient.distributedEvenly()) }
             }
 
             PaintColor(color: gradient.stops[index].color,
@@ -280,13 +296,15 @@ struct GradientEditor: View {
         }
     }
 
-    private func action(_ title: LocalizedStringKey, _ symbol: String, run: @escaping () -> Void) -> some View {
+    private func action(_ title: LocalizedStringKey, _ symbol: String, _ tip: Tip,
+                        run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Image(systemName: symbol).frame(maxWidth: .infinity, minHeight: Panel.row * 0.6)
         }
         .buttonStyle(.bordered)
         .panelBorder()
         .accessibilityLabel(Text(title))
+        .tooltip(tip)
     }
 
     private func update(_ gradient: InkGradient) {
@@ -342,6 +360,7 @@ struct GradientEditor: View {
             .coordinateSpace(.named("gradientBar"))
         }
         .frame(height: 28)
+        .tooltip(.gradientBar)
     }
 }
 
@@ -357,18 +376,23 @@ struct StrokeInspector: View {
         ("Dotted", [0, 4], [0.1, 6]), ("Dash Dot", [12, 4, 2, 4], [10, 4, 2, 4]),
     ]
 
+    private static let dashNames: [(name: LocalizedStringResource, pattern: [Double])] = [
+        ("Solid", []), ("Dashed", [8, 4]), ("Long Dash", [16, 6]), ("Dotted", [0, 4]), ("Dash Dot", [12, 4, 2, 4]),
+    ]
+
     var body: some View {
         let style = model.style
         let brush = style.stroke.brush
         let shown = !style.strokeVisible ? .off : brush != nil && page == .color ? .pattern : page
         VStack(alignment: .leading, spacing: Panel.spacing) {
             PageRow(title: "Stroke", selection: shown,
-                    pages: [(.off, "None"), (.color, "Color"), (.pattern, "Pattern"), (.style, "Style")]) {
+                    pages: [(.off, "None"), (.color, "Color"), (.pattern, "Pattern"), (.style, "Style")],
+                    tip: strokeTip) {
                 show($0, visible: style.strokeVisible)
             }
 
             if shown != .off {
-                ValueSlider(title: "Width", value: style.stroke.width, range: 0...100, exponent: 2,
+                ValueSlider(title: "Width", tip: .strokeWidth, value: style.stroke.width, range: 0...100, exponent: 2,
                             onEditing: { model.setInteracting($0, name: "Change Stroke") }) {
                     model.apply(.strokeWidth($0))
                 }
@@ -400,6 +424,15 @@ struct StrokeInspector: View {
         }
     }
 
+    private func strokeTip(_ page: Page) -> Tip {
+        switch page {
+        case .off: .strokeNone
+        case .color: .strokeColor
+        case .pattern: .strokePattern
+        case .style: .strokeStyle
+        }
+    }
+
     private func show(_ new: Page, visible: Bool) {
         if new != .off { page = new }
         // As with fills, one replaces the other. Style belongs to both.
@@ -411,7 +444,7 @@ struct StrokeInspector: View {
         WidthProfileRow(model: model, profile: stroke.profile)
         InspectorRow("Cap") {
             ChoiceRow(choices: LineCap.allCases, selection: stroke.cap, name: capName,
-                      onPick: { model.apply(.strokeCap($0)) }) { CapSample(cap: $0) }
+                      onPick: { model.apply(.strokeCap($0)) }, tip: capTip) { CapSample(cap: $0) }
                 .frame(width: Panel.choices)
         }
         .disabled(stroke.brush != nil)
@@ -426,18 +459,37 @@ struct StrokeInspector: View {
     @ViewBuilder private func plain(_ stroke: LineStyle) -> some View {
         InspectorRow("Corner") {
             ChoiceRow(choices: LineJoin.allCases, selection: stroke.join, name: joinName,
-                      onPick: { model.apply(.strokeJoin($0)) }) { JoinSample(join: $0) }
+                      onPick: { model.apply(.strokeJoin($0)) }, tip: joinTip) { JoinSample(join: $0) }
                 .frame(width: Panel.choices)
         }
         ChoiceRow(choices: Self.dashes.map(\.pattern), selection: stroke.dash,
                   name: { pattern in Self.dashes.first { $0.pattern == pattern }?.name ?? "Custom" },
-                  onPick: { model.apply(.dash($0)) }) { pattern in
+                  onPick: { model.apply(.dash($0)) },
+                  tip: { pattern in
+                      Tip(Self.dashNames.first { $0.pattern == pattern }?.name ?? "Custom", Tip.dashStyle.use)
+                  }) { pattern in
             DashSample(pattern: Self.dashes.first { $0.pattern == pattern }?.sample ?? [])
         }
         DashEditor(dash: stroke.dash) { model.apply(.dash($0)) }
         HStack(spacing: 10) {
             ArrowPicker(title: "Start", selection: stroke.startArrow, atStart: true) { model.apply(.startArrow($0)) }
             ArrowPicker(title: "End", selection: stroke.endArrow, atStart: false) { model.apply(.endArrow($0)) }
+        }
+    }
+
+    private func capTip(_ cap: LineCap) -> Tip {
+        switch cap {
+        case .butt: .capButt
+        case .round: .capRound
+        case .square: .capSquare
+        }
+    }
+
+    private func joinTip(_ join: LineJoin) -> Tip {
+        switch join {
+        case .miter: .joinMiter
+        case .round: .joinRound
+        case .bevel: .joinBevel
         }
     }
 
@@ -548,6 +600,7 @@ private struct DashEditor: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }
+                .tooltip(index % 2 == 0 ? .dashLength : .gapLength)
             }
         }
     }
@@ -593,6 +646,7 @@ private struct ArrowPicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(Text(verbatim: selection?.rawValue ?? ""))
+        .tooltip(atStart ? .arrowStart : .arrowEnd)
     }
 
     private func preview(_ kind: ArrowheadKind) -> Image {

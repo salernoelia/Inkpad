@@ -52,6 +52,8 @@ final class OverlayRenderer {
         case lines(Lines)
     }
 
+    /// Most dots at once; zooming in brings them back.
+    private static let pointLimit = 6000
     private static let guideColor = InkColor(red: 1, green: 0.18, blue: 0.57)
     private static let rulerColor = InkColor(red: 0, green: 0.68, blue: 0.9)
     private static let removal = InkColor(red: 0.95, green: 0.24, blue: 0.21)
@@ -93,6 +95,13 @@ final class OverlayRenderer {
             case .anchor(let p, let selected, let color):
                 path(Paint(stroke: selected ? .white : color, fill: selected ? color : .white, width: 1.5))
                     .addRect(square(p, handleSize))
+            case .points(let points, let color):
+                // A little beyond the edges, so that no dot is cut in half.
+                let area = viewport.visibleDocumentRect
+                let near = points.filter { area.contains($0) }
+                guard near.count <= Self.pointLimit else { continue }
+                let dots = path(Paint(stroke: .white, fill: color, width: 1))
+                for point in near { dots.addEllipse(in: square(point, handleSize * 0.7)) }
             case .controlHandle(let p, let from, let color):
                 let line = path(Paint(stroke: color.withAlpha(0.7)))
                 line.move(to: view(from))

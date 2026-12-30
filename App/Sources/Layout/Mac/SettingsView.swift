@@ -43,8 +43,9 @@ private struct GeneralSettings: View {
                 Text("Dark").tag(AppAppearance.dark)
             }
             .onChange(of: appearance) { AppAppearance.apply(appearance) }
-            Toggle("Show welcome window when LibrePath opens", isOn: $showsWelcome)
-            Toggle("Show actions beside the selection", isOn: $showsActionBar)
+            .tooltip(.appearance)
+            Toggle("Show welcome window when LibrePath opens", isOn: $showsWelcome).tooltip(.showWelcome)
+            Toggle("Show actions beside the selection", isOn: $showsActionBar).tooltip(.showActionBar)
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
@@ -64,18 +65,18 @@ private struct NewDrawingSettings: View {
     var body: some View {
         Form {
             Section("Page") {
-                Toggle("Ask for the size every time", isOn: $asks)
+                Toggle("Ask for the size every time", isOn: $asks).tooltip(.askForSize)
                 PageFields()
             }
             Section("Show") {
-                Toggle("Rulers", isOn: $rulers)
-                Toggle("Grid", isOn: $grid)
-                Toggle("Dynamic Guides", isOn: $dynamicGuides)
+                Toggle("Rulers", isOn: $rulers).tooltip(.rulers)
+                Toggle("Grid", isOn: $grid).tooltip(.grid)
+                Toggle("Dynamic Guides", isOn: $dynamicGuides).tooltip(.dynamicGuides)
             }
             Section("Snap") {
-                Toggle("Snap to Points", isOn: $snapPoints)
-                Toggle("Snap to Edges", isOn: $snapEdges)
-                Toggle("Snap to Grid", isOn: $snapGrid)
+                Toggle("Snap to Points", isOn: $snapPoints).tooltip(.snapPoints)
+                Toggle("Snap to Edges", isOn: $snapEdges).tooltip(.snapEdges)
+                Toggle("Snap to Grid", isOn: $snapGrid).tooltip(.snapGrid)
             }
         }
         .formStyle(.grouped)

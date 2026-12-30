@@ -31,11 +31,13 @@ struct MacEditorView: View {
             .overlay(alignment: .topLeading) {
                 // Level with the panels across from it.
                 ToolColumn(model: model)
+                    .environment(\.tooltipEdge, .trailing)
                     .padding(.leading, Self.margin + ruler)
                     .padding(.top, ruler + 2)
             }
             .overlay(alignment: .trailing) {
                 SidePanels(model: model, showInspector: showInspector, showLayers: showLayers)
+                    .environment(\.tooltipEdge, .leading)
                     .padding([.trailing, .bottom], Self.margin)
                     .padding(.top, ruler + 2)
             }
@@ -50,6 +52,7 @@ struct MacEditorView: View {
                             .themedGlass()
                     }
                 }
+                .environment(\.tooltipEdge, .top)
                 .padding(.leading, left)
                 .padding(.trailing, right)
                 .padding(.bottom, Self.margin + 2)
@@ -59,8 +62,11 @@ struct MacEditorView: View {
                 if showsActionBar {
                     ActionBar(model: model, margins: EdgeInsets(
                         top: 8 + ruler + (hasPill ? 40 : 0), leading: left, bottom: bottomHeight + 8, trailing: right))
+                        .environment(\.tooltipEdge, .top)
                 }
             }
+            // Theirs would show through the palette.
+            .environment(\.tooltipsHidden, showsPalette)
             .overlay {
                 if showsPalette {
                     CommandPalette(model: model, extras: extras) {
@@ -121,27 +127,28 @@ struct MacEditorView: View {
                     .monospacedDigit()
                     .frame(minWidth: 40)
             }
-            .help("Zoom")
+            .help(Tip.zoomMenu.help)
             Menu("View Options", systemImage: "eye") {
                 CommandMenuContent(groups: [CommandRegistry.viewOptions, CommandRegistry.guides], model: model)
                 Divider()
                 Button("Document Settings…") { model.sheet = .documentSettings }
+                    .help(Tip.documentSettings.help)
             }
-            .help("View Options")
+            .help(Tip.viewMenu.help)
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Import", systemImage: "photo.badge.plus") { importing = true }
-                .help("Import a picture or drawing")
+                .help(Tip.importButton.help)
             Button("Export", systemImage: "square.and.arrow.up") { model.sheet = .export }
-                .help("Export")
+                .help(Tip.exportButton.help)
         }
         ToolbarSpacer(.fixed)
         ToolbarItemGroup(placement: .primaryAction) {
             Toggle("Layers", systemImage: "square.3.layers.3d", isOn: $showLayers)
-                .help("Show or hide the layers")
+                .help(Tip.layersPanel.help)
             Toggle("Inspector", systemImage: "slider.horizontal.3", isOn: $showInspector)
-                .help("Show or hide the inspector")
+                .help(Tip.inspectorPanel.help)
         }
     }
 }
@@ -210,7 +217,7 @@ private struct ToolButton: View {
         }
         .popover(isPresented: $choosing, arrowEdge: .trailing) { variants }
         .onChange(of: choosing) { if !choosing { held = false } }
-        .help(shown.helpText)
+        .tooltip(shown.tip)
         .accessibilityLabel(Text(shown.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -219,6 +226,7 @@ private struct ToolButton: View {
         Button { model.tool = tool } label: {
             Label { Text(tool.title) } icon: { tool.icon }
         }
+        .help(tool.tip.use)
     }
 
     private var variants: some View {
@@ -240,6 +248,7 @@ private struct ToolButton: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(HoverButtonStyle(cornerRadius: 6))
+                .tooltip(tool.tip)
             }
         }
         .fixedSize()
@@ -255,14 +264,6 @@ private struct Corner: Shape {
             path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
             path.closeSubpath()
         }
-    }
-}
-
-extension ToolKind {
-    /// The tool's name with its shortcut letter, for tooltips.
-    var helpText: Text {
-        guard let key else { return Text(title) }
-        return Text("\(String(localized: title)) (\(key.uppercased()))")
     }
 }
 
@@ -365,7 +366,7 @@ private struct Inspector: View {
         case .text, .textOnPath: "Text"
         case .image: "Image"
         case .group: "Group"
-        case .replica: "Repeat"
+        case .replica(let replicator, _): replicator.isSymmetry ? "Mirror" : "Repeat"
         }
     }
 }
@@ -430,6 +431,7 @@ enum ContextMenu {
         for submenu in offered {
             let item = NSMenuItem(title: String(localized: submenu.title), action: nil, keyEquivalent: "")
             item.image = NSImage(systemSymbolName: submenu.symbol, accessibilityDescription: nil)
+            item.toolTip = String(localized: submenu.use)
             let content = NSMenu()
             content.autoenablesItems = false
             fill(content, with: [submenu], model: model)
@@ -446,6 +448,7 @@ enum ContextMenu {
                 let item = ActionMenuItem(title: String(localized: command.title)) { command.perform(model) }
                 item.image = NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil)
                 item.isEnabled = command.isEnabled(model)
+                item.toolTip = command.use.map { String(localized: $0) }
                 menu.addItem(item)
             }
         }

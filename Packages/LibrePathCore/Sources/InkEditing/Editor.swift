@@ -49,6 +49,8 @@ public final class Editor {
     public internal(set) var simplifySession: SimplifySession?
     /// An image being turned into shapes.
     public internal(set) var traceSession: TraceSession?
+    /// The outlines of the traced shapes, while their points are shown.
+    var traceOutlines: [PathData] = []
     /// An object with effects whose own outlines are being edited.
     public internal(set) var sourceEdit: ElementID?
     /// The group whose parts are being worked on; everything around it is out of reach.
@@ -144,6 +146,7 @@ public final class Editor {
         effectSession = nil
         simplifySession = nil
         traceSession = nil
+        traceOutlines = []
         shapeBuilder = nil
         sourceEdit = nil
         focus = nil

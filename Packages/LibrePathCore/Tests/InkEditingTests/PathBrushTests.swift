@@ -163,8 +163,8 @@ import Testing
         #expect(editor.drawing.find(id)?.style?.stroke?.brush?.offset == 0)
     }
 
-    @Test func outliningAndExpandingLeaveObjects() {
-        for command in [Command.outlineStroke, .expand] {
+    @Test func outliningAndFlatteningLeaveObjects() {
+        for command in [Command.outlineStroke, .flatten] {
             let (editor, _) = editor()
             #expect(editor.canPerform(command))
             editor.perform(command)

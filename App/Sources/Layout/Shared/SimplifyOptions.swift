@@ -13,6 +13,7 @@ struct SimplifyOptions: View {
                 .frame(minWidth: 120, idealWidth: 180, maxWidth: 220)
                 .accessibilityLabel(Text("Amount"))
                 .accessibilityValue(Text(spoken))
+                .tooltip(.simplifyAmount)
             anchors
         }
         .padding(.leading, 12)
@@ -21,6 +22,7 @@ struct SimplifyOptions: View {
         }
         .buttonStyle(BarButtonStyle(session.keepsCorners ? .on : .plain))
         .accessibilityAddTraits(session.keepsCorners ? .isSelected : [])
+        .tooltip(.keepCorners)
     }
 
     @ViewBuilder private var anchors: some View {

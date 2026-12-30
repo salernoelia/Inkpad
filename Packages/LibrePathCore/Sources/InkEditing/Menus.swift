@@ -6,7 +6,7 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
     case cut, copy, paste, delete
     case duplicate, duplicateInPlace, transformAgain, duplicateTransform
     case selectAll, selectLayer, selectNone
-    case focus, group, ungroup, compound, releaseCompound, mask, releaseMask, expand, releaseCopies
+    case focus, group, ungroup, separate, compound, releaseCompound, mask, releaseMask, flatten, releaseCopies
     case forward, front, backward, back
     case alignLeft, alignCenter, alignRight, alignTop, alignMiddle, alignBottom
     case distributeH, distributeV, flipH, flipV
@@ -35,9 +35,10 @@ public enum MenuAction: String, Hashable, Sendable, CaseIterable {
         case .ungroup: .ungroup
         case .compound: .makeCompoundPath
         case .releaseCompound: .releaseCompoundPath
+        case .separate: .separateParts
         case .mask: .makeMask
         case .releaseMask: .releaseMask
-        case .expand: .expand
+        case .flatten: .flatten
         case .releaseCopies: .releaseCopies
         case .expandEffects: .expandEffects
         case .copyEffects: .copyEffects
@@ -109,14 +110,14 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
     public var sections: [[MenuAction]] {
         let stacking: [MenuAction] = [.forward, .front, .backward, .back]
         let alignment: [MenuAction] = [.alignLeft, .alignCenter, .alignRight, .alignTop, .alignMiddle, .alignBottom]
-        let objects: [MenuAction] = [.focus, .group, .ungroup, .compound, .releaseCompound, .mask, .releaseMask,
-                                     .expand, .releaseCopies]
+        let objects: [MenuAction] = [.focus, .group, .ungroup, .separate, .compound, .releaseCompound, .mask, .releaseMask,
+                                     .flatten, .releaseCopies]
         let paths: [MenuAction] = [.simplify, .addAnchors, .join, .reverse, .outlineStroke]
         let effects: [MenuAction] = [.copyEffects, .pasteEffects, .expandEffects, .clearEffects]
         return switch self {
         case .objectBar:
             [[.traceImage], [.unite, .subtract, .intersect, .exclude, .cutShapes], [.textOnPath],
-             [.copy, .paste, .duplicate, .delete], [.focus, .group, .ungroup]]
+             [.copy, .paste, .duplicate, .delete], [.focus, .group, .ungroup, .separate]]
         case .pathBar:
             [[.selectAllAnchors], paths, [.delete]]
         case .pointBar:
@@ -125,7 +126,7 @@ public enum ActionMenu: String, Hashable, Sendable, CaseIterable {
         case .arrange:
             [stacking, alignment, [.distributeH, .distributeV, .flipH, .flipV]]
         case .more:
-            [[.cut], [.duplicateInPlace, .transformAgain, .duplicateTransform], Array(objects.dropFirst(3))]
+            [[.cut], [.duplicateInPlace, .transformAgain, .duplicateTransform], Array(objects.dropFirst(4))]
         case .path:
             [paths]
         case .text:

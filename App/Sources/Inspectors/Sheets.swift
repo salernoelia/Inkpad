@@ -9,6 +9,7 @@ struct SheetPage<Content: View>: View {
     let title: LocalizedStringKey
     let confirm: LocalizedStringKey
     var minimum = CGSize(width: 360, height: 420)
+    var confirmTip: Tip?
     let onConfirm: () -> Void
     var onCancel: (() -> Void)?
     @ViewBuilder let content: Content
@@ -36,6 +37,7 @@ struct SheetPage<Content: View>: View {
                 Spacer()
                 if let onCancel { Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction) }
                 Button(confirm, action: onConfirm).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                    .tooltip(confirmTip)
             }
             .controlSize(.large)
         }
@@ -59,6 +61,10 @@ struct ColorAdjustSheet: View {
 
     private var titles: [LocalizedStringKey] {
         mode == .hueSaturation ? ["Hue", "Saturation", "Brightness"] : ["Red", "Green", "Blue"]
+    }
+
+    private var tips: [Tip] {
+        mode == .hueSaturation ? [.hue, .saturation, .brightness] : [.red, .green, .blue]
     }
 
     private var scope: Element.ColorScope {
@@ -86,6 +92,7 @@ struct ColorAdjustSheet: View {
                         values[index] = $0
                         preview()
                     }
+                    .tooltip(tips[index])
                 }
             }
             #if os(iOS)
@@ -100,9 +107,9 @@ struct ColorAdjustSheet: View {
     }
 
     @ViewBuilder private var targets: some View {
-        Toggle("Stroke", isOn: $stroke)
-        Toggle("Fill", isOn: $fill)
-        Toggle("Shadow", isOn: $shadow)
+        Toggle("Stroke", isOn: $stroke).tooltip(.adjustStroke)
+        Toggle("Fill", isOn: $fill).tooltip(.adjustFill)
+        Toggle("Shadow", isOn: $shadow).tooltip(.adjustShadow)
     }
 
     private func preview() {
@@ -161,26 +168,26 @@ struct DocumentSettingsSheet: View {
             #else
             sizeFields(drawing, unit: unit)
             Toggle("Scale Artwork", isOn: $scalesArtwork)
-                .help("Keeps the proportions and resizes everything with the page")
+                .tooltip(.scaleArtwork)
             LabeledContent("Presets") {
                 HStack {
-                    Menu("Choose…") { presetButtons }.fixedSize()
-                    swapButton(drawing.size).labelStyle(.iconOnly).help("Swap Width and Height")
+                    Menu("Choose…") { presetButtons }.fixedSize().tooltip(.pagePreset)
+                    swapButton(drawing.size).labelStyle(.iconOnly).tooltip(.swapSize)
                 }
             }
-            unitPicker
-            gridField(drawing, unit: unit).padding(.top, 14)
+            unitPicker.tooltip(.units)
+            gridField(drawing, unit: unit).tooltip(.gridSpacing).padding(.top, 14)
             Group {
-                Toggle("Snap to Grid", isOn: setting(\.snapToGrid))
-                Toggle("Snap to Points", isOn: setting(\.snapToPoints))
-                Toggle("Snap to Edges", isOn: setting(\.snapToEdges))
-                Toggle("Dynamic Guides", isOn: setting(\.dynamicGuides))
+                Toggle("Snap to Grid", isOn: setting(\.snapToGrid)).tooltip(.snapGrid)
+                Toggle("Snap to Points", isOn: setting(\.snapToPoints)).tooltip(.snapPoints)
+                Toggle("Snap to Edges", isOn: setting(\.snapToEdges)).tooltip(.snapEdges)
+                Toggle("Dynamic Guides", isOn: setting(\.dynamicGuides)).tooltip(.dynamicGuides)
             }
-            Toggle("Show Grid", isOn: setting(\.showGrid)).padding(.top, 14)
-            Toggle("Show Rulers", isOn: setting(\.rulersVisible))
-            Toggle("Show Guides", isOn: setting(\.showsGuides))
-            Toggle("Outline Mode", isOn: setting(\.outlineMode))
-            Toggle("Isolate Active Layer", isOn: setting(\.isolateActiveLayer))
+            Toggle("Show Grid", isOn: setting(\.showGrid)).tooltip(.grid).padding(.top, 14)
+            Toggle("Show Rulers", isOn: setting(\.rulersVisible)).tooltip(.rulers)
+            Toggle("Show Guides", isOn: setting(\.showsGuides)).tooltip(.showGuides)
+            Toggle("Outline Mode", isOn: setting(\.outlineMode)).tooltip(.outlineMode)
+            Toggle("Isolate Active Layer", isOn: setting(\.isolateActiveLayer)).tooltip(.isolateLayer)
             #endif
         }
     }
@@ -189,9 +196,11 @@ struct DocumentSettingsSheet: View {
         dimension("Width", points: drawing.size.width, unit: unit) {
             resize(Size2($0, scalesArtwork ? drawing.size.height * $0 / drawing.size.width : drawing.size.height))
         }
+        .tooltip(.pageWidth)
         dimension("Height", points: drawing.size.height, unit: unit) {
             resize(Size2(scalesArtwork ? drawing.size.width * $0 / drawing.size.height : drawing.size.width, $0))
         }
+        .tooltip(.pageHeight)
     }
 
     private var presetButtons: some View {
@@ -290,6 +299,7 @@ struct NewDrawingSheet: View {
 
     var body: some View {
         SheetPage(title: "New Drawing", confirm: "Create", minimum: CGSize(width: 360, height: 360),
+                  confirmTip: .createDrawing,
                   onConfirm: {
                       model.setUpPage(size: Size2(width, height), units: units)
                       dismiss()
@@ -328,17 +338,20 @@ struct PageFields: View {
             }
             Text("Custom").tag(String?.none)
         }
+        .tooltip(.pagePreset)
         Picker("Orientation", selection: landscape) {
             Text("Portrait").tag(false)
             Text("Landscape").tag(true)
         }
         .pickerStyle(.segmented)
         .disabled(width == height)
-        field("Width", $width)
-        field("Height", $height)
+        .tooltip(.orientation)
+        field("Width", $width).tooltip(.pageWidth)
+        field("Height", $height).tooltip(.pageHeight)
         Picker("Units", selection: $units) {
             ForEach(DocumentUnit.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
         }
+        .tooltip(.units)
     }
 
     /// The preset matching the current size, either way up.

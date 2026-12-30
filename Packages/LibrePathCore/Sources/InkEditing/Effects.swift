@@ -120,7 +120,8 @@ extension Editor {
         return drawing.assigningNewIDs(to: fineGeometry.resolved(element))
     }
 
-    private var fineGeometry: ElementGeometry {
+    /// For outlines that are kept, which may be enlarged later.
+    var fineGeometry: ElementGeometry {
         var result = geometry
         result.tolerance = ElementGeometry.fineTolerance
         result.source = nil
@@ -245,8 +246,8 @@ extension Editor {
     /// there is nothing left to adjust.
     public func applyEffects() {
         finishEffectSession()
-        // The tool would start on another effect right away.
-        if tool == .warp { tool = .select }
+        // The tool would start on another effect or mirror right away.
+        if tool == .warp || tool.replicates { tool = .select }
         perform(.expandEffects)
     }
 
@@ -273,18 +274,26 @@ extension Editor {
         }
     }
 
-    /// Writes what the effects make of an object into the drawing.
+    /// Writes what the effects make of an object into the drawing. A linked mirror or repeat
+    /// counts as one of them: an effect that holds its objects.
     func expandEffects() {
-        let targets = selectedElements.filter { $0.effects != nil }
+        let replicas = selectedReplicas
+        let targets = selectedElements.filter { $0.effects != nil && $0.replicator == nil }
         edit("Apply Effects") {
             var selected = selection.elements
             for element in targets {
-                let written = written(element)
-                drawing.modify(element.id) { $0 = written }
                 selected.remove(element.id)
-                selected.insert(written.id)
+                selected.insert(replace(element.id, with: fineGeometry.writtenOut(element)))
+            }
+            for replica in replicas {
+                guard let current = drawing.find(replica.id) else { continue }
+                var plain = drawing.expanded(current)
+                if plain.effects != nil { plain = fineGeometry.writtenOut(plain) }
+                selected.subtract(current.allIDs)
+                selected.insert(replace(current.id, with: plain))
             }
             selection = Selection(elements: selected)
         }
+        endGuide(of: replicas)
     }
 }
