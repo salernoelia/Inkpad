@@ -6,10 +6,10 @@ A free vector drawing app for iPad and Mac.
 
 LibrePath is a rewrite of [Inkpad](https://github.com/sprang/Inkpad) in Swift and SwiftUI. It aims to be:
 
-- a complete illustration tool, not a sketchpad
+- a complete illustration tool
 - native on both devices: touch and Pencil on iPad, menus and shortcuts on the Mac
 - smooth on drawings with thousands of shapes
-- open: free software, standard export formats, no data collection
+- free software, standard export formats, local
 
 ## What it does
 

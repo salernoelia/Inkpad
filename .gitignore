@@ -7,3 +7,5 @@ xcuserdata
 project.xcworkspace
 .build/
 DerivedData/
+*/build/
+build/
