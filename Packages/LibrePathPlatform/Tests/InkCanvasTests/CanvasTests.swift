@@ -4,6 +4,7 @@ import InkCoreGraphics
 import InkEditing
 import InkGeometry
 import InkModel
+import InkTrace
 import QuartzCore
 import Testing
 @testable import InkCanvas
@@ -307,5 +308,36 @@ import Testing
         controller.zoom(by: 4)
         #expect(controller.tiles.pixelScale == before * 4)
         #expect(controller.tiles.tileCount < 80, "only what is visible is kept")
+    }
+}
+
+@MainActor @Suite struct PreviewPictureTests {
+    /// The preview is not in the tiles, so what its own picture leaves out is a hole in the drawing.
+    @Test func followsTheViewAsItZoomsOut() async throws {
+        var drawing = Drawing(size: Size2(400, 400))
+        let image = drawing.addImage(ImageAsset(data: Data(), pixelSize: Size2(400, 400), mimeType: "image/png"))
+        let id = drawing.append(Element(content: .image(image, .identity)))
+        let editor = Editor(drawing: drawing)
+        editor.select([id])
+        let controller = CanvasController(editor: editor)
+        controller.setViewSize(Size2(400, 400))
+
+        var pixels = [UInt8](repeating: 255, count: 40 * 40 * 4)
+        for y in 0..<40 {
+            for x in 0..<40 where x < 20 { pixels.replaceSubrange((y * 40 + x) * 4..<(y * 40 + x) * 4 + 3, with: [0, 0, 0]) }
+        }
+        editor.beginTraceSession()
+        let options = try #require(editor.traceSession).options
+        editor.showTrace(await Tracer().trace(PixelBuffer(width: 40, height: 40, rgba: pixels), options), for: options)
+        controller.zoom(by: 8)
+        editor.setTrace(compares: true)
+        editor.setTrace(compares: false)
+        #expect(controller.lift.frame.width < 200)
+
+        controller.zoom(by: 1.0 / 8)
+        for _ in 0..<50 where controller.lift.frame.width < 390 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(controller.lift.frame.width >= 390)
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import InkGeometry
+import Synchronization
 
 /// Turns images into shapes. The steps before the outlines are kept, so that a change to a later
 /// setting does not start from the beginning.
@@ -70,12 +71,25 @@ public actor Tracer {
         } else {
             outliner.shares = false
             let reach = Int((outliner.tolerance * 2).rounded(.up)) + 2
-            for (k, label) in order.enumerated() {
-                let (map, hidden) = spread(ranks, Int32(k), labels.width, labels.height, by: reach)
-                outliner.map = map
-                outliner.hidden = hidden
-                guard let outlines = outliner.outlines(isCancelled: isCancelled) else { return nil }
-                result.layers.append(.init(color: labels.palette[label].color, contours: outlines[0] ?? []))
+            // The colours do not depend on each other, so they are walked side by side. Only a few at
+            // once: each takes a map as large as the image.
+            let base = outliner
+            let lanes = min(order.count, 6, ProcessInfo.processInfo.activeProcessorCount)
+            let walked = Mutex([[PathData]](repeating: [], count: order.count))
+            DispatchQueue.concurrentPerform(iterations: lanes) { @Sendable lane in
+                var outliner = base
+                for k in stride(from: lane, to: order.count, by: lanes) {
+                    let (map, hidden) = spread(ranks, Int32(k), labels.width, labels.height, by: reach)
+                    outliner.map = map
+                    outliner.hidden = hidden
+                    let contours = outliner.outlines(isCancelled: { false })?[0] ?? []
+                    walked.withLock { $0[k] = contours }
+                }
+            }
+            // The other threads cannot see that the task was cancelled.
+            guard !isCancelled() else { return nil }
+            for (label, contours) in zip(order, walked.withLock({ $0 })) {
+                result.layers.append(.init(color: labels.palette[label].color, contours: contours))
             }
         }
         result.layers.removeAll { $0.contours.isEmpty }

@@ -1,6 +1,9 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+// As in LibrePathCore: drawing the canvas unoptimised is too slow to work with.
+let optimised: [SwiftSetting] = [.unsafeFlags(["-O"], .when(configuration: .debug))]
+
 let package = Package(
     name: "LibrePathPlatform",
     platforms: [.iOS(.v26), .macOS(.v26)],
@@ -20,7 +23,7 @@ let package = Package(
             .product(name: "InkModel", package: "LibrePathCore"),
             .product(name: "InkFormats", package: "LibrePathCore"),
             .product(name: "InkTrace", package: "LibrePathCore"),
-        ]),
+        ], swiftSettings: optimised),
         .target(name: "InkLegacyImport", dependencies: [
             .product(name: "InkGeometry", package: "LibrePathCore"),
             .product(name: "InkModel", package: "LibrePathCore"),
@@ -30,13 +33,13 @@ let package = Package(
             .product(name: "InkGeometry", package: "LibrePathCore"),
             .product(name: "InkModel", package: "LibrePathCore"),
             .product(name: "InkEditing", package: "LibrePathCore"),
-        ]),
+        ], swiftSettings: optimised),
         .target(name: "InkFiles", dependencies: [
             "InkCoreGraphics", "InkLegacyImport",
             .product(name: "InkFormats", package: "LibrePathCore"),
             .product(name: "InkGeometry", package: "LibrePathCore"),
             .product(name: "InkModel", package: "LibrePathCore"),
-        ]),
+        ], swiftSettings: optimised),
         .executableTarget(name: "librepath-render", dependencies: ["InkFiles", "InkCoreGraphics"]),
         .testTarget(name: "InkCoreGraphicsTests", dependencies: [
             "InkCoreGraphics", "InkLegacyImport", .product(name: "InkEditing", package: "LibrePathCore"),

@@ -69,6 +69,10 @@ public final class CanvasController {
     @ObservationIgnored private var followsView = true
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     @ObservationIgnored private var liftOrigin = Vec2.zero
+    /// What the preview picture was drawn for: all of the preview, and the part of it in the picture.
+    @ObservationIgnored private var liftExtent: Rect?
+    @ObservationIgnored private var liftRect: Rect?
+    @ObservationIgnored private var liftFollow: Task<Void, Never>?
     /// The part of the drawing in view when a pattern was opened.
     @ObservationIgnored private var viewBefore: (viewport: Viewport, follows: Bool)?
     /// How far in from the top left the rulers and what is over them reach.
@@ -193,6 +197,7 @@ public final class CanvasController {
         layoutContent()
         updateTiles()
         updateOverlay()
+        followWithLift()
         onTextLayout?()
     }
 
@@ -407,18 +412,21 @@ public final class CanvasController {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        if next != lifted {
+        if next != lifted || !liftCoversView {
             lifted = next
             var geometry = editor.geometry
             // Coarser while something is being changed; the tiles redraw it exactly.
             geometry.tolerance = ElementGeometry.tolerance(forScale: scale, coarse: !offsetting)
             let bounds = elements.map { geometry.styleBounds(of: $0) }
             var area = Rect.union(bounds)
+            liftExtent = area
             // Only as much as can come into view.
             let visible = viewport.visibleDocumentRect
-            let reach = offsetting ? visible.insetBy(-visible.width, -visible.height) : visible
+            let margin = offsetting ? 1 : 0.15
+            let reach = visible.insetBy(-visible.width * margin, -visible.height * margin)
             area = area?.expanded(by: 2 / viewport.scale).intersection(reach)
             guard var rect = area, !rect.isEmpty else {
+                liftRect = nil
                 lift.contents = nil
                 return
             }
@@ -433,10 +441,32 @@ public final class CanvasController {
                                               builder: builder, snapshot: snapshot)
             lift.bounds = CGRect(origin: .zero, size: rect.size.cgSize)
             liftOrigin = rect.origin
+            liftRect = rect
         }
         let placed = rigid ?? .identity
         lift.setAffineTransform(CGAffineTransform(a: placed.a, b: placed.b, c: placed.c, d: placed.d, tx: 0, ty: 0))
         lift.position = placed.apply(liftOrigin).cgPoint
+    }
+
+    /// Whether the preview picture holds all of the preview that is in view. A dragged picture
+    /// reaches far enough around for that, and moves with what it shows.
+    private var liftCoversView: Bool {
+        guard lifted?.offsetting == false, let extent = liftExtent,
+              let needed = extent.intersection(viewport.visibleDocumentRect), !needed.isEmpty else { return true }
+        return liftRect?.insetBy(-1e-6, -1e-6).contains(needed) ?? false
+    }
+
+    /// Draws the preview again when zooming or scrolling has left it behind. Unlike the tiles this
+    /// does not wait for the gesture to end, as what is missing would show as a hole in the drawing.
+    private func followWithLift() {
+        guard liftFollow == nil, let lifted, !lifted.offsetting, !editor.preview.isEmpty,
+              lifted.scale != targetPixelScale || !liftCoversView else { return }
+        liftFollow = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(90))
+            guard let self else { return }
+            self.liftFollow = nil
+            self.updateLift()
+        }
     }
 
     private func holdLift() {
@@ -453,6 +483,8 @@ public final class CanvasController {
         CATransaction.setDisableActions(true)
         lift.contents = nil
         lifted = nil
+        liftRect = nil
+        liftExtent = nil
         CATransaction.commit()
     }
 
